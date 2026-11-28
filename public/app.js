@@ -13336,7 +13336,7 @@ function rwPickMedia(input, cands) {
       <div class="rwpick-h">${hasExact ? `Which “${esc(input)}”?` : `Add “${esc(input)}”`}</div>
       <div class="rwpick-sub2">${hasExact ? 'Pick the exact one, or just save the title.' : 'We couldn’t find it exactly. Add it as you typed, or pick the closest below.'}</div>
       <div class="rwpick-list">${hasExact ? '' : typedRow}${cands.map(row).join('')}</div>
-      <div class="rwpick-foot">${hasExact ? `<button class="ui-btn rwpick-typed" data-rwpick="typed">Save just “${esc(input.slice(0, 40))}”</button>` : '<span></span>'}<button class="ui-btn cancel" data-rwpick="cancel">Cancel</button></div>
+      <div class="rwpick-foot">${hasExact ? `<button class="ui-btn rwpick-typed" data-rwpick="typed">Save</button>` : '<span></span>'}<button class="ui-btn cancel" data-rwpick="cancel">Cancel</button></div>
     </div></div>`;
     el.querySelector('.pal-bg').addEventListener('click', (e) => { if (e.target.classList.contains('pal-bg')) close(null); });
     el.querySelectorAll('[data-rwpick]').forEach((b) => b.addEventListener('click', () => {
