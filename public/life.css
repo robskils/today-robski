@@ -12212,6 +12212,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .cv-coming { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; margin-top:18px; }
 .cv-coming-l { font-family:var(--k-sans); font-weight:600; font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--k-mute); }
 .cv-coming-v { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:19px; color:var(--k-ink); }
+.cv-bday-edit { background:none; border:0; padding:0; margin:0; text-align:left; cursor:pointer; }
 .cv-remind { flex-basis:100%; display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; margin-top:12px; }
 .cv-remind-l { font-family:var(--k-sans); font-weight:600; font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--k-mute); }
 .cv-bls { display:flex; flex-wrap:wrap; gap:10px; }

@@ -9675,7 +9675,7 @@ function homeRadarBodyHtml() {
       const c = cid(o.id);
       const eyebrow = o.social ? o.kind : (o.kind === 'Keep in touch' ? 'Keep in touch' : [o.kind, o.space].filter(Boolean).join(' · '));
       let acts = '';
-      if (o.invite) acts = A('Join', `data-feed-join="${esc(o.areaId)}" data-feed-gid="${esc(o.id)}"`, true) + A('Not now', `data-feed-gone="${esc(o.id)}|Declined for now"`);
+      if (o.invite) acts = A('Open', `data-feed-join="${esc(o.areaId)}" data-feed-gid="${esc(o.id)}"`, true) + A('Got it', `data-shared-dismiss="${esc(o.areaId)}"`);
       else if (o.social === 'msg') acts = A('Reply', `data-friend-chat="${esc(o.fid)}" data-friend-name="${esc(o.text)}"`, true) + A('Not now', `data-feed-gone="${esc(o.id)}|Dismissed"`);
       else if (o.social === 'connect') acts = A('Open', 'data-open-connect', true) + A('Not now', `data-feed-gone="${esc(o.id)}|Dismissed"`);
       else if (o.kind === 'Birthday') acts = A('WhatsApp', `data-feed-contact="wa:${esc(c)}"`, true) + A('Email', `data-feed-contact="email:${esc(c)}"`) + A('Sent my wishes', `data-feed-gone="${esc(o.id)}|Wishes sent to ${esc(o.text)}"`);
@@ -9689,7 +9689,14 @@ function homeRadarBodyHtml() {
       const sub = subFor(o);
       return `<div class="feed-card" style="animation:kfade .35s ease"><div class="fc-main"><div class="fc-eyebrow">${esc(eyebrow)}</div><div class="fc-title">${esc(o.text)}</div>${sub ? `<div class="fc-sub">${esc(sub)}</div>` : ''}<div class="fc-acts">${acts}</div>${snz}</div>${stampHtml(stampFor(o))}</div>`;
     };
-    const fInvites = (state.sharedItems || []).filter((s) => s.kind === 'area').map((s) => ({ invite: true, kind: 'Invitation', id: 'inv:' + s.id, areaId: s.id, text: `${s.owner || 'Someone'} invited you to ${s.title || 'a Space'}`, n: -0.4 }));
+    // A shared Space is auto-added to your sidebar, so its "invitation" is really a
+    // one-time heads-up - it must stay gone for good once you act on it, not come
+    // back daily like a task (fs.gone is keyed by today's date). Gate it on the
+    // persistent, server-backed sharesDismissed; Open/Got it and visiting the Space
+    // all clear it across days and devices. (Robin, 2026-11-29: re-invited daily to a
+    // Space I'd long joined.)
+    const invGone = new Set((state.sharesDismissed || []).map(String));
+    const fInvites = (state.sharedItems || []).filter((s) => s.kind === 'area' && !invGone.has(String(s.id))).map((s) => ({ invite: true, kind: 'Invitation', id: 'inv:' + s.id, areaId: s.id, text: `${s.owner || 'Someone'} invited you to ${s.title || 'a Space'}`, n: -0.4 }));
     const social = [];
     if (modOn('contacts')) {
       const fr = (state.friends && state.friends.friends) || [];
@@ -13700,6 +13707,10 @@ function renderAreasList() {
 }
 async function openArea(id) {
   state.view = { type: 'area', id };
+  // Opening a Space you were invited to settles the invitation for good: you've
+  // been there now, so the feed stops offering it (persisted server-side so it
+  // holds across days and devices). (Robin, 2026-11-29.)
+  try { const sd = state.sharesDismissed = (state.sharesDismissed || []); if ((state.sharedItems || []).some((s) => s && s.kind === 'area' && String(s.id) === String(id)) && !sd.map(String).includes(String(id))) { sd.push(id); api('/api/shared/dismiss', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {}); } } catch {}
   const [area, blocks] = await Promise.all([api(`/api/blocks/${id}`), api(`/api/blocks?area=${id}`)]);
   state.area_open = { area, blocks, shares: null };
   recordRecent('area', id, area.title);
@@ -14126,6 +14137,12 @@ function bdayInDays(bday) {
   if (diff < 0) diff = Math.round((Date.UTC(now.getFullYear() + 1, mm - 1, dd) - t0) / 86400000);
   return diff;
 }
+// A saved birthday is a full YYYY-MM-DD, or - when the year is left off, which is
+// the default for a birthday - vCard's yearless --MM-DD. Parse either (year is null
+// when absent) so the whole card reads a birthday whichever form it was saved in.
+// Before this, the contact card only matched YYYY-MM-DD, so a yearless birthday
+// saved but still showed "Add a birthday". (Robin, 2026-11-29.)
+function bdayParts(iso) { const m = /^(?:(\d{4})|-)-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? { year: m[1] ? Number(m[1]) : null, mon: Number(m[2]), day: Number(m[3]) } : null; }
 // The space's own week-at-a-glance: this space's events for today + the next
 // six days. Built for co-parents and anyone sharing a space - both sides see
 // the same key activities. Lazy-loaded once per space open, then cached on
@@ -22957,14 +22974,18 @@ function cvKitSection(c) {
 }
 function cvBirthdayHtml(c) {
   const p = c.props || {};
-  if (!(p.birthday && /^\d{4}-\d{2}-\d{2}$/.test(p.birthday))) return `<div class="cv-coming-body"><button class="cv-addbday" data-cc-edit-details>Add a birthday</button></div>`;
-  const [by, bm, bd] = p.birthday.split('-').map(Number); const t = new Date(); let nx = new Date(t.getFullYear(), bm - 1, bd); if (nx < new Date(t.getFullYear(), t.getMonth(), t.getDate())) nx.setFullYear(nx.getFullYear() + 1);
-  const days = Math.round((nx - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); const turns = nx.getFullYear() - by;
+  const bp = bdayParts(p.birthday);
+  // No birthday yet: the "Add a birthday" link opens the date picker itself (it owns
+  // a hidden #contactcard-bday input), so one tap gets you straight to picking a day -
+  // no buried Details editor. (Robin, 2026-11-29: clicking it did nothing.)
+  if (!bp) return `<div class="cv-coming-body"><input type="hidden" id="contactcard-bday" value=""><button type="button" class="cv-addbday" data-dp-open="contactcard-bday">Add a birthday</button></div>`;
+  const t = new Date(); let nx = new Date(t.getFullYear(), bp.mon - 1, bp.day); if (nx < new Date(t.getFullYear(), t.getMonth(), t.getDate())) nx.setFullYear(nx.getFullYear() + 1);
+  const days = Math.round((nx - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); const turns = (bp.year && bp.year > 1901) ? nx.getFullYear() - bp.year : 0;
   const usual = bdayUsual();
   const cur = (p.bdayLead === 'off' || p.bdayLead === -1) ? 'off' : (p.bdayLead == null || p.bdayLead === '') ? usual : Number(p.bdayLead);
   const opts = bdayLeadOpts(cur);
   const note = (p.bdayLead == null || p.bdayLead === '') ? 'your usual' : 'just for ' + esc((c.title || 'them').split(' ')[0]);
-  return `<div class="cv-coming-body"><div class="cv-coming-v">Birthday, ${bd} ${MON3[bm - 1]}${by > 1901 ? ` – turns ${turns} in ${days} day${days === 1 ? '' : 's'}` : ` – in ${days} day${days === 1 ? '' : 's'}`}</div><div class="cv-remind"><span class="cv-remind-l">Remind me</span><span class="cv-bls">${opts}</span><span class="cv-remind-note">${note}</span></div></div>`;
+  return `<div class="cv-coming-body"><input type="hidden" id="contactcard-bday" value="${esc(p.birthday)}"><button type="button" class="cv-coming-v cv-bday-edit" data-dp-open="contactcard-bday" title="Change or clear">Birthday, ${bp.day} ${MON3[bp.mon - 1]}${turns ? ` – turns ${turns} in ${days} day${days === 1 ? '' : 's'}` : ` – in ${days} day${days === 1 ? '' : 's'}`}</button><div class="cv-remind"><span class="cv-remind-l">Remind me</span><span class="cv-bls">${opts}</span><span class="cv-remind-note">${note}</span></div></div>`;
 }
 function renderContactPage() {
   const cv = cvState();
@@ -22976,7 +22997,7 @@ function renderContactPage() {
   const inLine = [spaces.length ? 'In ' + spaces.join(', ') : '', place].filter(Boolean).join(' · ');
   const editing = !!(state.contact_open && state.contact_open.editDetails);
   const detailsBody = () => editing
-    ? `<div class="tf-meta">${contactEmailFields(p)}${contactPhoneFields(p)}${contactSocialFields(p)}<label class="tf-field"><span class="tf-label">Birthday${p.birthday ? ` <button type="button" class="tf-clear" data-clear-bday="${c.id}">clear</button>` : ''}</span>${dateFieldHtml('contactcard-bday', p.birthday || '')}</label>${contactAddressFields(p)}<div class="cc-details-foot"><button type="button" class="add-btn wide" data-cc-details-done>Done</button></div></div>`
+    ? `<div class="tf-meta">${contactEmailFields(p)}${contactPhoneFields(p)}${contactSocialFields(p)}${contactAddressFields(p)}<div class="cc-details-foot"><button type="button" class="add-btn wide" data-cc-details-done>Done</button></div></div>`
     : `<div class="cc-facts">${contactDetailsView(c, p)}</div>`;
   const fold = (key, title, hint, bodyHtml, openDefault) => {
     const f = cvState().folds; if (!(key in f)) f[key] = openDefault;   // persist the default so the toggle flips the real state
@@ -22991,7 +23012,7 @@ function renderContactPage() {
       ${inLine ? `<div class="cvx-inline">${esc(inLine)}</div>` : ''}
       <div class="cv-acts">${contactActionsHtml(c, p)}</div>
       ${fold('details', 'Details', contactEmails(p).map(() => 'email').concat(contactPhones(p).length ? ['phone'] : []).join(' · ') || 'Nothing saved yet', detailsBody, true)}
-      ${fold('birthday', 'Birthday', p.birthday ? '' : 'None yet', () => cvBirthdayHtml(c), !!(p.birthday && /^\d{4}-\d{2}-\d{2}$/.test(p.birthday)))}
+      ${fold('birthday', 'Birthday', bdayParts(p.birthday) ? '' : 'None yet', () => cvBirthdayHtml(c), !!bdayParts(p.birthday))}
       ${cvKitSection(c)}
       ${fold('notes', 'Notes to self', (c.body || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 60) || 'Nothing written', () => notesSection(c.body, 'contact', c.id, false, ''), false)}
       ${fold('together', 'Connected Content', 'Messages, events and notes', () => contactBoxesHtml(c), false)}
@@ -23456,9 +23477,10 @@ function contactCardInner(c) {
   const presence = fr ? `<span class="cv-pres"><span class="cv-pres-dot${here ? ' on' : ''}"></span>On Kaya · ${here ? 'here now' : 'away'}</span>` : '';
   // Coming up: next birthday.
   let bday = '';
-  if (p.birthday && /^\d{4}-\d{2}-\d{2}$/.test(p.birthday)) {
-    const [by, bm, bd] = p.birthday.split('-').map(Number); const t = new Date(); let nx = new Date(t.getFullYear(), bm - 1, bd); if (nx < new Date(t.getFullYear(), t.getMonth(), t.getDate())) nx.setFullYear(nx.getFullYear() + 1);
-    const days = Math.round((nx - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); const turns = nx.getFullYear() - by;
+  const bp = bdayParts(p.birthday);
+  if (bp) {
+    const t = new Date(); let nx = new Date(t.getFullYear(), bp.mon - 1, bp.day); if (nx < new Date(t.getFullYear(), t.getMonth(), t.getDate())) nx.setFullYear(nx.getFullYear() + 1);
+    const days = Math.round((nx - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); const turns = (bp.year && bp.year > 1901) ? nx.getFullYear() - bp.year : 0;
     // Remind me: 0 on the day · 1 day · 3 days · a week · off. Unset follows the
     // usual (Settings default); a set value overrides it just for this person.
     const usual = bdayUsual();
@@ -23466,14 +23488,14 @@ function contactCardInner(c) {
     const opts = bdayLeadOpts(cur);
     const unset = (p.bdayLead == null || p.bdayLead === '');
     const note = unset ? 'your usual' : 'just for ' + esc((c.title || 'them').split(' ')[0]);
-    bday = `<div class="cv-coming"><span class="cv-coming-l">Coming up</span><span class="cv-coming-v">Birthday, ${bd} ${MON3[bm - 1]}${by > 1901 ? ` – turns ${turns} in ${days} day${days === 1 ? '' : 's'}` : ` – in ${days} day${days === 1 ? '' : 's'}`}</span>
+    bday = `<div class="cv-coming"><span class="cv-coming-l">Coming up</span><input type="hidden" id="contactcard-bday" value="${esc(p.birthday)}"><button type="button" class="cv-coming-v cv-bday-edit" data-dp-open="contactcard-bday" title="Change or clear">Birthday, ${bp.day} ${MON3[bp.mon - 1]}${turns ? ` – turns ${turns} in ${days} day${days === 1 ? '' : 's'}` : ` – in ${days} day${days === 1 ? '' : 's'}`}</button>
       <div class="cv-remind"><span class="cv-remind-l">Remind me</span><span class="cv-bls">${opts}</span><span class="cv-remind-note">${note}</span></div></div>`;
   } else {
-    bday = `<div class="cv-coming"><span class="cv-coming-l">Coming up</span><button class="cv-addbday" data-cc-edit-details>Add a birthday</button></div>`;
+    bday = `<div class="cv-coming"><span class="cv-coming-l">Coming up</span><input type="hidden" id="contactcard-bday" value=""><button type="button" class="cv-addbday" data-dp-open="contactcard-bday">Add a birthday</button></div>`;
   }
   const editing = !!(state.contact_open && state.contact_open.editDetails);
   const detailsBody = () => editing
-    ? `<div class="tf-meta">${contactEmailFields(p)}${contactPhoneFields(p)}${contactSocialFields(p)}<label class="tf-field"><span class="tf-label">Birthday${p.birthday ? ` <button type="button" class="tf-clear" data-clear-bday="${c.id}">clear</button>` : ''}</span>${dateFieldHtml('contactcard-bday', p.birthday || '')}</label>${contactAddressFields(p)}<div class="cc-details-foot"><button type="button" class="add-btn wide" data-cc-details-done>Done</button></div></div>`
+    ? `<div class="tf-meta">${contactEmailFields(p)}${contactPhoneFields(p)}${contactSocialFields(p)}${contactAddressFields(p)}<div class="cc-details-foot"><button type="button" class="add-btn wide" data-cc-details-done>Done</button></div></div>`
     : `<div class="cc-facts">${contactDetailsView(c, p)}</div><button type="button" class="cv-edit" data-cc-edit-details>Edit details</button>`;
   return `
     <div class="cv-card-head">
@@ -23484,7 +23506,7 @@ function contactCardInner(c) {
     </div>
     ${cvKeepBand(c)}
     ${bday}
-    ${cvFold(c, 'details', 'Details', contactEmails(p).map(() => 'email').concat(contactPhones(p).length ? ['phone'] : [], p.birthday ? ['birthday'] : []).join(' · ') || 'Nothing saved yet', detailsBody, '<button class="cv-sec-edit" type="button" data-cc-edit-details>Edit</button>')}
+    ${cvFold(c, 'details', 'Details', contactEmails(p).map(() => 'email').concat(contactPhones(p).length ? ['phone'] : []).join(' · ') || 'Nothing saved yet', detailsBody, '<button class="cv-sec-edit" type="button" data-cc-edit-details>Edit</button>')}
     ${cvFold(c, 'together', 'Together', 'Messages, events and notes', () => contactBoxesHtml(c))}
     ${cvFold(c, 'notes', 'Notes to self', (c.body || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 60) || 'Nothing written', () => notesSection(c.body, 'contact', c.id, false, ''))}
     ${cvFold(c, 'spaces', 'Spaces and settings', spaces.join(' · ') || 'No spaces', () => `<div class="tf-field"><span class="tf-label">Spaces</span>${blockAreasControl('contact', c)}</div><div class="cv-settings-acts"><button class="cv-del" data-del-contact="${c.id}">Delete contact…</button></div>`)}`;
@@ -30351,7 +30373,7 @@ document.addEventListener('click', (e) => {
     const fz = t.closest('[data-feed-snz]'); if (fz) { e.preventDefault(); const [id, msg] = fz.dataset.feedSnz.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Snoozed'; fs.snz = null; renderHome(); return; }
     const fg = t.closest('[data-feed-gone]'); if (fg) { e.preventDefault(); const [id, msg] = fg.dataset.feedGone.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Done'; fs.snz = null; renderHome(); return; }
     const fke = t.closest('[data-feed-kitedit]'); if (fke) { e.preventDefault(); const id = fke.dataset.feedKitedit; try { cvKitFoldSet(id, true); } catch {} openContactCard(id).then(() => { requestAnimationFrame(() => { const el = document.querySelector('[data-cv-kitfold]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }).catch(() => {}); return; }
-    const fj = t.closest('[data-feed-join]'); if (fj) { e.preventDefault(); const fs = feedS(); fs.gone[fj.dataset.feedGid] = 'Joined'; renderHome(); return; }
+    const fj = t.closest('[data-feed-join]'); if (fj) { e.preventDefault(); const aid = fj.dataset.feedJoin; const arr = state.sharesDismissed = (state.sharesDismissed || []); if (aid && !arr.map(String).includes(String(aid))) { arr.push(aid); api('/api/shared/dismiss', { method: 'POST', body: JSON.stringify({ id: aid }) }).catch(() => {}); } if (aid) openArea(aid).catch((x) => toast(x.message)); else renderHome(); return; }
     const fse = t.closest('[data-feed-seen]'); if (fse) { e.preventDefault(); const id = fse.dataset.feedSeen; const fs = feedS(); fs.justSeen = fs.justSeen || {}; fs.justSeen[id] = 1; feedSeenMark([id]); renderHome(); return; }
     const fun = t.closest('[data-feed-unsee]'); if (fun) { e.preventDefault(); const id = fun.dataset.feedUnsee; const fs = feedS(); if (fs.justSeen) delete fs.justSeen[id]; feedSeenUnmark(id); renderHome(); return; }
     const fm = t.closest('[data-feed-worthmore]'); if (fm) { e.preventDefault(); const fs = feedS(); fs.worthAll = !fs.worthAll; renderHome(); return; }
@@ -31552,7 +31574,7 @@ document.addEventListener('change', (e) => {
     if (e.target.id === 'contactcard-name') { const v = e.target.value.trim(); if (v) patchContact(cid, { title: v }, false); }
     if (e.target.classList.contains('cc-email-in') || e.target.classList.contains('cc-phone-cc') || e.target.classList.contains('cc-phone-num')) patchContact(cid, readCardContacts(), true);
     if (e.target.classList.contains('cc-adr-f') || e.target.classList.contains('cc-adr-label')) patchContact(cid, readCardAddresses(), true);
-    if (e.target.id === 'contactcard-bday') patchContact(cid, { birthday: e.target.value || null }, true);
+    if (e.target.id === 'contactcard-bday') { patchContact(cid, { birthday: e.target.value || null }, true); renderContactCard(); }
     if (e.target.id === 'contactcard-bdaylead') patchContact(cid, { bdayLead: e.target.value === '0' ? 0 : (Number(e.target.value) || 7) }, true);
     // Social handles autosave on change too, like email/phone/address - so the
     // details editor needs no Save button, just a Done that collapses it. (Robin,
