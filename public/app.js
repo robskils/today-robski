@@ -2452,6 +2452,7 @@ function loadCards(ids) {
     want.forEach((id) => { state.cardCache[id] = (m && m[id]) || false; });
     const v = state.view && state.view.type; if (v === 'area' || v === 'contacts' || v === 'friends') rerenderCurrent();
     else if (v === 'notes' && typeof renderNotesList === 'function') renderNotesList();
+    else if (v === 'messages') { if (document.getElementById('mp-list')) mpRenderList(); const av = document.querySelector('.mp-convo-av'); if (av && state.mp && state.mp.cur != null) { const cc = mpThreads().find((t) => Number(t.id) === Number(state.mp.cur)); av.innerHTML = personAvatar(state.mp.cur, state.mp.name || '', cc && cc.online ? 'is-on' : ''); } }
     if (document.getElementById('share') && state.share) renderShare();
   }).catch(() => { want.forEach((id) => { state.cardCache[id] = false; }); });
 }
@@ -3855,7 +3856,7 @@ function mpThreadHtml(msgs, name) {
     const reactBtn = canReact ? `<button class="mp-react" type="button" data-mp-react="${m.id}" aria-label="${m.reaction ? 'Remove heart' : 'Heart'}" title="${m.reaction ? 'Remove heart' : 'Heart'}">${m.reaction ? '❤️' : '♡'}</button>` : '';
     out += `<div class="mp-run ${m.mine ? 'mine' : 'theirs'}${first ? ' first' : ''}">`;
     if (first) out += `<div class="mp-who">${esc(who)} · ${esc(mpTime(m.ts))}</div>`;
-    out += `<div class="mp-msg${m.mine ? ' mine' : ''}${m.pending ? ' pending' : ''}" data-mid="${esc(String(m.id || ''))}"><span class="mp-msg-b">${esc(m.body)}</span>${reactBtn}${heart}</div></div>`;
+    out += `<div class="mp-msg${m.mine ? ' mine' : ' theirs'}${m.pending ? ' pending' : ''}" data-mid="${esc(String(m.id || ''))}"><span class="mp-msg-b">${esc(m.body)}</span>${reactBtn}${heart}</div></div>`;
   });
   return out;
 }
@@ -3871,7 +3872,8 @@ function mpRenderList() {
     const un = th.unread && !th.mine;
     const when = th.ts ? timeAgo(Date.parse(th.ts)) : '';
     const last = (th.mine ? 'You: ' : '') + (th.body || '');
-    return `<button class="mp-row${sel ? ' sel' : ''}${un ? ' unread' : ''}" data-mp-open="${th.id}" data-mp-name="${esc(th.name || '')}"><span class="mp-row-dot"></span><span class="mp-row-name">${esc(th.name || 'Someone')}</span><span class="mp-row-when">${esc(when)}</span><span class="mp-row-last">${esc(last)}</span></button>`;
+    const n = Number(th.unread) || 0;
+    return `<button class="mp-row${sel ? ' sel' : ''}${un ? ' unread' : ''}" data-mp-open="${th.id}" data-mp-name="${esc(th.name || '')}"><span class="mp-row-av">${personAvatar(th.id, th.name || 'Someone', th.online ? 'is-on' : '')}</span><span class="mp-row-main"><span class="mp-row-name">${esc(th.name || 'Someone')}</span><span class="mp-row-last">${esc(last) || '—'}</span></span><span class="mp-row-meta"><span class="mp-row-when">${esc(when)}</span>${un ? `<span class="mp-row-badge">${n > 9 ? '9+' : n}</span>` : ''}</span></button>`;
   };
   const grp = (label, arr) => arr.length ? `<div class="mp-grp"><div class="mp-grp-h"><span class="mp-grp-l">${esc(label)}</span><span class="mp-grp-n">${arr.length}</span><span class="mp-grp-rule"></span></div>${arr.map(rowH).join('')}</div>` : '';
   el.innerHTML = threads.length ? `${grp('Waiting on you', waiting)}${grp(waiting.length ? 'Everyone else' : 'All', rest)}`
@@ -3893,9 +3895,9 @@ function renderMessagesPage() {
   const convo = hasCur ? `
       <div class="mp-convo-head">
         <button class="mp-back" data-mp-back aria-label="Back to messages">‹ Messages</button>
-        <span class="mp-convo-name">${esc(name || 'Conversation')}</span>
-        <span class="mp-pres"><span class="mp-pres-dot${online ? ' on' : ''}"></span>${online ? 'Here now' : 'Away'}</span>
-        <span class="mp-convo-links"><button class="mp-convo-link" data-open-personcard="${cur ? cur.id : ''}">Contact</button></span>
+        <span class="mp-convo-av">${personAvatar(cur ? cur.id : 0, name || 'Conversation', online ? 'is-on' : '')}</span>
+        <span class="mp-convo-id"><span class="mp-convo-name">${esc(name || 'Conversation')}</span><span class="mp-pres"><span class="mp-pres-dot${online ? ' on' : ''}"></span>${online ? 'Here now' : 'Away'}</span></span>
+        <span class="mp-convo-links"><button class="mp-convo-link" data-open-personcard="${cur ? cur.id : ''}">View contact</button></span>
       </div>
       <div class="mp-thread" id="mp-thread"></div>
       <div class="mp-compose">
