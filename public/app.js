@@ -6130,6 +6130,9 @@ function openShortcuts() {
 function closeShortcuts() { const el = document.getElementById('sc-overlay'); if (el) el.innerHTML = ''; state.shortcutsOpen = false; }
 // Sidebar quick-add: jump to the tool and open its "new" affordance directly.
 async function quickAdd(kind) {
+  // Read & Watch is a guided modal flow (pick the kind, then enter the name/link), so
+  // it skips the keyboard-priming the on-page "new" affordances need. (Robin, 2026-11-30.)
+  if (kind === 'save') { try { await rwNewFlow(); } catch (e) { toast(e.message); } return; }
   const primer = primeMobileKeyboard();   // keep the phone keyboard up across the async open+render
   try {
     // On the Today planner, +Task / +Event add inline to the day being viewed
@@ -6142,7 +6145,6 @@ async function quickAdd(kind) {
     else if (kind === 'note') { await newNote(null); }
     else if (kind === 'journal') { await openJournal(); await startJournalEntry(); }
     else if (kind === 'dream') { await openJournal(); await newJournalEntry('dreams', 'Describe the dream in as much detail as I can remember - people, places, what happened, and how it ended.'); }
-    else if (kind === 'save') { await openReadwatch(); setTimeout(() => { const i = $('#rw-url'); if (i) i.focus({ preventScroll: true }); }, 0); }
     else if (kind === 'contact') { state.contactsQuery = ''; await openContacts(); state.contactAdding = true; renderContacts(); setTimeout(() => { const i = $('#ct-name'); if (i) i.focus({ preventScroll: true }); }, 0); }
     else if (kind === 'goal') { await openGoals('goals'); await newGoal(null); }
     else if (kind === 'bucket') { await openGoals('bucket'); await newBucket(); }
@@ -9906,7 +9908,7 @@ function homeNewMake(kind) {
   // Put the cursor straight in the new thing's main field (Space uses its own prompt,
   // Message/Review have no single field). focusFieldSoon rides out the open's async
   // renders and pairs with each flow's keyboard primer. (Robin, 2026-11-27.)
-  const FIELD = { journal: '#note-title', note: '#note-title', event: '#ce-title', task: '#qt-title', email: '#mc-to', save: '#rw-url', goal: '#goalcard-title', contact: '#ct-name', table: '.tbl-head input.rename' };
+  const FIELD = { journal: '#note-title', note: '#note-title', event: '#ce-title', task: '#qt-title', email: '#mc-to', goal: '#goalcard-title', contact: '#ct-name', table: '.tbl-head input.rename' };   // 'save' handles its own two-step flow (rwNewFlow)
   focusFieldSoon(FIELD[kind]);
 }
 // ── The floating "New" box (Robin, 2026-11-05) ───────────────────────────────
@@ -13363,8 +13365,8 @@ function rwPickType(name) {
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } };
     const btn = (k) => `<button class="rwtype-opt" data-rwtype="${k}"><span class="rwtype-ic">${RW_MEDIA[k].ic}</span><span class="rwtype-l">${RW_MEDIA[k].label}</span></button>`;
     el.innerHTML = `<div class="pal-bg"><div class="rwtype-box ui-dialog-box">
-      <div class="rwpick-h">What is “${esc(name)}”?</div>
-      <div class="rwpick-sub2">Pick the kind, then choose the exact one.</div>
+      <div class="rwpick-h">${name ? `What is “${esc(name)}”?` : 'What are you adding?'}</div>
+      <div class="rwpick-sub2">${name ? 'Pick the kind, then choose the exact one.' : 'Pick the kind, then enter the name or the link.'}</div>
       <div class="rwtype-grid">${RW_TYPE_ORDER.map(btn).join('')}</div>
       <div class="rwpick-foot"><button class="ui-btn cancel" data-rwtype="cancel">Cancel</button></div>
     </div></div>`;
@@ -13417,6 +13419,43 @@ async function rwSave(input) {
   state.rw.items.unshift(bm); renderReadwatch();
   const md = RW_MEDIA[rwMediaKey(bm.props || {})] || RW_MEDIA.article;
   toast(`${md.ic} ${md.label} added`);
+}
+// New › Read & Watch, the guided way: pick the kind first (a link, a book, a film…),
+// then enter the name or the link and Save. Two clear steps, instead of typing into a
+// bar and being asked what it was afterwards. (Robin, 2026-11-30.)
+const RW_NEW_PROMPT = {
+  link: ['Add a link', 'Paste the link'],
+  article: ['Add an article', 'Paste the link, or type the title'],
+  video: ['Add a video', 'Paste the link, or type the title'],
+  series: ['Add a series', 'What is it called?'],
+  book: ['Add a book', 'What is it called?'],
+  film: ['Add a film', 'What is it called?'],
+};
+async function rwNewFlow() {
+  const type = await rwPickType(null);                 // step 1: what is it?
+  if (!type) return;
+  const [title, msg] = RW_NEW_PROMPT[type] || ['Add', 'Name or link'];
+  const val = await uiPrompt(msg, { title, okLabel: 'Save' });   // step 2: name/link + Save
+  if (val == null || !val.trim()) return;
+  const bm = await rwSaveTyped(val, type);
+  if (!bm) return;
+  await openReadwatch();                                // land on the list with it in view
+  const md = RW_MEDIA[rwMediaKey(bm.props || {})] || RW_MEDIA.article;
+  toast(`${md.ic} ${md.label} added`);
+}
+// Create a Read & Watch item of a chosen kind: a link - or a URL entered for a
+// website, article or video - is fetched for its own metadata; a typed name is saved
+// straight away with that kind. Returns the block, or null on error/empty.
+async function rwSaveTyped(val, type) {
+  val = (val || '').trim(); if (!val) return null;
+  const isLink = /^https?:\/\//i.test(val) || /^[^\s]+\.[a-z]{2,}(\/|\?|#|$)/i.test(val);
+  if (type === 'link' || ((type === 'article' || type === 'video') && isLink)) {
+    try { return await api('/api/bookmark', { method: 'POST', body: JSON.stringify({ url: val }) }); }
+    catch (e) { toast(e.message); return null; }
+  }
+  const props = { title: val.slice(0, 300), url: '', image: '', site: '', year: '', media: type, status: 'todo', added: new Date().toISOString() };
+  try { return await api('/api/blocks', { method: 'POST', body: JSON.stringify({ kind: 'bookmark', title: props.title, props }) }); }
+  catch (e) { toast(e.message); return null; }
 }
 async function rwSetDone(id, done) {
   const b = (state.rw.items || []).find((x) => x.id === id); if (!b) return;
