@@ -886,6 +886,12 @@ function reapplyFolds(prose) {
         const isFolded = !!k && foldedSet.has(k);
         el.classList.toggle('folded', isFolded);   // the ►/▼ chevron is a CSS ::before keyed off .folded
         if (isFolded) stack.push(lvl);
+      } else if (el.dataset && el.dataset.afterFold != null) {
+        // A line written BELOW a closed section (Enter at the end of a folded heading)
+        // ends the fold: the section's own content above it stays hidden, but this line -
+        // and anything after it - shows, so a heading can stay shut while you write below
+        // it. (Robin, 2026-11-30.)
+        stack.length = 0; el.classList.remove('folded-hidden');
       } else {
         el.classList.toggle('folded-hidden', stack.length > 0);
       }
@@ -1355,9 +1361,11 @@ function sanitizeProse(html) {
       const fileName = fileAtt ? (el.getAttribute('data-att-name') || '') : '';
       const fileType = fileAtt ? (el.getAttribute('data-att-type') || '') : '';
       const keepOpen = el.tagName === 'DETAILS' && el.hasAttribute('open');   // remember collapse state
+      const afterFold = el.tagName === 'P' && el.hasAttribute('data-after-fold');   // a line that ends a fold (Enter below a closed heading): keep the marker so it stays visible after a reload
       const span = (el.tagName === 'TD' || el.tagName === 'TH') ? { colspan: el.getAttribute('colspan'), rowspan: el.getAttribute('rowspan') } : null;
       [...el.attributes].forEach((a) => el.removeAttribute(a.name));
       if (span) { if (span.colspan && +span.colspan > 1) el.setAttribute('colspan', span.colspan); if (span.rowspan && +span.rowspan > 1) el.setAttribute('rowspan', span.rowspan); }
+      if (afterFold) el.setAttribute('data-after-fold', '1');
       // Internal links to other Kaya pages FIRST: an internal link the
       // browser resolved to an absolute URL (https://life.robski.uk/#rl-note-…)
       // would otherwise match the http test below, get target=_blank, and open
@@ -29489,15 +29497,17 @@ document.addEventListener('keydown', (e) => {
           }
           if (atEnd && head.classList.contains('folded')) {   // Enter at the end of a COLLAPSED heading
             e.preventDefault(); e.stopImmediatePropagation();
-            // Open the section and start a plain NORMAL line at the end of it - so Enter
-            // adds ordinary text below a folded heading, not another heading, and not a
-            // line trapped between the heading and its hidden content. (A plain line can
-            // only stay visible once the section is open; otherwise the fold would hide
-            // it.) (Robin, 2026-11-11: "a new line with normal text, not the header text".)
+            // A folded heading is a closed box: the new line goes BELOW the whole folded
+            // section as an ordinary paragraph, and the box STAYS SHUT - its hidden
+            // content is NOT revealed. The line carries data-after-fold, so the fold ends
+            // at it (the section's own content above stays hidden, this new line shows),
+            // and that marker is kept on save so it holds across a reload. (Robin,
+            // 2026-11-30: "press Return should move to a new paragraph line, not open the
+            // H2 and show its contents".)
             const section = [head, ...proseSiblingsUnder(head)];
             const last = section[section.length - 1];
-            setFold(ed.dataset.blockId, foldKey(head), false);   // unfold, so the content + new line are visible
             const p = newP();
+            p.setAttribute('data-after-fold', '1');
             last.parentNode.insertBefore(p, last.nextSibling);
             reapplyFolds(ed);
             land(p);
