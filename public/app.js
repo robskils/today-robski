@@ -9531,7 +9531,7 @@ function homeRadarItems() {
     push(n < 0 ? 'overdue' : 'soon', { kind: 'Task', id: 't:' + t.id, text: t.title || 'A task', when: whenText(n), overdue: n < 0, n, attr: `data-open-task="${t.id}"`, act: 'Open', space: an(p.area), created: t.created_at || '', snooze: snz });
   });
   ((state.home.alerts && state.home.alerts.keepInTouch) || []).forEach((k) => { const n = k.due ? dd(k.due) : 999; if (n > 1) return; push(n < 0 ? 'overdue' : 'soon', { kind: 'Keep in touch', id: 'k:' + (k.taskId || k.id), text: k.name || 'Someone', when: k.last ? `${kitWhen(k.last)} since you spoke` : 'not spoken yet', overdue: n < 0, n, attr: `data-open-contact="${k.id}"`, cId: k.id, taskId: k.taskId, last: k.last, every: k.every, long: k.last ? (Date.now() - Date.parse(k.last)) > 28 * 86400000 : true, act: 'Message', space: '' }); });
-  ((state.home.alerts && state.home.alerts.birthdays) || []).forEach((b) => { push('soon', { kind: 'Birthday', id: 'b:' + b.id, text: `${b.name}${b.turns ? ` turns ${b.turns}` : ''}`, when: b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${b.inDays} days`, overdue: false, n: b.inDays, attr: `data-open-contact="${b.id}"`, act: 'Message', space: '' }); });
+  { const bdayGone = lbDismissedMap(); ((state.home.alerts && state.home.alerts.birthdays) || []).forEach((b) => { if (bdayGone['bday:' + b.id]) return; push('soon', { kind: 'Birthday', id: 'b:' + b.id, text: `${b.name}${b.turns ? ` turns ${b.turns}` : ''}`, when: b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${b.inDays} days`, overdue: false, n: b.inDays, attr: `data-open-contact="${b.id}"`, act: 'Message', space: '' }); }); }
   (state.goals || []).forEach((g) => { if ((gp(g).status || 'active') === 'done') return; const due = goalDueISO(g); if (!due) return; const n = dd(due); push(n < 0 ? 'overdue' : n <= 7 ? 'soon' : 'ahead', { kind: 'Goal', id: 'g:' + g.id, text: g.title || 'A goal', when: n < 0 ? whenText(n) : `due ${new Date(due + 'T00:00').toLocaleDateString(dloc(), { day: 'numeric', month: 'short' })}`, overdue: n < 0, n, attr: `data-open-goal="${g.id}"`, act: 'Open', space: an(gp(g).area) }); });
   out.overdue.sort((a, b) => a.n - b.n); out.soon.sort((a, b) => a.n - b.n); out.ahead.sort((a, b) => a.n - b.n);
   return out;
@@ -9548,6 +9548,7 @@ function feedScore(o) {
   const ageDays = (iso) => { if (!iso) return null; const d = Math.round((Date.parse(today + 'T00:00') - Date.parse(String(iso).slice(0, 10) + 'T00:00')) / 86400000); return d < 0 ? null : d; };
   // New & time-sensitive (a message, a connect request, a Space invite): a fixed slot
   // just above what's due today and below a genuinely overdue task - where it was before.
+  if (o.share) return 500;   // things shared with you sit at the very top, above even an overdue task - they are the new thing (Robin, 2026-11-30)
   if (o.social === 'msg') return 290;
   if (o.social === 'connect') return 280;
   if (o.invite) return 275;
@@ -9653,6 +9654,7 @@ function homeRadarBodyHtml() {
     const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const elapsedStamp = (last) => { if (!last) return { word: 'New', over: true }; const a = Math.abs(daysBetween(last, todayISO())); if (a === 0) return { word: 'Today' }; const u = a >= 60 ? [Math.round(a / 30), 'month'] : a >= 14 ? [Math.round(a / 7), 'week'] : [a, 'day']; return { v: String(u[0]), l: `${u[1]}${u[0] === 1 ? '' : 's'} ago` }; };
     const stampFor = (o) => {
+      if (o.share) return { word: 'New', over: true };
       if (o.social === 'msg') return { word: 'New', over: true };
       if (o.social === 'connect') return { word: 'Hello', over: true };
       if (o.invite) return { word: 'Invite', over: true };
@@ -9666,6 +9668,7 @@ function homeRadarBodyHtml() {
     const stampHtml = (s) => `<div class="fc-stamp${s.over ? ' over' : ''}">${s.word ? `<span class="v fc-word">${esc(s.word)}</span>` : `<span class="v">${esc(s.v)}</span><span class="l">${esc(s.l)}</span>`}</div>`;
     const subFor = (o) => {
       if (o.social) return o.sub || '';
+      if (o.share) return o.title || '';
       if (o.invite) return '';
       if (o.kind === 'Keep in touch') { const ph = [everyPhrase(o.every), kitOverdue(o.last, o.every)].filter(Boolean).join(' · '); return ph || (o.last ? `last spoke ${kitWhen(o.last)}` : 'not spoken yet'); }
       if (o.kind === 'Birthday') { const d = new Date(Date.parse(todayISO() + 'T00:00') + (o.n || 0) * 86400000); return `${WD[d.getDay()]} · ${dateLabel(o.n)}`; }
@@ -9675,30 +9678,35 @@ function homeRadarBodyHtml() {
     const feedCard = (o) => {
       if (g(o.id)) return goneLine(o.id);
       const c = cid(o.id);
-      const eyebrow = o.social ? o.kind : (o.kind === 'Keep in touch' ? 'Keep in touch' : [o.kind, o.space].filter(Boolean).join(' · '));
+      const eyebrow = o.share ? 'Shared with you' : o.social ? o.kind : (o.kind === 'Keep in touch' ? 'Keep in touch' : [o.kind, o.space].filter(Boolean).join(' · '));
       let acts = '';
-      if (o.invite) acts = A('Open', `data-feed-join="${esc(o.areaId)}" data-feed-gid="${esc(o.id)}"`, true) + A('Got it', `data-shared-dismiss="${esc(o.areaId)}"`);
+      if (o.share) acts = A('Open', `data-sharecard-open="${esc(o.sid)}" data-sharecard-kind="${esc(o.skind)}"`, true) + A('Got it', `data-shared-dismiss="${esc(o.sid)}"`);
+      else if (o.invite) acts = A('Open', `data-feed-join="${esc(o.areaId)}" data-feed-gid="${esc(o.id)}"`, true) + A('Got it', `data-shared-dismiss="${esc(o.areaId)}"`);
       else if (o.social === 'msg') acts = A('Reply', `data-friend-chat="${esc(o.fid)}" data-friend-name="${esc(o.text)}"`, true) + A('Not now', `data-feed-gone="${esc(o.id)}|Dismissed"`);
       else if (o.social === 'connect') acts = A('Open', 'data-open-connect', true) + A('Not now', `data-feed-gone="${esc(o.id)}|Dismissed"`);
-      else if (o.kind === 'Birthday') acts = A('WhatsApp', `data-feed-contact="wa:${esc(c)}"`, true) + A('Email', `data-feed-contact="email:${esc(c)}"`) + A('Sent my wishes', `data-feed-gone="${esc(o.id)}|Wishes sent to ${esc(o.text)}"`);
+      else if (o.kind === 'Birthday') acts = A('WhatsApp', `data-feed-contact="wa:${esc(c)}"`, true) + A('Email', `data-feed-contact="email:${esc(c)}"`) + A('Sent my wishes', `data-feed-gone="${esc(o.id)}|Wishes sent to ${esc(o.text)}"`) + A('Dismiss', `data-lb-x="bday:${esc(c)}"`);   // a neutral clear, persistent for this occurrence (Robin, 2026-11-30)
       else if (o.kind === 'Keep in touch') acts = A('WhatsApp', `data-feed-contact="wa:${esc(o.cId)}"`, true) + A('Email', `data-feed-contact="email:${esc(o.cId)}"`) + A('Call', `data-feed-contact="call:${esc(o.cId)}"`) + (o.taskId ? A('Been in touch', `data-kit-done="${esc(o.taskId)}"`) : A('Been in touch', `data-feed-gone="${esc(o.id)}|Noted"`)) + A('Reminder', `data-feed-kitedit="${esc(o.cId)}"`) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Goal') acts = A('Check in', o.attr, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Review') acts = A('Do it now', 'data-open-reviews-tool', true) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
-      const snz = (o.social || o.invite || o.kind === 'Birthday') ? '' : (o.kind === 'Keep in touch'
+      const snz = (o.social || o.share || o.invite || o.kind === 'Birthday') ? '' : (o.kind === 'Keep in touch'
         ? snoozeRow(o.id, 'Remind me in', [['3 days', 'Snoozed for 3 days'], ['A week', 'Snoozed for a week'], ['A month', 'Snoozed for a month'], ['Stop reminding me', 'Keep in touch paused', 1]])
         : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', 'Snoozed']]));
       const sub = subFor(o);
       return `<div class="feed-card" style="animation:kfade .35s ease"><div class="fc-main"><div class="fc-eyebrow">${esc(eyebrow)}</div><div class="fc-title">${esc(o.text)}</div>${sub ? `<div class="fc-sub">${esc(sub)}</div>` : ''}<div class="fc-acts">${acts}</div>${snz}</div>${stampHtml(stampFor(o))}</div>`;
     };
-    // A shared Space is auto-added to your sidebar, so its "invitation" is really a
-    // one-time heads-up - it must stay gone for good once you act on it, not come
-    // back daily like a task (fs.gone is keyed by today's date). Gate it on the
-    // persistent, server-backed sharesDismissed; Open/Got it and visiting the Space
-    // all clear it across days and devices. (Robin, 2026-11-29: re-invited daily to a
-    // Space I'd long joined.)
-    const invGone = new Set((state.sharesDismissed || []).map(String));
-    const fInvites = (state.sharedItems || []).filter((s) => s.kind === 'area' && !invGone.has(String(s.id))).map((s) => ({ invite: true, kind: 'Invitation', id: 'inv:' + s.id, areaId: s.id, text: `${s.owner || 'Someone'} invited you to ${s.title || 'a Space'}`, n: -0.4 }));
+    // Anything shared with you - a note, a table, a task, a Space - rides at the TOP of
+    // the flow, newest first, not buried in "Worth knowing" where a new note read as
+    // nothing new next to the same old activity. Gated on the persistent, server-backed
+    // sharesDismissed; Open opens the actual thing (and marks it seen), Got it clears it,
+    // and all of that holds across days and devices. (Robin, 2026-11-30: a shared note
+    // belongs at the top, and Open must open the note - not the search box.)
+    const shareGone = new Set((state.sharesDismissed || []).map(String));
+    const shareAge = (iso) => { if (!iso) return 999; const d = Math.round((Date.parse(todayISO() + 'T00:00') - Date.parse(String(iso).slice(0, 10) + 'T00:00')) / 86400000); return d < 0 ? 0 : d; };
+    const fShares = (state.sharedItems || [])
+      .filter((s) => !shareGone.has(String(s.id)))
+      .sort((a, b) => String(b.shared_at || '').localeCompare(String(a.shared_at || '')))
+      .map((s) => { const what = s.kind === 'area' ? 'a Space' : s.kind === 'table' ? 'a table' : s.kind === 'task' ? 'a task' : 'a note'; return { share: 1, skind: s.kind, sid: s.id, kind: 'Shared', id: 'shr:' + s.id, title: s.title || 'Untitled', text: `${s.owner || 'Someone'} shared ${what} with you`, n: shareAge(s.shared_at) }; });
     const social = [];
     if (modOn('contacts')) {
       const fr = (state.friends && state.friends.friends) || [];
@@ -9708,7 +9716,7 @@ function homeRadarBodyHtml() {
       const inc = (state.friendStatus && state.friendStatus.incoming) || 0;
       if (inc > 0) social.push({ social: 'connect', kind: 'Connect', id: 'connect', text: inc === 1 ? 'Someone wants to connect' : `${inc} people want to connect`, sub: 'New on Kaya', n: -0.25 });
     }
-    const flow = [...all.filter((o) => (o.n ?? 999) <= 14 || o.kind === 'Review'), ...fInvites, ...social].sort((a, b) => feedScore(b) - feedScore(a) || (a.n ?? 999) - (b.n ?? 999));
+    const flow = [...all.filter((o) => (o.n ?? 999) <= 14 || o.kind === 'Review'), ...fShares, ...social].sort((a, b) => feedScore(b) - feedScore(a) || (a.n ?? 999) - (b.n ?? 999));
     if (flow.length) {
       const live = flow.filter((o) => !g(o.id)).length;
       const cards = flow.map(feedCard).join('');
@@ -9758,15 +9766,17 @@ function homeRadarBodyHtml() {
   // ── 2. Worth knowing ──
   const verb = (t, m) => t === 'task_add' ? 'added a task to' : t === 'task_done' ? 'finished a task in' : t === 'goal_moved' ? `moved a goal${m && m.pct != null ? ' to ' + m.pct + '%' : ''} in` : 'updated';
   const actW = (state.activity || []).map((a) => ({ id: 'act:' + a.id, who: a.who || 'Someone', did: verb(a.type, a.meta), where: a.areaTitle || 'a Space', areaId: a.areaId, title: a.title || '', when: a.at ? timeAgo(Date.parse(a.at)) : '', act: 'See it', actAttr: a.areaId ? `data-open-area="${esc(a.areaId)}"` : '' }));
-  const shareW = (state.sharedItems || []).filter((s) => s.shared_at).map((s) => ({ id: 'shw:' + s.id, who: s.owner || 'Someone', did: s.kind === 'area' ? 'invited you to' : 'shared', where: s.title || 'something', areaId: '', title: '', when: s.shared_at ? timeAgo(Date.parse(s.shared_at)) : '', act: 'Open', actAttr: 'data-knav-find' }));
+  // Shares no longer live here - they ride at the top of the flow now (fShares, where
+  // Open opens the actual thing). "Worth knowing" is just ambient activity in your
+  // shared Spaces. (Robin, 2026-11-30.)
   // Seen is for good, on every device: it lives in the account's dismissal map, not the
   // day's list. A row just marked Seen stays until you leave, so you can Undo it. (Robin.)
   fs.justSeen = fs.justSeen || {};
   feedSeenMigrate();
   const seenMap = lbDismissedMap();
-  const worthAll = [...actW, ...shareW].filter((w) => !seenMap['feedseen:' + w.id] || fs.justSeen[w.id]);
+  const worthAll = [...actW].filter((w) => !seenMap['feedseen:' + w.id] || fs.justSeen[w.id]);
   const worthLive = worthAll.filter((w) => !fs.justSeen[w.id]);
-  feedSeenKeep([...actW, ...shareW].map((w) => w.id), seenMap);
+  feedSeenKeep([...actW].map((w) => w.id), seenMap);
   if (worthAll.length) {
     const show = fs.worthAll ? worthAll : worthAll.slice(0, 3);
     const rows = show.map((w) => {
@@ -31198,6 +31208,10 @@ document.addEventListener('click', (e) => {
   { const ct = t.closest('[data-capture-to]'); if (ct) { captureCommit(ct.dataset.captureTo); return; } }
   { const pc = t.closest('[data-plan-cycle]'); if (pc) { state.planCycle = pc.dataset.planCycle; renderSettings(); return; } }
   { const sw = t.closest('[data-open-shared]'); if (sw) { openView({ type: sw.dataset.sharedKind, id: sw.dataset.openShared }); return; } }
+  // Open a share card in the feed: mark it seen (so it leaves the top), then open the
+  // actual thing - a task opens its card, everything else opens its view. This is what
+  // was broken: the old row's "Open" ran a search instead. (Robin, 2026-11-30.)
+  { const sco = t.closest('[data-sharecard-open]'); if (sco) { const id = sco.dataset.sharecardOpen, kind = sco.dataset.sharecardKind; const arr = state.sharesDismissed = (state.sharesDismissed || []); if (id && !arr.map(String).includes(String(id))) { arr.push(id); api('/api/shared/dismiss', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {}); } if (kind === 'task') openTaskCard(id).catch((x) => toast(x.message)); else openView({ type: kind, id }); return; } }
   if (t.closest('[data-quote-add]')) { addQuote(); return; }
   { const qd = t.closest('[data-quote-del]'); if (qd) { delQuote(qd.dataset.quoteDel); return; } }
   { const as = t.closest('[data-admin-status]'); if (as) { setUserStatus(as.dataset.adminStatus, as.dataset.status); return; } }
