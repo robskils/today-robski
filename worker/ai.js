@@ -106,21 +106,41 @@ export async function callAI(env, feature, opts = {}) {
   if (provider === 'gemini') return geminiCall(env, feature, key, opts);
   return anthropicCall(env, feature, key, opts);
 }
+// Once a model rejects an assistant prefill, we remember it for this worker instance
+// so we don't waste a failed call on every later request. (Robin, 2026-12-01.)
+let anthropicNoPrefill = false;
 async function anthropicCall(env, feature, key, { system, user, max_tokens = 500, images, prefill }) {
   const content = (images && images.length)
     ? [...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } })), { type: 'text', text: user }]
     : user;
-  // An optional assistant prefill: the model continues it instead of deciding whether
-  // to answer, which heads off spurious refusals on benign tasks (e.g. translation).
-  const messages = [{ role: 'user', content }];
-  // The API rejects an assistant prefill that ends with whitespace, so trim the tail.
-  if (prefill) { const p = String(prefill).replace(/\s+$/, ''); if (p) messages.push({ role: 'assistant', content: p }); }
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: env.CLAUDIUS_MODEL || 'claude-opus-5', max_tokens, thinking: { type: 'disabled' }, system, messages }),
-  });
-  if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(`AI error ${res.status}: ${t.slice(0, 160)}`); }
+  const model = env.CLAUDIUS_MODEL || 'claude-opus-5';
+  // An optional assistant prefill: the model continues it instead of deciding whether to
+  // answer, which heads off spurious refusals on benign tasks (e.g. translation). But some
+  // models don't accept one ("the conversation must end with a user turn"), so if the API
+  // rejects the prefill we drop it, remember that, and retry - the translation still works,
+  // and translateEmail keeps its own refusal retry/fallback as the backstop.
+  const call = (withPrefill) => {
+    const messages = [{ role: 'user', content }];
+    // The API rejects an assistant prefill that ends with whitespace, so trim the tail.
+    if (withPrefill && prefill) { const p = String(prefill).replace(/\s+$/, ''); if (p) messages.push({ role: 'assistant', content: p }); }
+    return fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model, max_tokens, thinking: { type: 'disabled' }, system, messages }),
+    });
+  };
+  const usePrefill = !!prefill && !anthropicNoPrefill;
+  let res = await call(usePrefill);
+  if (!res.ok) {
+    const t = await res.text().catch(() => '');
+    if (usePrefill && /assistant (message )?prefill|must end with (a )?user/i.test(t)) {
+      anthropicNoPrefill = true;
+      res = await call(false);
+      if (!res.ok) { const t2 = await res.text().catch(() => ''); throw new Error(`AI error ${res.status}: ${t2.slice(0, 160)}`); }
+    } else {
+      throw new Error(`AI error ${res.status}: ${t.slice(0, 160)}`);
+    }
+  }
   const data = await res.json();
   logAiUsage(env, 'anthropic', feature, data.model, data.usage && data.usage.input_tokens, data.usage && data.usage.output_tokens);
   if (data.stop_reason === 'refusal') throw new Error('The AI held back on this one.');
