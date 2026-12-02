@@ -18318,7 +18318,13 @@ let mailQuadChain = Promise.resolve();
 // writes (which could resurrect a just-removed key). Each save runs after the
 // previous one's PUT has landed. `mailQuadPending` counts queued+running writes so
 // the background pull never overwrites a local change that hasn't landed yet.
+// Mirror the quadrant labels to localStorage so a warm start has them BEFORE the inbox
+// renders. Without it, the list briefly treated every message as "to sort" while the
+// server copy loaded, so mail you'd already sorted looked like it had all come back.
+// (Robin, 2026-12-02: "I process emails, then the inbox still has them all".)
+function saveMailQuadsCache() { try { localStorage.setItem('life.mail.quads', JSON.stringify(state.mailQuads || {})); } catch {} }
 function persistMailQuads(del) {
+  saveMailQuadsCache();
   mailQuadPending++;
   mailQuadChain = mailQuadChain.then(() => doPersistMailQuads(del)).catch(() => {}).finally(() => { mailQuadPending--; });
   return mailQuadChain;
@@ -18330,6 +18336,7 @@ async function doPersistMailQuads(del) {
   const merged = { ...srv, ...(state.mailQuads || {}) };
   if (del && del.length) for (const k of del) delete merged[k];
   state.mailQuads = merged;
+  saveMailQuadsCache();
   const out = JSON.stringify(merged);
   await api('/api/kv/mail_quadrants', { method: 'PUT', body: JSON.stringify({ value: out }) });
   if (out !== before && state.view && state.view.type === 'mail' && state.mail && !state.mail.open && !state.mail.composing) renderMail();
@@ -18345,6 +18352,7 @@ async function pullMailQuads() {
     if (mailQuadPending) return;   // a local write started while we were fetching
     if (JSON.stringify(srv) !== JSON.stringify(state.mailQuads)) {
       state.mailQuads = srv;
+      saveMailQuadsCache();
       if (state.view && state.view.type === 'mail' && state.mail && !state.mail.open && !state.mail.composing) renderMail();
     }
   } catch {}
@@ -19229,8 +19237,10 @@ async function openMail(openKey, opts = {}) {
   // Which quadrant (Urgent / Important / Chilled) each email is filed in; anything
   // absent is 'Others'. Keyed by the stable Message-ID like the life-area filing.
   if (!state.mailQuads) {
-    state.mailQuads = {};
-    api('/api/kv/mail_quadrants').then((r) => { try { state.mailQuads = JSON.parse(r.value || '{}') || {}; } catch {} if (state.view.type === 'mail') renderMail(); }).catch(() => {});
+    // Seed the labels from the cached copy so a warm start doesn't flash every sorted
+    // email back into the inbox while the server copy loads; then revalidate + re-cache.
+    try { state.mailQuads = JSON.parse(localStorage.getItem('life.mail.quads') || '{}') || {}; } catch { state.mailQuads = {}; }
+    api('/api/kv/mail_quadrants').then((r) => { try { state.mailQuads = JSON.parse(r.value || '{}') || {}; } catch {} saveMailQuadsCache(); if (state.view.type === 'mail') renderMail(); }).catch(() => {});
   }
   // After dealing with an open email: 'next' opens the next one in the same list,
   // 'list' drops back to the folder. Loaded once, cached on state.

@@ -329,8 +329,8 @@ async function imapOpen(env, acct) {
 // path (e.g. a search hit's own mailbox) passes straight through.
 const SPECIAL_USE = { Sent: '\\Sent', Archive: '\\Archive', Junk: '\\Junk', Trash: '\\Trash', Drafts: '\\Drafts' };
 const SPECIAL_NAMES = {
-  Sent: ['Sent', 'Sent Items', 'Sent Mail', 'Sent Messages', '[Gmail]/Sent Mail', 'INBOX.Sent'],
-  Archive: ['Archive', 'All Mail', '[Gmail]/All Mail', 'INBOX.Archive'],
+  Sent: ['Sent', 'Sent Items', 'Sent Mail', 'Sent Messages', '[Gmail]/Sent Mail', '[Google Mail]/Sent Mail', 'INBOX.Sent'],
+  Archive: ['Archive', 'All Mail', '[Gmail]/All Mail', '[Google Mail]/All Mail', 'INBOX.Archive'],
   Junk: ['Junk', 'Spam', 'Junk E-mail', 'Junk Email', '[Gmail]/Spam', 'INBOX.Junk', 'INBOX.spam'],
   Trash: ['Trash', 'Deleted', 'Deleted Items', 'Deleted Messages', '[Gmail]/Trash', 'INBOX.Trash'],
   Drafts: ['Drafts', 'Draft', '[Gmail]/Drafts', 'INBOX.Drafts'],
