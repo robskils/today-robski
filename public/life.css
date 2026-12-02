@@ -13850,6 +13850,12 @@ body.mailsheet-open { overflow:hidden; }
 .gln-item:hover .gln-item-t { color:var(--k-goldt); }
 .gln-item-s { font-family:var(--k-sans); font-size:13px; color:var(--k-mute); margin-left:10px; }
 .gln-item-s .gln-gold { color:var(--k-goldt); }   /* Today > Tasks: priority + Space name in gold (Robin, 2026-11-07) */
+/* Today > First: a tick box to mark a task done without opening it. The row owns the
+   keyline so the box and the task line up. (Robin, 2026-12-02.) */
+.gln-item-row { display:flex; align-items:center; gap:14px; border-top:1px solid var(--k-line); }
+.gln-item-row .gln-item { border-top:0; flex:1; min-width:0; }
+.gln-tick { flex:none; width:24px; height:24px; box-sizing:border-box; border:1.5px solid var(--k-line); background:none; border-radius:0; cursor:pointer; color:transparent; font-size:14px; line-height:1; display:grid; place-items:center; transition:border-color .15s, color .15s; }
+.gln-tick:hover { border-color:var(--k-gold); color:var(--k-goldt); }
 /* §51: at-a-glance mail rows that unfold in place to read + Reply/triage. */
 .gln-mail { border-top:1px solid var(--k-line); display:flex; align-items:center; gap:12px; }
 .gln-mail-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex:1; min-width:0; text-align:left; background:none; border:0; padding:12px 0; cursor:pointer; }
