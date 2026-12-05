@@ -21118,7 +21118,14 @@ function mailIdentHtml(o) {
   const addr = (o.from && o.from.address) ? String(o.from.address).trim() : '';
   if (name && addr && name.toLowerCase() === addr.toLowerCase()) name = '';   // don't print the address twice
   const acct = (m.accounts || []).find((a) => a.id === o._acct) || (((m.accounts || []).length === 1) ? m.accounts[0] : null);
-  const toAddr = (acct && (acct.email || acct.name)) || o._acctName || '';
+  // An email YOU sent (From is one of your own accounts) must show its real recipient as
+  // "To", not your own receiving account - the Sent folder was showing your own address
+  // instead of who you actually sent to. A received email still shows which of your
+  // addresses it reached (the phishing tell). (Robin, 2026-12-05.)
+  const fromL = addr.toLowerCase();
+  const sentByMe = !!fromL && (m.accounts || []).some((a) => String(a.email || '').toLowerCase().trim() === fromL);
+  const recips = Array.isArray(o.to) ? o.to.map((a) => a && (a.address || a.name)).filter(Boolean).join(', ') : (typeof o.to === 'string' ? o.to : '');
+  const toAddr = sentByMe ? recips : ((acct && (acct.email || acct.name)) || o._acctName || '');
   const fromV = `${name ? `<span class="mail-ident-nm">${esc(name)}</span>` : ''}`
     + `${addr ? `<span class="mail-ident-ad">${esc(addr)}</span>` : (name ? '' : '<span class="mail-ident-ad mail-ident-to">(no address)</span>')}`;
   const toRow = toAddr ? `<div class="mail-ident-r"><span class="mail-ident-l">To</span><span class="mail-ident-v"><span class="mail-ident-ad mail-ident-to">${esc(toAddr)}</span></span></div>` : '';
