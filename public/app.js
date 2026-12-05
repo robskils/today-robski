@@ -9542,9 +9542,24 @@ function homeRadarItems() {
   });
   ((state.home.alerts && state.home.alerts.keepInTouch) || []).forEach((k) => { const n = k.due ? dd(k.due) : 999; if (n > 1) return; push(n < 0 ? 'overdue' : 'soon', { kind: 'Keep in touch', id: 'k:' + (k.taskId || k.id), text: k.name || 'Someone', when: k.last ? `${kitWhen(k.last)} since you spoke` : 'not spoken yet', overdue: n < 0, n, attr: `data-open-contact="${k.id}"`, cId: k.id, taskId: k.taskId, last: k.last, every: k.every, long: k.last ? (Date.now() - Date.parse(k.last)) > 28 * 86400000 : true, act: 'Message', space: '' }); });
   { const bdayGone = lbDismissedMap(); ((state.home.alerts && state.home.alerts.birthdays) || []).forEach((b) => { if (bdayGone['bday:' + b.id]) return; push('soon', { kind: 'Birthday', id: 'b:' + b.id, text: `${b.name}${b.turns ? ` turns ${b.turns}` : ''}`, when: b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${b.inDays} days`, overdue: false, n: b.inDays, attr: `data-open-contact="${b.id}"`, act: 'Message', space: '' }); }); }
-  (state.goals || []).forEach((g) => { if ((gp(g).status || 'active') === 'done') return; const due = goalDueISO(g); if (!due) return; const n = dd(due); push(n < 0 ? 'overdue' : n <= 7 ? 'soon' : 'ahead', { kind: 'Goal', id: 'g:' + g.id, text: g.title || 'A goal', when: n < 0 ? whenText(n) : `due ${new Date(due + 'T00:00').toLocaleDateString(dloc(), { day: 'numeric', month: 'short' })}`, overdue: n < 0, n, attr: `data-open-goal="${g.id}"`, act: 'Open', space: an(gp(g).area) }); });
+  (state.goals || []).forEach((g) => { if ((gp(g).status || 'active') === 'done') return; const due = goalDueISO(g); if (!due) return; const n = dd(due); push(n < 0 ? 'overdue' : n <= 7 ? 'soon' : 'ahead', { kind: 'Goal', id: 'g:' + g.id, text: g.title || 'A goal', when: n < 0 ? whenText(n) : `due ${new Date(due + 'T00:00').toLocaleDateString(dloc(), { day: 'numeric', month: 'short' })}`, overdue: n < 0, n, attr: `data-open-goal="${g.id}"`, act: 'Open', space: an(gp(g).area), created: g.created_at || '' }); });
   out.overdue.sort((a, b) => a.n - b.n); out.soon.sort((a, b) => a.n - b.n); out.ahead.sort((a, b) => a.n - b.n);
   return out;
+}
+// How recently an item ENTERED the feed, in days (0 = today). A recent addition leads
+// the list and overtakes the older overdue body: a message/share, a keep-in-touch nudge
+// that just fell due, or a task/goal you just added (or that just came back from snooze)
+// counts as recent; an overdue thing that's sat there for days does not. Returns null for
+// items ranked purely by urgency (birthdays). (Robin, 2026-12-05: "most recent stuff
+// first - recent additions overtake the overdue ones".)
+function feedAddedAge(o) {
+  const today = todayISO();
+  const since = (iso) => { if (!iso) return null; const d = Math.round((Date.parse(today + 'T00:00') - Date.parse(String(iso).slice(0, 10) + 'T00:00')) / 86400000); return d >= 0 ? d : null; };
+  if (o.social || o.invite) return 0;                               // a message/connect/invite is "just now"
+  if (o.share) return Math.max(0, o.n ?? 999);                      // days since it was shared
+  if (o.kind === 'Keep in touch') return Math.max(0, -(o.n ?? 0));  // surfaced when it fell due
+  const ages = [since(o.created), o.snooze ? since(o.snooze) : null].filter((x) => x != null);
+  return ages.length ? Math.min(...ages) : null;                    // task/goal: when you added it, or last came back from snooze
 }
 // The feed's order. NOT a pure most-overdue sort (that parks the same guilty item at
 // the top until the tab goes stale) but a blend: a task that JUST surfaced from a
@@ -9726,7 +9741,17 @@ function homeRadarBodyHtml() {
       const inc = (state.friendStatus && state.friendStatus.incoming) || 0;
       if (inc > 0) social.push({ social: 'connect', kind: 'Connect', id: 'connect', text: inc === 1 ? 'Someone wants to connect' : `${inc} people want to connect`, sub: 'New on Kaya', n: -0.25 });
     }
-    const flow = [...all.filter((o) => (o.n ?? 999) <= 14 || o.kind === 'Review'), ...fShares, ...social].sort((a, b) => feedScore(b) - feedScore(a) || (a.n ?? 999) - (b.n ?? 999));
+    // Recent additions lead the feed, newest first; the established goals/tasks sit below,
+    // most-overdue first. So a nudge or task that just appeared overtakes a long-overdue
+    // one instead of being buried under it. (Robin, 2026-12-05.)
+    const RECENT_DAYS = 2;
+    const recentOf = (o) => { const a = feedAddedAge(o); return (a != null && a <= RECENT_DAYS) ? a : null; };
+    const flow = [...all.filter((o) => (o.n ?? 999) <= 14 || o.kind === 'Review'), ...fShares, ...social].sort((a, b) => {
+      const ra = recentOf(a), rb = recentOf(b);
+      if ((ra != null) !== (rb != null)) return ra != null ? -1 : 1;                 // recent additions lead
+      if (ra != null && rb != null) return ra - rb || feedScore(b) - feedScore(a);   // among recent, newest first
+      return feedScore(b) - feedScore(a) || (a.n ?? 999) - (b.n ?? 999);             // older body: most-overdue first
+    });
     if (flow.length) {
       const live = flow.filter((o) => !g(o.id)).length;
       const cards = flow.map(feedCard).join('');
