@@ -9407,15 +9407,22 @@ function homeSpacesAsideHtml() {
   const allLine = areas.length > 6 ? `<button class="home-sa-allrow" data-open-areas><span class="home-sa-alltxt">See all ${areas.length} Spaces →</span></button>` : '';
   return `<div class="home-sa-head home-sa-head-nav" data-open-areas role="button" tabindex="0"><span class="home-sa-title">Your Spaces</span><span class="home-sa-sign" aria-hidden="true">→</span></div><div class="home-sa-bodywrap"><div class="home-sa-boxes">${boxes}</div>${allLine}</div>`;
 }
-// Your Notes on Today: the four most recent, mirroring Your Spaces and sitting beside
-// it. Shown only once there are notes. (Robin, 2026-11-05.)
+// Your Notes & Tables on Today: the most recent of either kind, interleaved by
+// when they were last touched, mirroring Your Spaces and sitting beside it. Each
+// box opens its own kind. Shown once there's at least one note or table. (Robin,
+// 2026-11-05; 2026-12-08: tables now share this section with notes.)
 function homeNotesAsideHtml() {
-  const notes = (state.noteTops || []).filter((n) => (n.kind || 'note') === 'note')
-    .slice().sort((a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || '')));
-  // Robin (2026-11-26): four boxes, the four most recent notes, then "see all".
-  const boxes = notes.slice(0, 6).map((n) => `<button class="home-sa-box" data-open-note="${n.id}">${esc(n.title || 'Untitled')}</button>`).join('');
-  const allLine = notes.length > 6 ? `<button class="home-sa-allrow" data-open-notes><span class="home-sa-alltxt">See all ${notes.length} notes →</span></button>` : '';
-  return `<div class="home-sa-head home-sa-head-nav" data-open-notes role="button" tabindex="0"><span class="home-sa-title">Your Notes</span><span class="home-sa-sign" aria-hidden="true">→</span></div><div class="home-sa-bodywrap"><div class="home-sa-boxes">${boxes}</div>${allLine}</div>`;
+  const notes = (state.noteTops || []).filter((n) => (n.kind || 'note') === 'note');
+  const tables = (state.tables || []).filter((n) => (n.kind || '') === 'table');
+  const all = [...notes, ...tables].sort((a, b) => String(b.updated_at || b.created_at || '').localeCompare(String(a.updated_at || a.created_at || '')));
+  // Six boxes, the six most recent of either kind; a table opens the grid, a note
+  // the page. Then "see all" if there's an overflow.
+  const boxes = all.slice(0, 6).map((n) => {
+    const isTable = (n.kind || 'note') === 'table';
+    return `<button class="home-sa-box" data-open-${isTable ? 'table' : 'note'}="${n.id}">${esc(n.title || 'Untitled')}</button>`;
+  }).join('');
+  const allLine = all.length > 6 ? `<button class="home-sa-allrow" data-open-notes><span class="home-sa-alltxt">See all →</span></button>` : '';
+  return `<div class="home-sa-head home-sa-head-nav" data-open-notes role="button" tabindex="0"><span class="home-sa-title">Your Notes &amp; Tables</span><span class="home-sa-sign" aria-hidden="true">→</span></div><div class="home-sa-bodywrap"><div class="home-sa-boxes">${boxes}</div>${allLine}</div>`;
 }
 // Today's two-up band: Your Spaces (left) and Your Notes (right), half a row each, up
 // to four of each. Each column appears only when it has content, so before you've
@@ -9423,11 +9430,13 @@ function homeNotesAsideHtml() {
 // (Robin, 2026-11-05.)
 function homeSpacesNotesBandHtml() {
   if (!state._homeNotesFetched) { state._homeNotesFetched = true; api('/api/blocks?kind=note').then((r) => { if (Array.isArray(r)) state.noteTops = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
+  if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   const hasSpaces = (state.areas || []).length > 0;
   const hasNotes = (state.noteTops || []).filter((n) => (n.kind || 'note') === 'note').length > 0;
+  const hasTables = (state.tables || []).filter((n) => (n.kind || '') === 'table').length > 0;
   const cols = [];
-  // Your Notes on the left, Your Spaces on the right. (Robin, 2026-11-05.)
-  if (hasNotes) cols.push(`<section class="home-sn-col">${homeNotesAsideHtml()}</section>`);
+  // Your Notes & Tables on the left, Your Spaces on the right. (Robin, 2026-11-05.)
+  if (hasNotes || hasTables) cols.push(`<section class="home-sn-col">${homeNotesAsideHtml()}</section>`);
   if (hasSpaces) cols.push(`<section class="home-sn-col">${homeSpacesAsideHtml()}</section>`);
   if (!cols.length) return '';
   return `<div class="home-sn-band${cols.length === 1 ? ' one' : ''}">${cols.join('')}</div>`;
