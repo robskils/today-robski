@@ -23004,12 +23004,40 @@ async function cvKitDone(spec) {
   renderContacts();
   try { await api(`/api/blocks/${tid}`, { method: 'PATCH', body: JSON.stringify({ props: { last: todayISO(), snooze } }) }); toast('Noted - clock reset'); } catch (e) { toast(e.message); }
 }
-async function cvKitSnooze(spec) {
+// The Snooze on a Keep-in-touch row opens a little menu of how long to hush the
+// nudge for - 3 days, a week, a fortnight, a month, or a date you pick - rather
+// than always jumping a week. (Robin, 2026-12-08: "give me options for how long
+// to snooze for".) Reuses the contact-menu glass popover, anchored to the click.
+const CV_SNZ_OPTS = [['3 days', 3], ['A week', 7], ['2 weeks', 14], ['A month', 30]];
+function cvKitSnoozeMenu(spec, anchor) {
   const [tid, cid] = String(spec).split('|'); if (!tid) return;
-  const next = addDayISO(todayISO(), 7);
-  state.cvKit = state.cvKit || {}; state.cvKit[cid] = { ...(state.cvKit[cid] || {}), snooze: next };
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const r = anchor ? anchor.getBoundingClientRect() : { left: vw / 2 - 108, bottom: 120 };
+  const left = Math.max(8, Math.min(r.left, vw - 224));
+  const top = Math.min(r.bottom + 6, Math.max(8, vh - 300));
+  const maxh = Math.max(200, vh - top - 12);
+  state.cvKitSnz = { tid, cid, x: left, y: top, maxh };
+  renderCvKitSnzMenu();
+}
+function renderCvKitSnzMenu() {
+  let el = document.getElementById('cvsnz-pop');
+  const m = state.cvKitSnz;
+  if (!m) { if (el) el.innerHTML = ''; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'cvsnz-pop'; document.body.appendChild(el); }
+  const opts = CV_SNZ_OPTS.map(([l, n]) => `<button class="ctx-item" data-cvsnz-pick="${n}">${esc(l)}</button>`).join('');
+  el.innerHTML = `<div class="ctx-bg" data-cvsnz-close><div class="ctx-menu" style="top:${m.y}px;left:${m.x}px;max-height:${m.maxh}px" role="menu">
+    <div class="ctx-lbl">Remind me again in</div>
+    ${opts}
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" data-cvsnz-custom>Pick a date…</button>
+  </div></div>`;
+}
+function closeCvKitSnzMenu() { state.cvKitSnz = null; const el = document.getElementById('cvsnz-pop'); if (el) el.innerHTML = ''; }
+async function cvKitSnoozeTo(tid, cid, iso, msg) {
+  if (!tid || !iso) return;
+  state.cvKit = state.cvKit || {}; state.cvKit[cid] = { ...(state.cvKit[cid] || {}), snooze: iso };
   renderContacts();
-  try { await api(`/api/blocks/${tid}`, { method: 'PATCH', body: JSON.stringify({ props: { snooze: next } }) }); toast('Snoozed a week'); } catch (e) { toast(e.message); }
+  try { await api(`/api/blocks/${tid}`, { method: 'PATCH', body: JSON.stringify({ props: { snooze: iso } }) }); toast(msg || ('Snoozed · back ' + dpLabel(iso))); } catch (e) { toast(e.message); }
 }
 // §48: plain contacts first. A big search, then Starred and Recently-in-touch
 // card shelves, a quiet Keep-in-touch line, and everyone A-Z. A contact opens
@@ -23046,7 +23074,7 @@ function renderContacts() {
     // Keep in touch: one quiet line, only when someone is due.
     const due = P.filter((x) => x.every && x.snooze && daysBetween(todayISO(), x.snooze) <= 1).sort((a, b) => daysBetween(todayISO(), a.snooze) - daysBetween(todayISO(), b.snooze));
     const kitOpen = !!cv.kitOpen;
-    const kitLine = due.length ? `<div class="cvx-shelf cvx-kit"><div class="home-sub-eyebrow">Keep in touch</div><div class="cvx-kit-list">${due.map((x) => `<div class="cvx-kit-row"><button class="cvx-kit-open" data-cv-open="${x.id}"><span class="cvx-kit-av"${x.photo ? ` style="background-image:url('${esc(x.photo)}')"` : ''}>${x.photo ? '' : esc(initial(x.name || '?'))}</span><span class="cvx-kit-main"><span class="cvx-kit-nm">${esc(x.name)}</span><span class="cvx-kit-ago">Last in touch ${esc(x.last ? kitWhen(x.last) : 'not yet')}</span></span></button><span class="cvx-kit-acts"><span class="cvx-kit-act gold" data-feed-contact="wa:${esc(x.id)}" role="button" tabindex="0">WhatsApp</span><span class="cvx-kit-act" data-feed-contact="email:${esc(x.id)}" role="button" tabindex="0">Email</span><span class="cvx-kit-act" data-feed-contact="call:${esc(x.id)}" role="button" tabindex="0">Call</span>${x.p && x.p.kitTask ? `<span class="cvx-kit-act" data-cvkit-done="${esc(x.p.kitTask)}|${esc(x.id)}|${esc(x.every || '')}" role="button" tabindex="0" title="I've been in touch">Been in touch</span><span class="cvx-kit-act" data-cvkit-snooze="${esc(x.p.kitTask)}|${esc(x.id)}" role="button" tabindex="0" title="Remind me in a week">Snooze</span>` : ''}</span></div>`).join('')}</div></div>` : '';
+    const kitLine = due.length ? `<div class="cvx-shelf cvx-kit"><div class="home-sub-eyebrow">Keep in touch</div><div class="cvx-kit-list">${due.map((x) => `<div class="cvx-kit-row"><button class="cvx-kit-open" data-cv-open="${x.id}"><span class="cvx-kit-av"${x.photo ? ` style="background-image:url('${esc(x.photo)}')"` : ''}>${x.photo ? '' : esc(initial(x.name || '?'))}</span><span class="cvx-kit-main"><span class="cvx-kit-nm">${esc(x.name)}</span><span class="cvx-kit-ago">Last in touch ${esc(x.last ? kitWhen(x.last) : 'not yet')}</span></span></button><span class="cvx-kit-acts"><span class="cvx-kit-act gold" data-feed-contact="wa:${esc(x.id)}" role="button" tabindex="0">WhatsApp</span><span class="cvx-kit-act" data-feed-contact="email:${esc(x.id)}" role="button" tabindex="0">Email</span><span class="cvx-kit-act" data-feed-contact="call:${esc(x.id)}" role="button" tabindex="0">Call</span>${x.p && x.p.kitTask ? `<span class="cvx-kit-act" data-cvkit-done="${esc(x.p.kitTask)}|${esc(x.id)}|${esc(x.every || '')}" role="button" tabindex="0" title="I've been in touch">Been in touch</span><span class="cvx-kit-act" data-cvkit-snooze="${esc(x.p.kitTask)}|${esc(x.id)}" role="button" tabindex="0" title="Snooze – choose how long">Snooze</span>` : ''}</span></div>`).join('')}</div></div>` : '';
     // Everyone A-Z.
     const by = {}; P.slice().sort((a, b) => a.sortName.localeCompare(b.sortName)).forEach((x) => { const L = (x.sortName[0] || '#').toUpperCase(); (by[L] = by[L] || []).push(x); });
     const az = Object.keys(by).length ? `<div class="cvx-az-wrap"><div class="home-sub-eyebrow">Everyone</div><div class="cvx-az">${Object.keys(by).map((L) => `<div class="cvx-az-grp"><div class="cvx-az-letter">${esc(L)}</div>${by[L].map((x) => `<button class="cvx-azrow" data-cv-open="${x.id}"><span class="cvx-az-nm">${esc(x.name)}</span>${x.spaces[0] ? `<span class="cvx-az-sp">${esc(x.spaces[0])}</span>` : ''}</button>`).join('')}</div>`).join('')}</div></div>` : `<div class="cv-empty">No contacts yet. Add your first above.</div>`;
@@ -29504,6 +29532,7 @@ document.addEventListener('keydown', (e) => {
   if (document.getElementById('tblpick-overlay') && document.getElementById('tblpick-overlay').innerHTML && e.key === 'Escape') { e.preventDefault(); closeTableEntryPicker(); return; }
   if (state.dp && e.key === 'Escape') { e.preventDefault(); closeDatePicker(); return; }
   if (state.tp && e.key === 'Escape') { e.preventDefault(); closeTimePicker(); return; }
+  if (state.cvKitSnz && e.key === 'Escape') { e.preventDefault(); closeCvKitSnzMenu(); return; }
   if (state.contactMenu && e.key === 'Escape') { e.preventDefault(); state.contactMenu = null; renderContacts(); return; }
   if (state.linkpick) { if (e.key === 'Escape') { e.preventDefault(); closeLinkPicker(); return; } if (e.key === 'Enter' && e.target.id === 'linkpick-input') { e.preventDefault(); linkPickUrl(); return; } }
   if (state.shortcutsOpen && e.key === 'Escape') { e.preventDefault(); closeShortcuts(); return; }
@@ -30760,7 +30789,10 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-cv-merge-back]')) { const cv = cvState(); if (cv.merge) { cv.merge.drop = null; renderMergePicker(); } return; }
   if (t.closest('[data-cv-merge-cancel]')) { cvMergeClose(); return; }
   { const ckd = t.closest('[data-cvkit-done]'); if (ckd) { e.preventDefault(); e.stopPropagation(); cvKitDone(ckd.dataset.cvkitDone); return; } }
-  { const cks = t.closest('[data-cvkit-snooze]'); if (cks) { e.preventDefault(); e.stopPropagation(); cvKitSnooze(cks.dataset.cvkitSnooze); return; } }
+  { const cks = t.closest('[data-cvkit-snooze]'); if (cks) { e.preventDefault(); e.stopPropagation(); cvKitSnoozeMenu(cks.dataset.cvkitSnooze, cks); return; } }
+  { const sp = t.closest('[data-cvsnz-pick]'); if (sp) { e.preventDefault(); e.stopPropagation(); const m = state.cvKitSnz; const n = Number(sp.dataset.cvsnzPick) || 7; if (m) { const label = (CV_SNZ_OPTS.find(([, d]) => d === n) || [])[0] || (n + ' days'); cvKitSnoozeTo(m.tid, m.cid, addDayISO(todayISO(), n), 'Snoozed ' + label.toLowerCase()); } closeCvKitSnzMenu(); return; } }
+  { const sc = t.closest('[data-cvsnz-custom]'); if (sc) { e.preventDefault(); e.stopPropagation(); const m = state.cvKitSnz; if (m) { state.cvKitSnzCustom = { tid: m.tid, cid: m.cid }; let inp = document.getElementById('cvkit-snz-date'); if (!inp) { inp = document.createElement('input'); inp.type = 'hidden'; inp.id = 'cvkit-snz-date'; document.body.appendChild(inp); } inp.value = ''; closeCvKitSnzMenu(); openDatePicker('cvkit-snz-date'); } else closeCvKitSnzMenu(); return; } }
+  if (t.closest('[data-cvsnz-close]') && !t.closest('.ctx-menu')) { closeCvKitSnzMenu(); return; }
   { const cvo = t.closest('[data-cv-open]'); if (cvo) { cvSelect(cvo.dataset.cvOpen); return; } }
   { const cvf = t.closest('[data-cv-fold]'); if (cvf && !t.closest('[data-cc-edit-details]')) { const f = cvState().folds; const k = cvf.dataset.cvFold; f[k] = !f[k]; renderContacts(); return; } }
   if (t.closest('[data-cv-touched]')) { kitSetLast(todayISO()); return; }
@@ -31534,6 +31566,7 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('[data-trk-area-cad]')) { const v = e.target.value; if (v === '__custom') { promptAreaCadence(e.target.dataset.trkAreaCad); } else { setAreaCadence(e.target.dataset.trkAreaCad, v || ''); } return; }
   if (e.target.id === 'pe-cadence') { const sel = e.target; if (sel.value === '__custom') { promptPracticeCadence(sel); } else { sel.dataset.prev = sel.value; } return; }
   if (e.target.id === 'kit-last') { kitSetLast(e.target.value); return; }
+  if (e.target.id === 'cvkit-snz-date') { const m = state.cvKitSnzCustom; state.cvKitSnzCustom = null; if (m && e.target.value) cvKitSnoozeTo(m.tid, m.cid, e.target.value); return; }
   if (e.target.matches('[data-dp-month]')) { if (state.dp) { state.dp.m = Number(e.target.value); renderDatePicker(); } return; }
   if (e.target.matches('[data-dp-year]')) {
     if (state.dp) {
