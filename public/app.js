@@ -5646,6 +5646,16 @@ function navFoldsHtml(v) {
 const KNAV_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 // Each tool: [label, handler-attrs, view-key-for-live-hint]. Handlers are the app's
 // existing ones, so navigation is unchanged - only the chrome is new.
+// The six daily primaries as big one-tap tiles. On a phone they lead the Menu's
+// Tools group and repeat on Today under the tabs; one source of truth so the two
+// never drift. `pick` adds data-knav-pick (which closes the Menu overlay on tap);
+// Today's copy leaves it off since there's no overlay to close. (Robin, 2026-12-09.)
+function mobilePrimDefs() {
+  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
+}
+function mobilePrimsHtml(curType, pick) {
+  return mobilePrimDefs().map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
+}
 function knavGroups() {
   const areaTools = (state.areas || []).map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`, '']);
   // Reviews is its own on/off switch (Settings › Tools you use). When off, the
@@ -5905,16 +5915,19 @@ function navGroupsHtml(v) {
       const ia = MOB_GROUP_ORDER.indexOf(a.id), ib = MOB_GROUP_ORDER.indexOf(b.id);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
+    // The daily tools as big one-tap buttons - so a phone, whose bottom bar only
+    // holds five, reaches all six. (Robin, 2026-11-05.) On a phone they lead the
+    // Tools group (knav-tools-prims); on desktop they stay at the top of the Menu
+    // (knav-prims-top). CSS shows one or the other per breakpoint. (Robin, 2026-12-09.)
+    const cPrims = mobilePrimsHtml((v && v.type) || '', true);
     const cols = mobGroups.map((g, i) => `<div class="knav-c-group">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
+      ${g.id === 'keep' ? `<div class="knav-c-prims knav-tools-prims">${cPrims}</div>` : ''}
       <div class="knav-c-tools">${g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
     </div>`).join('');
-    // The daily tools as big one-tap buttons at the top of the Menu - so a phone,
-    // whose bottom bar only holds five, reaches all six. (Robin, 2026-11-05.)
-    const cPrims = [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m)).map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes((v && v.type) || '') ? ' here' : ''}" ${attrs} data-knav-pick>${esc(label)}</button>`).join('');
     contents = `<div class="knav-contents">
       <div class="knav-c-head"><span class="eyebrow">Menu</span><span class="knav-c-hint">${PK('⌘/')} · type to search</span><button class="knav-c-x" data-knav-contents aria-label="Close" title="Close">Close</button></div>
-      <div class="knav-c-prims">${cPrims}</div>
+      <div class="knav-c-prims knav-prims-top">${cPrims}</div>
       <div class="knav-c-toprow"><button class="knav-c-notepad" data-notepad-open><span class="kcn-t">Notepad</span>${notepadLiveCount() ? `<span class="kcn-c">${notepadLiveCount()}</span>` : ''}</button><button class="knav-c-help" data-guide-help data-knav-pick aria-haspopup="dialog">Help</button></div>
       <div class="knav-c-grid">${cols}</div>
       <div class="knav-c-foot">
@@ -10508,6 +10521,7 @@ function renderHome() {
         ${homeWelcomeHtml()}
         <div class="home-today">
           ${homeTodayTabsHtml(off)}
+          <div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div>
           ${homeSpacesNotesBandHtml()}
         </div>
       </div>

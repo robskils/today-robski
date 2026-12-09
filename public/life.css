@@ -11083,6 +11083,15 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 .knav-c-prim { border:1px solid var(--k-gold); background:none; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:15px; color:var(--k-ink); padding:15px 10px; text-align:center; transition:border-color .16s,color .16s,background .16s; }
 .knav-c-prim:hover { border-color:var(--k-goldt); color:var(--k-goldt); }
 .knav-c-prim.here { background:var(--k-gold); border-color:var(--k-gold); color:var(--k-ongold); }
+/* Mobile only: the six one-tap primaries lead the Menu's Tools group and repeat on
+   Today under the tabs. On desktop they stay at the top of the Menu (knav-prims-top)
+   and neither mobile copy shows. (Robin, 2026-12-09.) */
+.knav-tools-prims, .home-mob-prims { display:none; }
+@media (max-width:820px){
+  .knav-prims-top { display:none; }
+  .knav-tools-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0 2px; }
+  .home-mob-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 4px; }
+}
 .knav-c-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }
 .knav-c-foot .nff { background:none; border:0; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:14px; color:var(--ink-2); }
 .knav-c-foot .nff:hover, .knav-c-foot .nff.on { color:var(--k-goldt); }
