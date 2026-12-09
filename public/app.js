@@ -5797,8 +5797,13 @@ function knavFindBodyHtml(kn, groups, q) {
         .filter((x) => x.a.toLowerCase().includes(q) && !goNames.has(x.a.toLowerCase()) && !contentNames.has(x.a.toLowerCase()))
         .forEach((x) => { if (!goNames.has(x.a.toLowerCase())) { goItems.push(x); goNames.add(x.a.toLowerCase()); } });
     }
-    if (contentItems.length) sections.push({ label: 'In your Spaces', badge: String(contentItems.length), open: true, items: contentItems });
+    // Apps and pages (Mail, Calendar, Goals…) lead when their name matches, so typing
+    // a tool's name jumps straight to it instead of burying it under your own notes and
+    // tasks. 'Go to' only fills on a real name/keyword match, so a search for a note
+    // title still leads with content. (Robin, 2026-12-09: "I type mail, I want the Mail
+    // app as an option" - it was there, but under the content.)
     if (goItems.length) sections.push({ label: 'Go to', badge: String(goItems.length), open: true, items: goItems });
+    if (contentItems.length) sections.push({ label: 'In your Spaces', badge: String(contentItems.length), open: true, items: contentItems });
   } else if (filter === 'all') {
     // Robin (2026-11-27): the search landing shows your recent SEARCHES to re-run,
     // not "shared with me" or recently-opened items.
