@@ -11086,10 +11086,11 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 /* Mobile only: the six one-tap primaries lead the Menu's Tools group and repeat on
    Today under the tabs. On desktop they stay at the top of the Menu (knav-prims-top)
    and neither mobile copy shows. (Robin, 2026-12-09.) */
-.knav-tools-prims, .home-mob-prims { display:none; }
+.knav-tools-prims, .home-mob-prims, .home-mob-tools { display:none; }
 @media (max-width:820px){
   .knav-prims-top { display:none; }
   .knav-tools-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0 2px; }
+  .home-mob-tools { display:block; margin-top:34px; }
   .home-mob-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 4px; }
 }
 .knav-c-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }

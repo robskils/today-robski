@@ -10521,7 +10521,7 @@ function renderHome() {
         ${homeWelcomeHtml()}
         <div class="home-today">
           ${homeTodayTabsHtml(off)}
-          <div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div>
+          <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
           ${homeSpacesNotesBandHtml()}
         </div>
       </div>
