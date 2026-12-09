@@ -21,11 +21,11 @@ except Exception:
 
 REPO  = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FONTS = os.path.join(REPO, "public", "fonts")
-OUT   = os.path.join(REPO, "public", "brand", "og-image.v6.png")
+OUT   = os.path.join(REPO, "public", "brand", "og-image.v7.png")
 TMP   = tempfile.mkdtemp(prefix="kaya-og-")
 
 # ---- copy: the live homepage hero line (home.html h1) ----
-WORDMARK   = "Kaya"            # no full stop (dropped 2026-11-13), no logo mark
+WORDMARK   = "Kaya"            # no full stop (dropped 2026-11-13); the gold 香 seal sits beside it (below)
 HEADLINE_1 = "A dozen apps to run your life."   # ivory, Cormorant 500
 HEADLINE_2 = "Kaya makes them one."             # gold,  Cormorant 300 italic
 DOMAIN     = "KAYA.SO"
@@ -76,7 +76,19 @@ f_h2=ImageFont.truetype(c300i,76*SS);  f_dom=ImageFont.truetype(j600,18*SS)
 cx=W/2
 
 by=118*SS
-d.text((cx,by),WORDMARK,font=f_word,fill=IVORY,anchor="ms")
+# Logo lockup: the gold 香 seal beside the wordmark, as on the site header (a 30px
+# brand-mark next to the 30px wordmark, gap 12). Uses the EXACT brand seal artwork
+# (kaya-seal.png, cropped to its gold tile), never a system CJK glyph. The seal
+# matches the wordmark's font size; the group is centred. (Robin, 2026-12-09: the
+# share card "needs the logo on it too... currently it just says Kaya".)
+seal_tile = Image.open(os.path.join(REPO, "public", "brand", "kaya-seal.png")).convert("RGBA").crop((9, 9, 219, 219))
+SEAL = 48*SS; GAP = 18*SS
+seal = seal_tile.resize((SEAL, SEAL), Image.LANCZOS)
+wtext = d.textlength(WORDMARK, font=f_word)
+x0 = cx - (SEAL + GAP + wtext)/2
+cap = d.textbbox((0, by), "K", font=f_word, anchor="ls")   # cap band, to centre the seal like align-items:center
+img.paste(seal, (round(x0), round((cap[1] + cap[3])/2 - SEAL/2)), seal)
+d.text((x0 + SEAL + GAP, by), WORDMARK, font=f_word, fill=IVORY, anchor="ls")
 
 d.text((cx,302*SS),HEADLINE_1,font=f_h1,fill=IVORY,anchor="ms")
 d.text((cx,384*SS),HEADLINE_2,font=f_h2,fill=GOLD,anchor="ms")
