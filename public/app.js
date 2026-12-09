@@ -25656,9 +25656,9 @@ function renderGoalCard() {
           <textarea class="gx-title" id="goalcard-title" rows="1" placeholder="${t('goal.titleph')}">${esc(g.title || '')}</textarea>
           <div class="gx-prog gx-card">${progBody}</div>
           ${gxFold('why', 'Why this matters', p.why ? '' : 'Not written yet', fo.why, `<textarea class="gx-why" id="goalcard-why" rows="3" placeholder="${t('goal.whyph')}">${esc(p.why || '')}</textarea>`)}
+          ${gxFold('timing', 'Timing and settings', gcTimingSummary(p), fo.timing, gcTimingBody(g, p))}
           ${gxFold('steps', "How I'll get there", `${doneN} of ${gtasks.length} done · each one is a task`, fo.steps, stepsBody)}
           ${gxFold('think', 'Thinking', thoughts.length ? `${thoughts.length} thought${thoughts.length === 1 ? '' : 's'}` : 'Nothing yet', fo.think, thinkBody)}
-          ${gxFold('timing', 'Timing and settings', gcTimingSummary(p), fo.timing, gcTimingBody(g, p))}
         </div>
         <aside class="gx-side"><div class="gx-side-sticky">${gcConnectedHtml(g)}</div></aside>
       </div>
