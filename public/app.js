@@ -13305,11 +13305,12 @@ function rwPanelHtml() {
       <div class="rwp-in">
         <div class="rwp-closerow"><span class="rwp-close" data-rw-close role="button" tabindex="0">Close  Esc</span></div>
         <div class="rwp-head">${rwCoverHtml(b, 'rw-cov--panel')}<div class="rwp-headb"><div class="rwp-kind">${RW_MEDIA[mk].label}${ar ? ` · ${esc(ar.title)}` : ''}</div><div class="rwp-title">${esc(title)}</div>${by ? `<div class="rwp-by">${esc(by)}</div>` : ''}</div></div>
+        <label class="rwp-space"><span class="rwp-space-l">Space</span><select class="sel rwp-areasel" data-rw-area="${b.id}"><option value="">Add to a Space</option>${editableAreas().map((x) => `<option value="${x.id}" ${p.area === x.id ? 'selected' : ''}>${esc(x.title || 'Untitled')}${sharedTag(x)}</option>`).join('')}</select></label>
         <div class="rwp-acts"><a class="rwp-go" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${go}</a><span class="rwp-btn" data-rw-done="${b.id}" role="button" tabindex="0">${done ? 'Not finished' : 'Mark as finished'}</span><span class="rwp-btn" data-rw-pin="${b.id}" role="button" tabindex="0">${p.pinned ? 'Unpin from Up next' : 'Pin to Up next'}</span></div>
         ${done ? `<div class="rwp-sec"><div class="rwp-sec-h">How was it?</div><div class="rwp-stars">${stars}</div></div>` : ''}
         <div class="rwp-sec rwp-facts">${facts.map(([k, v]) => `<div class="rwp-fact"><span class="rwp-fk">${esc(k)}</span><span class="rwp-fv">${esc(v)}</span></div>`).join('')}</div>
         <div class="rwp-sec"><div class="rwp-sec-h">What I thought</div><textarea class="rwp-note" data-rw-note="${b.id}" rows="3" placeholder="A line or two, for when you want to remember it…">${esc(p.note || '')}</textarea></div>
-        <div class="rwp-foot"><select class="sel rwp-areasel" data-rw-area="${b.id}"><option value="">Add to a Space</option>${editableAreas().map((x) => `<option value="${x.id}" ${p.area === x.id ? 'selected' : ''}>${esc(x.title || 'Untitled')}${sharedTag(x)}</option>`).join('')}</select><span class="rwp-foot-x" data-rw-del="${b.id}" role="button" tabindex="0">Remove</span></div>
+        <div class="rwp-foot"><span class="rwp-foot-x" data-rw-del="${b.id}" role="button" tabindex="0">Remove</span></div>
       </div>
     </aside>`;
 }
