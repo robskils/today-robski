@@ -12035,6 +12035,8 @@ body[data-view="messages"] .pane { max-width:none; padding:0; margin:0; backgrou
 .jx-kind { cursor:pointer; white-space:nowrap; font-family:var(--k-sans); font-size:15px; color:var(--k-mute); padding-bottom:3px; border-bottom:1px solid transparent; }
 .jx-kind:hover { color:var(--k-ink); }
 .jx-kind.on { color:var(--k-ink); border-bottom-color:var(--k-gold); }
+.jx-prompt-fold { margin-left:auto; align-self:center; display:flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; background:none; border:1px solid var(--k-line); border-radius:0; color:var(--k-mute); font-family:var(--k-sans); font-size:19px; line-height:1; cursor:pointer; transition:color .15s, border-color .15s; }
+.jx-prompt-fold:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
 .jx-prompt-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 20px; margin-top:22px; animation:kfade .35s ease; }
 .jx-prompt { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:clamp(26px,2.6vw,34px); line-height:1.3; color:var(--k-goldt); flex:1; min-width:280px; text-wrap:pretty; }
 .jx-another { font-family:var(--k-sans); font-size:13.5px; color:var(--k-mute); cursor:pointer; white-space:nowrap; }

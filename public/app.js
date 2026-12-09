@@ -12440,6 +12440,21 @@ function jcNextPrompt() {
   jcBindCompose();
   const ta = document.getElementById('jx-text'); if (ta) { ta.focus(); try { const r = document.createRange(); r.selectNodeContents(ta); r.collapse(false); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch {} }
 }
+// The prompt (the "Start with" picker's guidance line) folds away once you've read
+// it, so the page is just your writing. Remembered across sessions. (Robin,
+// 2026-12-09: "I don't necessarily need it there once I've read it".)
+function jcPromptOpen() {
+  const c = jcState();
+  if (c.promptOpen === undefined) { try { c.promptOpen = localStorage.getItem('life.journal.promptClosed') !== '1'; } catch { c.promptOpen = true; } }
+  return c.promptOpen;
+}
+function jcTogglePrompt() {
+  const c = jcState(); c.promptOpen = !jcPromptOpen();
+  try { localStorage.setItem('life.journal.promptClosed', c.promptOpen ? '0' : '1'); } catch {}
+  const host = document.getElementById('jx-compose'); if (host) host.innerHTML = journalComposeInner();
+  jcBindCompose();
+  const ta = document.getElementById('jx-text'); if (ta) { ta.focus(); try { const r = document.createRange(); r.selectNodeContents(ta); r.collapse(false); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch {} }
+}
 async function jcKeep() {
   const c = jcState(); if (!c.text.trim()) return;
   await jcSave();
@@ -12520,15 +12535,17 @@ function journalComposeInner() {
   const pos = prompts.length ? (c.pi % prompts.length) : 0;
   const promptText = isFree ? (prompts[0] || '') : (prompts[pos] || '');
   const hasMore = !isFree && prompts.length > 1;
+  const open = jcPromptOpen();
   return `
     <div class="jx-starts">
       <span class="jx-starts-lbl">Start with</span>
       ${kinds}
+      <button type="button" class="jx-prompt-fold" data-jprompt-toggle aria-expanded="${open}" title="${open ? 'Hide the prompt' : 'Show the prompt'}" aria-label="${open ? 'Hide the prompt' : 'Show the prompt'}">${open ? '−' : '+'}</button>
     </div>
-    <div class="jx-prompt-row">
+    ${open ? `<div class="jx-prompt-row">
       <span class="jx-prompt">${esc(promptText)}</span>
       ${hasMore ? `<span class="jx-another" data-jnext>Another question · ${pos + 1} of ${prompts.length}</span>` : ''}
-    </div>
+    </div>` : ''}
     <textarea id="jx-text" class="jx-text" rows="6" placeholder="Begin anywhere…">${esc(c.text)}</textarea>
     <div class="jx-foot">
       <span id="jx-status" class="jx-foot-status">${esc(jcStatusText(c))}</span>
@@ -30259,6 +30276,7 @@ document.addEventListener('click', (e) => {
   const oje = t.closest('[data-open-jentry]'); if (oje) { openJournalEntry(oje.dataset.openJentry).catch((x) => toast(x.message)); return; }
   // §36 Journal: today's page + the pages list.
   { const el = t.closest('[data-jkind]'); if (el) { jcSetKind(el.dataset.jkind); return; } }
+  if (t.closest('[data-jprompt-toggle]')) { jcTogglePrompt(); return; }
   if (t.closest('[data-jnext]')) { jcNextPrompt(); return; }
   if (t.closest('[data-jkeep]')) { jcKeep(); return; }
   { const el = t.closest('[data-jspeak]'); if (el) { jcSpeak(el); return; } }
