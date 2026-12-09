@@ -9608,8 +9608,12 @@ function feedScore(o) {
   const n = (o.n ?? 999);
   // Just surfaced: a snooze that ended today or in the last 3 days -> straight to the top.
   if (o.snooze && String(o.snooze).slice(0, 10) <= today) { const since = ageDays(o.snooze); if (since != null && since <= 3) s += 1000 - since * 40; }
-  // Overdue counts, but saturates (1 day late = 305, 30+ days late = 450).
-  if (n < 0) s += 300 + Math.min(-n, 30) * 5;
+  // Overdue leads the body, but LEAST-overdue first: the freshly-slipped thing you've
+  // barely seen sits at the top, and the chronically-late one you're sick of the sight of
+  // sinks to the bottom of the overdue run (still above what's merely due). 1 day late =
+  // 449, 150+ days late = 300. (Robin, 2026-12-09: "I've seen the most-overdue ones the
+  // most, so I'm the most bored of them - put the least-overdue at the top.")
+  if (n < 0) s += 450 - Math.min(-n, 150);
   else if (n === 0) s += 260;
   else if (n === 1) s += 180;
   else if (n <= 7) s += Math.max(0, 110 - n * 6);
@@ -9695,7 +9699,7 @@ function homeRadarBodyHtml() {
   const parts = [];
 
   // ── V39 One flow: everything that needs you or is coming up, as one set of glass
-  // cards sorted most-overdue first, each with a right-hand Cormorant ledger stamp
+  // cards (overdue least-first, so the stalest sink), each with a right-hand Cormorant ledger stamp
   // (gold when it needs you, muted when it's just ahead). Messages, Space invites and
   // new connections ride in the same flow. (Robin, 2026-11-13: "I like it all one flow".)
   {
@@ -9769,15 +9773,16 @@ function homeRadarBodyHtml() {
       if (inc > 0) social.push({ social: 'connect', kind: 'Connect', id: 'connect', text: inc === 1 ? 'Someone wants to connect' : `${inc} people want to connect`, sub: 'New on Kaya', n: -0.25 });
     }
     // Recent additions lead the feed, newest first; the established goals/tasks sit below,
-    // most-overdue first. So a nudge or task that just appeared overtakes a long-overdue
-    // one instead of being buried under it. (Robin, 2026-12-05.)
+    // least-overdue first (the most-overdue sink to the bottom - you've seen them enough).
+    // So a nudge or task that just appeared overtakes the overdue run. (Robin, 2026-12-05;
+    // least-first within overdue, 2026-12-09.)
     const RECENT_DAYS = 2;
     const recentOf = (o) => { const a = feedAddedAge(o); return (a != null && a <= RECENT_DAYS) ? a : null; };
     const flow = [...all.filter((o) => (o.n ?? 999) <= 14 || o.kind === 'Review'), ...fShares, ...social].sort((a, b) => {
       const ra = recentOf(a), rb = recentOf(b);
       if ((ra != null) !== (rb != null)) return ra != null ? -1 : 1;                 // recent additions lead
       if (ra != null && rb != null) return ra - rb || feedScore(b) - feedScore(a);   // among recent, newest first
-      return feedScore(b) - feedScore(a) || (a.n ?? 999) - (b.n ?? 999);             // older body: most-overdue first
+      return feedScore(b) - feedScore(a) || ((a.n < 0 && b.n < 0) ? b.n - a.n : (a.n ?? 999) - (b.n ?? 999)); // older body: overdue least-first, then what's due soonest
     });
     if (flow.length) {
       const live = flow.filter((o) => !g(o.id)).length;
