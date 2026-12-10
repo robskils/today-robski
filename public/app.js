@@ -20440,7 +20440,7 @@ function wrapEmailHtml(html, blockImages) {
       if(scale<1){b.style.width=w+'px';b.style.transform='scale('+scale+')';}
       var vh=scale<1?Math.ceil(b.getBoundingClientRect().height):Math.max(d.scrollHeight,b.scrollHeight);
       parent.postMessage({__mailHeight:vh},'*');busy=false;}
-    window.addEventListener('load',h);window.addEventListener('resize',h);document.addEventListener('load',h,true);try{new ResizeObserver(function(){requestAnimationFrame(h);}).observe(document.documentElement);}catch(e){}setTimeout(h,60);setTimeout(h,500);document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var href=a.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(href)){e.preventDefault();parent.postMessage({__mailLink:href},'*');}},true);document.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key;if(/^[a-zA-Z!#]$/.test(k)||k==='Escape')parent.postMessage({__mailKey:k},'*');},true);})();<\/script></body></html>`;
+    window.addEventListener('load',h);window.addEventListener('resize',h);document.addEventListener('load',h,true);try{new ResizeObserver(function(){requestAnimationFrame(h);}).observe(document.documentElement);}catch(e){}setTimeout(h,60);setTimeout(h,500);document.addEventListener('click',function(e){parent.postMessage({__mailClick:1},'*');var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;var href=a.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(href)){e.preventDefault();parent.postMessage({__mailLink:href},'*');}},true);document.addEventListener('keydown',function(e){if(e.metaKey||e.ctrlKey||e.altKey)return;var k=e.key;if(/^[a-zA-Z!#]$/.test(k)||k==='Escape')parent.postMessage({__mailKey:k},'*');},true);})();<\/script></body></html>`;
 }
 // A readable, full-width plain-text rendering of an email - for the "Plain text"
 // view, which rescues fixed-layout emails (a narrow table column that wraps to one
@@ -20627,6 +20627,16 @@ if (typeof window !== 'undefined' && !window.__mailFrameSizer) {
       return;
     }
     if (/^https?:/i.test(url)) openExternal(url);
+  });
+  // A click anywhere in the email body iframe: the parent's own outside-click
+  // handler never sees it (clicks don't cross the frame boundary), so the open
+  // "More" / action dropdowns would stay open until you clicked their button
+  // again. The frame forwards the click so we can close them like any click away.
+  window.addEventListener('message', (ev) => {
+    if (!ev.data || !ev.data.__mailClick) return;
+    const f = document.getElementById('mail-body-frame');
+    if (!f || ev.source !== f.contentWindow) return;
+    document.querySelectorAll('details.mail-dd[open], details.mail-more[open]').forEach((d) => d.removeAttribute('open'));
   });
 }
 const MAIL_SHORTCUTS = [
