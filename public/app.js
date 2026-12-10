@@ -13380,8 +13380,11 @@ function renderReadwatch() {
   const starsOf = (b) => { const raw = Number((b.props || {}).rating) || 0; return raw > 5 ? Math.round(raw / 2) : raw; };
   // Shelf cell + list row.
   const rwDelBtn = (b, cls) => `<button class="${cls}" data-rw-del="${b.id}" title="Remove" aria-label="Remove ${esc((b.props || {}).title || 'this item')}">×</button>`;
-  const shelfItem = (b) => { const p = b.props || {}; const d = p.status === 'done'; const r = starsOf(b); return `<div class="rw-si" data-rw-open="${b.id}" role="button" tabindex="0">${rwDelBtn(b, 'rw-si-x')}${rwCoverHtml(b, 'rw-cov--shelf')}<div class="rw-si-kind">${esc(kindLabel(b))}</div><div class="rw-si-title">${esc(p.title || p.url || 'Untitled')}</div>${byLine(b) ? `<div class="rw-si-by">${esc(byLine(b))}</div>` : ''}${d && r ? `<div class="rw-si-stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</div>` : ''}</div>`; };
-  const listRow = (b) => { const p = b.props || {}; const d = p.status === 'done'; const r = starsOf(b); const right = d ? (r ? '★'.repeat(r) : 'Finished') : (p.year || p.length || fmtDate(p.added || b.created_at)); return `<div class="rw-lr" data-rw-open="${b.id}" role="button" tabindex="0">${rwCoverHtml(b, 'rw-cov--list')}<div class="rw-lr-b"><div class="rw-lr-title">${esc(p.title || p.url || 'Untitled')}</div><div class="rw-lr-by"><span class="rw-lr-kind">${esc(kindLabel(b))}</span>${esc(byLine(b))}</div></div><span class="rw-lr-right ${d && r ? 'gold' : ''}">${esc(right)}</span>${rwDelBtn(b, 'rw-lr-x')}</div>`; };
+  // Your own review (props.note), clamped to a couple of lines, shown on finished
+  // items so the archive reads as what you thought, not just what you got through.
+  const reviewSnip = (b) => { const n = ((b.props || {}).note || '').replace(/\s+/g, ' ').trim(); return n ? `<div class="rw-rev">${esc(n)}</div>` : ''; };
+  const shelfItem = (b) => { const p = b.props || {}; const d = p.status === 'done'; const r = starsOf(b); return `<div class="rw-si" data-rw-open="${b.id}" role="button" tabindex="0">${rwDelBtn(b, 'rw-si-x')}${rwCoverHtml(b, 'rw-cov--shelf')}<div class="rw-si-kind">${esc(kindLabel(b))}</div><div class="rw-si-title">${esc(p.title || p.url || 'Untitled')}</div>${byLine(b) ? `<div class="rw-si-by">${esc(byLine(b))}</div>` : ''}${d && r ? `<div class="rw-si-stars">${'★'.repeat(r)}${'☆'.repeat(5 - r)}</div>` : ''}${d ? reviewSnip(b) : ''}</div>`; };
+  const listRow = (b) => { const p = b.props || {}; const d = p.status === 'done'; const r = starsOf(b); const right = d ? (r ? '★'.repeat(r) : 'Finished') : (p.year || p.length || fmtDate(p.added || b.created_at)); return `<div class="rw-lr" data-rw-open="${b.id}" role="button" tabindex="0">${rwCoverHtml(b, 'rw-cov--list')}<div class="rw-lr-b"><div class="rw-lr-title">${esc(p.title || p.url || 'Untitled')}</div><div class="rw-lr-by"><span class="rw-lr-kind">${esc(kindLabel(b))}</span>${esc(byLine(b))}</div>${d ? reviewSnip(b) : ''}</div><span class="rw-lr-right ${d && r ? 'gold' : ''}">${esc(right)}</span>${rwDelBtn(b, 'rw-lr-x')}</div>`; };
   const sectionBody = (list) => shelf ? `<div class="rw-shelf">${list.map(shelfItem).join('')}</div>` : `<div class="rw-listv">${list.map(listRow).join('')}</div>`;
   const section = (key, title, list) => list.length ? `<div class="rw-sec2"><div class="rw-sec2-h" data-rw-sec="${key}" role="button" tabindex="0"><span class="rw-sec2-t">${title}</span><span class="rw-sec2-n">${list.length}</span><span class="rw-sec2-sign">${rw.fold[key] ? '−' : '+'}</span></div>${rw.fold[key] ? `<div class="rw-sec2-body">${sectionBody(list)}</div>` : ''}</div>` : '';
   // Filter chips with counts (across everything, not just the current filter).
@@ -13422,7 +13425,7 @@ function renderReadwatch() {
         </div>
       </div>
       ${section('todo', 'To read and watch', todo)}
-      ${section('done', 'Finished', done)}
+      ${section('done', 'Read & seen', done)}
       ${todo.length || done.length ? '' : '<div class="empty" style="padding:30px 0">Nothing in this filter.</div>'}
     ` : '<div class="empty" style="padding:30px 0">Nothing here yet. Paste a link above, or set up one-tap saving.</div>'}
     ${rwPanelHtml()}`;
