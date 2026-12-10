@@ -1525,7 +1525,7 @@ function recordHistory() {
 function navBack() {
   // An open email (or compose): Back returns to the inbox list, not out to Home -
   // the most recent screen is the inbox you came from. (Robin, 2026-10-29.)
-  if (state.view && state.view.type === 'mail' && state.mail && (state.mail.open || state.mail.composing)) { state.mail.open = null; state.mail.composing = false; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); return; }
+  if (state.view && state.view.type === 'mail' && state.mail && (state.mail.open || state.mail.composing)) { state.mail.open = null; state.mail.composing = false; clearComposerOpen(); state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); return; }
   // Within Mail, Back first steps back through the boxes you opened (Inbox ->
   // Important -> Back = Inbox), leaving Mail only once you're back at the start.
   if (mailBoxCanBack()) { mailBoxBack(); return; }
@@ -1570,7 +1570,7 @@ function appHandleBack() {
   const mv = document.getElementById('move-overlay'); if (mv && mv.innerHTML) { closeMove(); return true; }
   if (document.getElementById('prac-editor-host')) { closePracticeEditor(); return true; }
   if (state.cal && (state.cal.adding || state.cal.editing || state.cal.viewing)) { state.cal.adding = false; state.cal.editing = null; state.cal.viewing = null; state.cal.viewing = null; renderCalendar(); return true; }
-  if (state.view && state.view.type === 'mail' && state.mail && (state.mail.open || state.mail.composing)) { state.mail.open = null; state.mail.composing = false; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); return true; }
+  if (state.view && state.view.type === 'mail' && state.mail && (state.mail.open || state.mail.composing)) { state.mail.open = null; state.mail.composing = false; clearComposerOpen(); state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); return true; }
   if (mailBoxCanBack()) { mailBoxBack(); return true; }
   if (state.view && state.view.type === 'table' && state.tables_view && state.tables_view.openRow) { state.tables_view.openRow = null; renderTable(); window.scrollTo(0, 0); return true; }
   if (navHist.length) { navBack(); return true; }
@@ -19261,7 +19261,7 @@ function toggleMailSheet() {
   // read. A first open from elsewhere still lands you back where you were. (Robin, 2026-11-05.)
   const m = state.mail;
   if (state.view && state.view.type === 'mail' && m) {
-    m.open = null; m.composing = false; m.query = ''; m.quadFilter = new Set();
+    m.open = null; m.composing = false; clearComposerOpen(); m.query = ''; m.quadFilter = new Set();
     setMailFolder('inbox');
     try { window.scrollTo({ top: 0, behavior: 'smooth' }); const p = document.getElementById('pane'); if (p) p.scrollTop = 0; } catch {}
     return;
@@ -19485,6 +19485,17 @@ async function openMail(openKey, opts = {}) {
       if (!(state.mail.messages || []).some((m) => m._key === openKey)) await loadMessages().catch(() => {});
       if (!mine()) return;
       if ((state.mail.messages || []).some((m) => m._key === openKey) || (state.mail.snapMsgs && state.mail.snapMsgs[openKey])) openMessage(openKey);
+    }
+    // Reopen a composer you had open when the app was last reloaded or evicted
+    // (the draft text is saved, but the open window isn't). Runs once per load,
+    // after the inbox has loaded (loadMessages clears composing), and never when
+    // you deliberately closed it - that clears the mark. (Robin, 2026-12-10.)
+    if (!state.mail.composing && !openKey && !opts.explicit && !state.__composerRestored) {
+      state.__composerRestored = true;
+      const mk = composerOpenMark();
+      const d = mk && (Date.now() - mk.at < 24 * 3600 * 1000) ? allDrafts().find((x) => x.id === mk.id) : null;
+      if (d) { state.mail.composing = { _draftId: d.id, _acct: d.acct, to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, body: d.body, attachments: d.attachments || [], inReplyTo: d.inReplyTo || undefined, _resumed: true }; renderMail(); setTimeout(() => { const el = document.getElementById('mc-body'); if (el) el.focus(); }, 30); }
+      else if (mk) clearComposerOpen();
     }
   } catch (e) { if (!mine()) return; state.mail.error = e.message; renderMail(); }
 }
@@ -19947,6 +19958,16 @@ function saveDraft() {
 }
 function removeDraft(id) { if (id) writeDrafts(allDrafts().filter((d) => d.id !== id)); }
 function clearDraft() { const c = state.mail && state.mail.composing; if (c) removeDraft(c._draftId); }
+// The composer WINDOW isn't saved state - only the draft text is - so when the
+// browser discards a backgrounded tab, or the installed app is evicted while you
+// glance at another tab, you come back to the inbox and your open email seems
+// gone. Remember which draft is OPEN (with a timestamp), and reopen it on the
+// first entry to Mail after a reload. Cleared when you deliberately close, save
+// or send. (Robin, 2026-12-10: "come back to the draft and it has closed itself".)
+const COMPOSER_OPEN_KEY = 'life.mail.openDraft';
+function markComposerOpen(c) { try { if (c && c._draftId) localStorage.setItem(COMPOSER_OPEN_KEY, JSON.stringify({ id: c._draftId, at: Date.now() })); } catch {} }
+function clearComposerOpen() { try { localStorage.removeItem(COMPOSER_OPEN_KEY); } catch {} }
+function composerOpenMark() { try { const m = JSON.parse(localStorage.getItem(COMPOSER_OPEN_KEY) || 'null'); return (m && m.id) ? m : null; } catch { return null; } }
 function startCompose() {
   state.mail.composing = { _draftId: newDraftId() };
   renderMail(); setTimeout(() => { const el = $('#mc-to'); if (el) el.focus(); }, 30);
@@ -21492,6 +21513,7 @@ function renderMail(loading) {
   if (!state.view || (state.view.type !== 'mail' && state.view.type !== 'mailaccounts')) return;
   const m = state.mail;
   document.body.classList.toggle('mail-reading', !!m.composing);
+  if (m.composing) { if (!m.composing._draftId) m.composing._draftId = newDraftId(); markComposerOpen(m.composing); }
   if (m.accounts && !m.accounts.length) return renderMailAccounts('Add a mailbox to get started.');
   const unseenOf = (id) => (m.unseen && m.unseen[id]) || 0;
   const totalUnseen = Object.values(m.unseen || {}).reduce((a, b) => a + b, 0);
@@ -31066,7 +31088,7 @@ document.addEventListener('click', (e) => {
     const top = () => { window.scrollTo({ top: 0, behavior: 'smooth' }); const p = document.getElementById('pane'); if (p) p.scrollTop = 0; };
     if (onInbox) { top(); return; }                      // already on the inbox -> just jump to the top
     if (inMail && m) {                                   // in Mail but reading / filtered / another folder -> go to the inbox
-      m.open = null; m.composing = false; m.query = ''; m.quadFilter = new Set();
+      m.open = null; m.composing = false; clearComposerOpen(); m.query = ''; m.quadFilter = new Set();
       setMailFolder('inbox'); top(); return;
     }
     openMail().then(top).catch((x) => toast(x.message));  // not in Mail yet -> open the tool (restores where you were)
@@ -31150,8 +31172,8 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-mail-compose]')) { startCompose(); return; }
   if (t.closest('[data-mail-stray-hide]')) { state.mail.strayHidden = state.mail._stray || 0; renderMail(); return; }
   if (t.closest('[data-mail-reconcile]')) { mailReconcileUnread(); return; }
-  if (t.closest('[data-mail-cancel]')) { saveDraft(); state.mail.composing = false; renderMail(); return; }
-  if (t.closest('[data-mail-savedraft]')) { const c = state.mail.composing; if (!c) return; syncCompose(); const empty = draftEmpty(c); saveDraft(); state.mail.composing = false; if (!empty) state.mail.folder = 'drafts'; renderMail(); toast(empty ? 'Nothing to save yet' : 'Draft saved'); return; }
+  if (t.closest('[data-mail-cancel]')) { saveDraft(); clearComposerOpen(); state.mail.composing = false; renderMail(); return; }
+  if (t.closest('[data-mail-savedraft]')) { const c = state.mail.composing; if (!c) return; syncCompose(); const empty = draftEmpty(c); saveDraft(); clearComposerOpen(); state.mail.composing = false; if (!empty) state.mail.folder = 'drafts'; renderMail(); toast(empty ? 'Nothing to save yet' : 'Draft saved'); return; }
   if (t.closest('[data-mail-attach]')) { const f = $('#mc-file'); if (f) f.click(); return; }
   if (t.closest('[data-mail-img]')) { const ed = $('#mc-body'); const s = window.getSelection && window.getSelection(); state.mail._imgRange = (ed && s && s.rangeCount && ed.contains(s.getRangeAt(0).commonAncestorContainer)) ? s.getRangeAt(0).cloneRange() : null; const f = $('#mc-img'); if (f) f.click(); return; }
   const madel = t.closest('[data-mail-att-del]'); if (madel) { mailRemoveAttachment(madel.dataset.mailAttDel); return; }
