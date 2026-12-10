@@ -14284,6 +14284,13 @@ body.rw-q-reordering .rw-q-grip { cursor:grabbing; }
 .rwp-areasel { flex:1; min-width:160px; }
 .rwp-foot-x { font-family:var(--k-sans); font-weight:400; font-size:14px; color:var(--k-mute); cursor:pointer; }
 .rwp-foot-x:hover { color:var(--k-goldt); }
+/* Share this item: a private read-only link (Robin, 2026-12-10). */
+.rwp-share .rwp-btn { margin-top:12px; }
+.rwp-shareurl { width:100%; box-sizing:border-box; margin-top:12px; border:1px solid var(--k-line); background:var(--k-panel); outline:none; padding:11px 14px; font-family:var(--k-sans); font-size:14.5px; color:var(--k-ink); }
+.rwp-shareurl:focus { border-color:var(--k-gold); }
+.rwp-shareacts { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin-top:12px; }
+.rwp-share .rwp-shareacts .rwp-btn { margin-top:0; }
+.rwp-sharenote { font-family:var(--k-sans); font-size:13.5px; line-height:1.5; color:var(--k-mute); margin-top:12px; }
 @media (max-width:620px) { .rwp-panel { width:100%; } .rw-up-card { grid-template-columns:84px minmax(0,1fr); } .rw-cov--up { width:84px; height:118px; } }
 
 /* One page-title size across the app pages - the titles were "a bit rando"

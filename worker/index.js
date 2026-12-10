@@ -2788,21 +2788,24 @@ async function deleteBlock(env, request, id) {
 // Idempotent: re-publishing an already-public note returns its existing link.
 // Owner-only and note-only - never a task, area or someone else's block.
 async function publishNote(env, id) {
-  const row = await env.DB.prepare("SELECT props FROM blocks WHERE id = ? AND user_id = ? AND kind = 'note'").bind(id, env.uid).first();
-  if (!row) throw new Error('note not found');
+  // Notes publish to kaya.so/n/<token>; a single Read & Watch item (a bookmark)
+  // publishes the same way to kaya.so/r/<token>. Both just stamp props.shareToken.
+  const row = await env.DB.prepare("SELECT kind, props FROM blocks WHERE id = ? AND user_id = ? AND kind IN ('note','bookmark')").bind(id, env.uid).first();
+  if (!row) throw new Error('not found');
   let props = {}; try { props = row.props ? JSON.parse(row.props) : {}; } catch { props = {}; }
   if (!props.shareToken) {
     props.shareToken = newShareToken();
     await env.DB.prepare('UPDATE blocks SET props = ?, updated_at = ? WHERE id = ? AND user_id = ?')
       .bind(JSON.stringify(props), new Date().toISOString(), id, env.uid).run();
   }
-  return { ok: true, token: props.shareToken, url: `https://kaya.so/n/${props.shareToken}` };
+  const seg = row.kind === 'bookmark' ? 'r' : 'n';
+  return { ok: true, token: props.shareToken, url: `https://kaya.so/${seg}/${props.shareToken}` };
 }
 // Revoke a note's public link. The token is dropped, so the public route stops
 // resolving it at once (and a future publish mints a fresh, different token).
 async function unpublishNote(env, id) {
-  const row = await env.DB.prepare("SELECT props FROM blocks WHERE id = ? AND user_id = ? AND kind = 'note'").bind(id, env.uid).first();
-  if (!row) throw new Error('note not found');
+  const row = await env.DB.prepare("SELECT props FROM blocks WHERE id = ? AND user_id = ? AND kind IN ('note','bookmark')").bind(id, env.uid).first();
+  if (!row) throw new Error('not found');
   let props = {}; try { props = row.props ? JSON.parse(row.props) : {}; } catch { props = {}; }
   delete props.shareToken; delete props.sharePassOn;
   await env.DB.prepare('UPDATE blocks SET props = ?, updated_at = ? WHERE id = ? AND user_id = ?')
@@ -4610,6 +4613,125 @@ export function publicNotePage({ title, bodyHtml, author, home, notFound, locked
   if (locked) return `${head}<div class="pn-wrap"><form class="pn-box pn-lock" method="post"><h1>This note has a password</h1>${message ? `<p class="pn-msg" role="alert">${escH(message)}</p>` : '<p>Enter it to read the note.</p>'}<label for="pn-pw">Password</label><input id="pn-pw" name="password" type="password" autocomplete="current-password" required autofocus><button class="pn-btn" type="submit">Open the note</button></form></div>${cta}`;
   return `${head}<div class="pn-wrap"><article class="pn-box"><h1 class="pn-title">${escH(title)}</h1>${author ? `<p class="pn-by">Shared by ${escH(author)}</p>` : '<p class="pn-by"></p>'}<div class="pn-body">${bodyHtml || '<p>This note is empty.</p>'}</div></article></div>${cta}`;
 }
+// ── Public shared Read & Watch (a single item, kaya.so/r/<token>; a whole
+// shelf, kaya.so/shelf/<token>) ───────────────────────────────────────────
+// Same idea as a published note: an unguessable, revocable, read-only, on-brand
+// page, no account needed. Shared chrome + cover live here so the item page and
+// the shelf page look like one thing. Emoji-free (brand rule 9), gold the only
+// accent. (Robin, 2026-12-10.)
+const PUB_MEDIA = { link: 'Website', article: 'Article', video: 'Video', series: 'Series', book: 'Book', film: 'Film' };
+const pubMk = (p) => (PUB_MEDIA[p && p.media] ? p.media : 'article');
+const pubBy = (p) => [p.author, p.year || p.length, p.site].filter(Boolean).join(' · ');
+const pubFirst = (name) => String(name || '').trim().split(/\s+/)[0] || '';
+// Only ever load an image the sharer saved over http(s) or as an inline data: image;
+// never a javascript: or other scheme, since this page is served to strangers.
+const pubSafeImg = (u) => { const v = String(u || '').replace(/[\u0000- ]+/g, '').toLowerCase(); return /^(https?:|data:image\/)/.test(v) ? u : ''; };
+const PUB_PALS = [['#2b2e52', '#ece3cd', '#c79a40'], ['#36314a', '#ece0c8', '#cda24e'], ['#243a44', '#e6ddc8', '#c79a40'], ['#3a2c2c', '#ecdfca', '#cfa24a'], ['#2a3340', '#e4dcc8', '#c79a40'], ['#332a44', '#e8dcc8', '#c9a24e']];
+function pubPal(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PUB_PALS[h % PUB_PALS.length]; }
+const pubStars = (p) => { const raw = Number(p.rating) || 0; return raw > 5 ? Math.round(raw / 2) : raw; };
+// A cover for the public pages: the saved image, or a generated "spine" in a
+// hashed deep tone (mirrors the app's rwCoverHtml, minus the emoji).
+function pubCover(p, cls) {
+  const mk = pubMk(p); const title = p.title || p.url || 'Untitled'; const done = p.status === 'done';
+  const fin = done ? '<span class="pi-cov-fin">Finished</span>' : '';
+  const img = pubSafeImg(p.image);
+  if (img) return `<div class="pi-cov pi-cov-img ${cls || ''}"><img src="${escH(img)}" alt="" loading="lazy">${fin}</div>`;
+  const pal = pubPal(title); const top = (mk === 'article' || mk === 'link') ? (p.site || PUB_MEDIA[mk]) : PUB_MEDIA[mk];
+  const by = done ? '' : (p.author || p.year || p.site || '');   // the Finished badge takes the foot of the spine
+  return `<div class="pi-cov pi-cov-gen ${cls || ''}" style="--cbg:${pal[0]};--cfg:${pal[1]};--csp:${pal[2]}"><span class="pi-cov-spine"></span><span class="pi-cov-in"><span class="pi-cov-top">${escH(top)}</span><span class="pi-cov-title">${escH(title)}</span>${by ? `<span class="pi-cov-by">${escH(by)}</span>` : ''}</span>${fin}</div>`;
+}
+function pubGo(p) {
+  const mk = pubMk(p); const title = p.title || p.url || '';
+  const label = mk === 'book' ? 'Find it' : mk === 'film' ? 'Where to watch' : mk === 'video' ? 'Watch' : 'Read it';
+  const href = p.url || (mk === 'book' ? `https://www.google.com/search?q=${encodeURIComponent(title + ' book')}`
+    : mk === 'film' ? `https://www.google.com/search?q=${encodeURIComponent(title + ' film')}`
+      : mk === 'video' ? `https://www.youtube.com/results?search_query=${encodeURIComponent(title)}` : '');
+  return { label, href };
+}
+// The shared chrome for both public Read & Watch pages. One CSS block, so the
+// item page and the shelf page are plainly the same place.
+const PUB_CSS = `
+    :root{color-scheme:dark;--ink:#EEF0F5;--mute:#C6CAD8;--gold:#D9B45F;--goldt:#E6C67C;--glass:rgba(34,40,70,.42);--edge:rgba(220,228,255,.22)}
+    *{box-sizing:border-box;border-radius:0}
+    html{background:#0D1220}
+    body{margin:0;min-height:100vh;background:#0D1220 url(/wash/night.webp) top center/cover fixed no-repeat;color:var(--ink);font-family:'Jost',sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+    .pn-brand{display:flex;justify-content:center;padding:28px 16px 0}
+    .pn-brand a{display:inline-flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none}
+    .pn-brand img{width:30px;height:30px;display:block}
+    .pn-brand span{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:30px;line-height:1}
+    .pn-wrap{max-width:760px;margin:0 auto;padding:26px 20px 40px}
+    .pn-box{background:var(--glass);border:1px solid var(--edge);padding:clamp(22px,4vw,40px);-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7)}
+    .pn-cta{text-align:center;padding:10px 20px 56px}
+    .pn-cta-s{color:var(--mute);margin-bottom:16px}
+    .pn-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.78);color:#fff;font-family:'Jost',sans-serif;font-size:16px;font-weight:500;text-decoration:none;cursor:pointer}
+    .pn-btn:hover{background:rgba(255,255,255,.2)}
+    .pn-empty{text-align:center;color:var(--mute);padding:40px 20px;font-size:19px}
+    .pi-eyebrow{font-family:'Jost',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--goldt)}
+    .pi-head{display:flex;gap:22px;align-items:flex-start}
+    .pi-headb{min-width:0;flex:1}
+    .pi-kind{font-family:'Jost',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--goldt);margin-bottom:8px}
+    h1.pi-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(30px,3.6vw,44px);line-height:1.08;margin:0;text-wrap:balance}
+    .pi-by{color:var(--mute);font-size:16px;margin-top:8px}
+    .pi-stars{color:var(--goldt);font-size:20px;letter-spacing:3px;margin-top:12px}
+    .pi-go{margin-top:24px}
+    .pi-review{background:#fff;color:#1b1820;padding:clamp(18px,3.5vw,30px);font-family:'Source Serif 4',Georgia,serif;font-size:17px;line-height:1.62;margin-top:24px}
+    .pi-review-h{font-family:'Jost',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:#8a6d1f;margin:0 0 10px}
+    .pi-review p{margin:0;white-space:pre-wrap}
+    .pi-shared{color:var(--mute);font-size:15px;margin:22px 0 0}
+    /* Covers */
+    .pi-cov{position:relative;width:132px;flex:0 0 132px;aspect-ratio:2/3;overflow:hidden;background:#1b2036}
+    .pi-cov-img img{width:100%;height:100%;object-fit:cover;display:block}
+    .pi-cov-gen{background:var(--cbg);color:var(--cfg);display:flex}
+    .pi-cov-spine{position:absolute;top:0;bottom:0;left:0;width:7px;background:var(--csp);opacity:.85}
+    .pi-cov-in{display:flex;flex-direction:column;gap:6px;padding:16px 14px 16px 18px;min-width:0}
+    .pi-cov-top{font-family:'Jost',sans-serif;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;opacity:.72}
+    .pi-cov-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:20px;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+    .pi-cov-by{font-family:'Jost',sans-serif;font-size:11.5px;opacity:.72;margin-top:auto}
+    .pi-cov-fin{position:absolute;left:0;bottom:0;right:0;background:rgba(10,13,24,.82);color:var(--goldt);font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:5px 4px}
+    @media (max-width:560px){.pi-head{gap:16px}.pi-cov{width:96px;flex-basis:96px}}
+`;
+function pubHead(titleText) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${escH(titleText)} · Kaya</title>
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="${escH(titleText)}"><meta property="og:site_name" content="Kaya"><meta property="og:type" content="website">
+  <link rel="stylesheet" href="/koyeba.css">
+  <style>${PUB_CSS}</style></head><body>
+  <div class="pn-brand"><a href="https://kaya.so"><img src="/brand/kaya-seal.svg" width="30" height="30" alt="" aria-hidden="true"><span>Kaya</span></a></div>`;
+}
+const pubCta = () => `<div class="pn-cta"><div class="pn-cta-s">A calm, private home for your whole life.</div><a class="pn-btn" href="https://kaya.so">Join Kaya</a></div></body></html>`;
+export function publicItemPage({ title, props, author, home, notFound }) {
+  if (notFound) return `${pubHead('Kaya')}<div class="pn-wrap"><div class="pn-empty">This isn't shared any more, or the link is wrong.</div></div>${pubCta()}`;
+  // The cover and the "find it" link read the title from props; the block's own
+  // title column is authoritative, so fold it in before rendering.
+  const p = { ...(props || {}) }; if (!p.title) p.title = title; const mk = pubMk(p); const done = p.status === 'done';
+  const by = pubBy(p); const rate = pubStars(p);
+  const stars = done && rate ? `<div class="pi-stars" aria-label="${rate} out of 5">${'★'.repeat(rate)}${'☆'.repeat(5 - rate)}</div>` : '';
+  const go = pubGo(p);
+  const goBtn = go.href ? `<div class="pi-go"><a class="pn-btn" href="${escH(go.href)}" target="_blank" rel="noopener noreferrer nofollow">${escH(go.label)}</a></div>` : '';
+  const who = pubFirst(author);
+  const review = p.note ? `<div class="pi-review"><p class="pi-review-h">${who ? `What ${escH(who)} thought` : 'What they thought'}</p><p>${escH(p.note)}</p></div>` : '';
+  const kindLine = PUB_MEDIA[mk] + (done ? ' · Finished' : '');
+  return `${pubHead(title || 'A find')}<div class="pn-wrap"><article class="pn-box">
+    <div class="pi-head">${pubCover(p)}<div class="pi-headb"><div class="pi-kind">${escH(kindLine)}</div><h1 class="pi-title">${escH(p.title || 'Untitled')}</h1>${by ? `<div class="pi-by">${escH(by)}</div>` : ''}${stars}</div></div>
+    ${goBtn}
+    ${review}
+    ${author ? `<p class="pi-shared">Shared by ${escH(author)}</p>` : ''}
+  </article></div>${pubCta()}`;
+}
+async function servePublicItem(env, token, url) {
+  const home = `${url.protocol}//kaya.so`;
+  const row = await env.DB.prepare(
+    "SELECT id, title, props, user_id FROM blocks WHERE kind='bookmark' AND archived=0 AND json_extract(props,'$.shareToken')=? LIMIT 1",
+  ).bind(token).first().catch(() => null);
+  const html = { 'content-type': 'text/html; charset=utf-8' };
+  if (!row) return new Response(publicItemPage({ notFound: true, home }), { status: 404, headers: html });
+  let props = {}; try { props = row.props ? JSON.parse(row.props) : {}; } catch {}
+  let author = '';
+  try { const u = await env.DB.prepare('SELECT name FROM users WHERE id=?').bind(row.user_id).first(); author = (u && u.name) || ''; } catch {}
+  return new Response(publicItemPage({ title: row.title, props, author, home }), { status: 200, headers: html });
+}
+
 // The Kaya mark - monoline octagram with an inner square - inline for the
 // public page (no app CSS available). Matches the app icon and favicon.
 const CRANE_SVG = `<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M27 27H73V73H27Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M50 18L82 50L50 82L18 50Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M34 34H66V66H34Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/></svg>`;
@@ -5254,6 +5376,14 @@ export default {
     const pubNote = path.match(/^\/n\/([a-f0-9]{16,64})$/);
     if (pubNote) {
       try { return noStore(await servePublicNote(env, pubNote[1], url, request)); }
+      catch { return new Response('Not available', { status: 500, headers: { 'content-type': 'text/plain' } }); }
+    }
+
+    // A publicly shared single Read & Watch item: kaya.so/r/<token>. Same deal as
+    // a note - the unguessable token is the only key, read-only, no account.
+    const pubItem = path.match(/^\/r\/([a-f0-9]{16,64})$/);
+    if (pubItem) {
+      try { return noStore(await servePublicItem(env, pubItem[1], url)); }
       catch { return new Response('Not available', { status: 500, headers: { 'content-type': 'text/plain' } }); }
     }
 

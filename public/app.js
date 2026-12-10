@@ -13334,6 +13334,24 @@ function rwQueueReorder(fromId, toId) {
   order.forEach((id, i) => { const b = (state.rw.items || []).find((x) => String(x.id) === id); if (b) { b.props = b.props || {}; if (Number(b.props.qrank) !== i) { b.props.qrank = i; api(`/api/blocks/${b.id}`, { method: 'PATCH', body: JSON.stringify({ props: { qrank: i } }) }).catch(() => {}); } } });
   renderReadwatch();
 }
+// Publish a single item to a private, read-only link (kaya.so/r/<token>) that
+// anyone can open, on Kaya or off it. Revocable; mirrors the note publish path.
+async function rwShareItemOn(id) {
+  const b = (state.rw.items || []).find((x) => x.id === id); if (!b) return;
+  try {
+    const r = await api(`/api/blocks/${id}/publish`, { method: 'POST' });
+    b.props = b.props || {}; b.props.shareToken = r.token;
+    renderReadwatch(); toast('Private link created');
+  } catch (e) { toast(e.message); }
+}
+async function rwShareItemOff(id) {
+  const b = (state.rw.items || []).find((x) => x.id === id); if (!b) return;
+  try {
+    await api(`/api/blocks/${id}/publish`, { method: 'DELETE' });
+    b.props = b.props || {}; delete b.props.shareToken;
+    renderReadwatch(); toast('Stopped - the link no longer opens');
+  } catch (e) { toast(e.message); }
+}
 // The item panel (slides in from the right). Reuses every bookmark handler; stars
 // show only once it's finished. (V35 §69.)
 function rwPanelHtml() {
@@ -13357,6 +13375,15 @@ function rwPanelHtml() {
         ${done ? `<div class="rwp-sec"><div class="rwp-sec-h">How was it?</div><div class="rwp-stars">${stars}</div></div>` : ''}
         <div class="rwp-sec rwp-facts">${facts.map(([k, v]) => `<div class="rwp-fact"><span class="rwp-fk">${esc(k)}</span><span class="rwp-fv">${esc(v)}</span></div>`).join('')}</div>
         <div class="rwp-sec"><div class="rwp-sec-h">What I thought</div><textarea class="rwp-note" data-rw-note="${b.id}" rows="3" placeholder="A line or two, for when you want to remember it…">${esc(p.note || '')}</textarea></div>
+        <div class="rwp-sec rwp-share"><div class="rwp-sec-h">Share this ${esc(RW_MEDIA[mk].label.toLowerCase())}</div>${(() => {
+          const tk = p.shareToken || ''; const u = tk ? `https://kaya.so/r/${tk}` : '';
+          return tk
+            ? `<input class="rwp-shareurl" type="text" readonly value="${esc(u)}" data-rw-shareurl aria-label="Private link">
+               <div class="rwp-shareacts"><span class="rwp-btn" data-copy-val="${esc(u)}" role="button" tabindex="0">Copy link</span><a class="rwp-btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open</a><span class="rwp-foot-x" data-rw-shareoff="${b.id}" role="button" tabindex="0">Stop sharing</span></div>
+               <div class="rwp-sharenote">Anyone with the link can see it, no account needed. Stop sharing and the link dies at once.</div>`
+            : `<span class="rwp-btn" data-rw-shareon="${b.id}" role="button" tabindex="0">Create a private link</span>
+               <div class="rwp-sharenote">A quiet, read-only page anyone can open - friends on Kaya, or anyone outside it.</div>`;
+        })()}</div>
         <div class="rwp-foot"><span class="rwp-foot-x" data-rw-del="${b.id}" role="button" tabindex="0">Remove</span></div>
       </div>
     </aside>`;
@@ -30419,6 +30446,8 @@ document.addEventListener('click', (e) => {
   { const rss = t.closest('[data-rw-setstatus]'); if (rss) { const i = rss.dataset.rwSetstatus.indexOf(':'); rwSetStatus(rss.dataset.rwSetstatus.slice(0, i), rss.dataset.rwSetstatus.slice(i + 1)); return; } }
   const rwd = t.closest('[data-rw-done]'); if (rwd) { const b = (state.rw.items || []).find((x) => x.id === rwd.dataset.rwDone); rwSetDone(rwd.dataset.rwDone, !(b && b.props && b.props.status === 'done')); return; }
   const rwr = t.closest('[data-rw-rate]'); if (rwr) { rwSetRating(rwr.dataset.rwRate, Number(rwr.dataset.rwRateN)); return; }
+  { const rso = t.closest('[data-rw-shareon]'); if (rso) { rwShareItemOn(rso.dataset.rwShareon); return; } }
+  { const rsf = t.closest('[data-rw-shareoff]'); if (rsf) { rwShareItemOff(rsf.dataset.rwShareoff); return; } }
   const xla = t.closest('[data-xlink-add]'); if (xla) { addBlockLink(xla.dataset.xlinkKind, xla.dataset.xlinkId); return; }
   const xld = t.closest('[data-xlink-del]'); if (xld) { removeBlockLink(xld.dataset.xlinkKind, xld.dataset.xlinkId, Number(xld.dataset.xlinkIdx)); return; }
   const bcu = t.closest('[data-bc-unlink]'); if (bcu) { removeBlockContact(bcu.dataset.bcKind, bcu.dataset.bcId, bcu.dataset.bcCid); return; }
