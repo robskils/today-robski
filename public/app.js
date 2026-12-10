@@ -13278,14 +13278,61 @@ function rwCoverHtml(b, sizeCls) {
   if (p.image) return `<div class="rw-cov rw-cov-img ${sizeCls}"><img src="${esc(p.image)}" alt="" loading="lazy" onerror="this.closest('.rw-cov').classList.add('rw-cov-failed')"><span class="rw-cov-fallback">${esc(title)}</span>${badges}</div>`;
   const pal = rwPalOf(title); const top = (mk === 'article' || mk === 'link') ? (p.site || RW_MEDIA[mk].label) : RW_MEDIA[mk].label;
   const by = p.author || p.year || p.site || '';
-  const tl = title.length; const tsz = sizeCls === 'rw-cov--list' ? '0' : tl > 34 ? 'sm' : tl > 18 ? 'md' : 'lg';
-  return `<div class="rw-cov rw-cov-gen ${sizeCls} ts-${tsz}" style="--cbg:${pal[0]};--cfg:${pal[1]};--csp:${pal[2]}"><span class="rw-cov-spine"></span>${sizeCls === 'rw-cov--list' ? '' : `<span class="rw-cov-in"><span class="rw-cov-top">${esc(top)}</span><span class="rw-cov-title">${esc(title)}</span>${by ? `<span class="rw-cov-by">${esc(by)}</span>` : ''}</span>`}${badges}</div>`;
+  const small = sizeCls === 'rw-cov--list' || sizeCls === 'rw-cov--q';
+  const tl = title.length; const tsz = small ? '0' : tl > 34 ? 'sm' : tl > 18 ? 'md' : 'lg';
+  return `<div class="rw-cov rw-cov-gen ${sizeCls} ts-${tsz}" style="--cbg:${pal[0]};--cfg:${pal[1]};--csp:${pal[2]}"><span class="rw-cov-spine"></span>${small ? '' : `<span class="rw-cov-in"><span class="rw-cov-top">${esc(top)}</span><span class="rw-cov-title">${esc(title)}</span>${by ? `<span class="rw-cov-by">${esc(by)}</span>` : ''}</span>`}${badges}</div>`;
 }
 async function rwTogglePin(id) {
   const b = (state.rw.items || []).find((x) => x.id === id); if (!b) return;
   b.props = b.props || {}; b.props.pinned = !b.props.pinned;
+  const patch = { pinned: b.props.pinned };
+  // Pinning appends to the end of the queue (one past the current highest rank), so a
+  // newly pinned thing lands at the bottom of Up next rather than jumping the order.
+  if (b.props.pinned) {
+    const ranks = (state.rw.items || []).filter((x) => x !== b && (x.props || {}).pinned && (x.props || {}).status !== 'done' && (x.props || {}).qrank != null).map((x) => Number(x.props.qrank));
+    b.props.qrank = patch.qrank = (ranks.length ? Math.max(...ranks) : -1) + 1;
+  }
   renderReadwatch();
-  try { await api(`/api/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ props: { pinned: b.props.pinned } }) }); } catch (e) { toast(e.message); }
+  try { await api(`/api/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ props: patch }) }); } catch (e) { toast(e.message); }
+}
+// Up Next queue reorder: drag a row's grip (pointer-based, so it works with a mouse
+// AND on touch) to set the order. The queue is renumbered 1..n and each changed rank
+// is persisted on its item (props.qrank), so the order is authoritative server-side -
+// it rides along when the shelf is shared. Mirrors the Routines group reorder.
+let _rwqDrag = null;
+document.addEventListener('pointerdown', (ev) => {
+  const grip = ev.target.closest && ev.target.closest('[data-rw-qgrip]'); if (!grip) return;
+  const row = grip.closest('[data-rw-qid]'); if (!row) return;
+  ev.preventDefault();
+  _rwqDrag = { id: row.getAttribute('data-rw-qid'), overId: null };
+  row.classList.add('rw-q-dragging'); document.body.classList.add('rw-q-reordering');
+  try { grip.setPointerCapture(ev.pointerId); } catch {}
+});
+document.addEventListener('pointermove', (ev) => {
+  if (!_rwqDrag) return;
+  const under = document.elementFromPoint(ev.clientX, ev.clientY);
+  const row = under && under.closest && under.closest('[data-rw-qid]');
+  document.querySelectorAll('.rw-q-over').forEach((e) => e.classList.remove('rw-q-over'));
+  _rwqDrag.overId = (row && row.getAttribute('data-rw-qid') !== _rwqDrag.id) ? row.getAttribute('data-rw-qid') : null;
+  if (_rwqDrag.overId && row) row.classList.add('rw-q-over');
+});
+function rwqDragFinish() {
+  if (!_rwqDrag) return;
+  const d = _rwqDrag; _rwqDrag = null;
+  document.body.classList.remove('rw-q-reordering');
+  document.querySelectorAll('.rw-q-over, .rw-q-dragging').forEach((e) => e.classList.remove('rw-q-over', 'rw-q-dragging'));
+  if (d.overId && d.overId !== d.id) rwQueueReorder(d.id, d.overId);
+}
+document.addEventListener('pointerup', rwqDragFinish);
+document.addEventListener('pointercancel', rwqDragFinish);
+function rwQueueReorder(fromId, toId) {
+  const order = [...document.querySelectorAll('.rw-queue [data-rw-qid]')].map((e) => e.getAttribute('data-rw-qid'));
+  const fi = order.indexOf(String(fromId)); if (fi < 0) return;
+  order.splice(fi, 1);
+  const ti = order.indexOf(String(toId));
+  order.splice(ti < 0 ? order.length : ti, 0, String(fromId));   // land just above the row dropped on
+  order.forEach((id, i) => { const b = (state.rw.items || []).find((x) => String(x.id) === id); if (b) { b.props = b.props || {}; if (Number(b.props.qrank) !== i) { b.props.qrank = i; api(`/api/blocks/${b.id}`, { method: 'PATCH', body: JSON.stringify({ props: { qrank: i } }) }).catch(() => {}); } } });
+  renderReadwatch();
 }
 // The item panel (slides in from the right). Reuses every bookmark handler; stars
 // show only once it's finished. (V35 §69.)
@@ -13342,9 +13389,12 @@ function renderReadwatch() {
   const PLURAL = { book: 'Books', film: 'Films', video: 'Videos', article: 'Articles', link: 'Websites' };
   const chip = (k, label, n, on) => `<span class="rw-fk ${on ? 'on' : ''}" data-rw-typefilter="${k}" role="button" tabindex="0"><span class="rw-fk-l">${label}</span><span class="rw-fk-n">${n}</span></span>`;
   const chips = chip('', 'All', items.length, !tf) + RW_MEDIA_ORDER.filter((k) => tc[k]).map((k) => chip(k, PLURAL[k] || RW_MEDIA[k].label, tc[k], tf === k)).join('');
-  // Up next: pinned, still-to-go, up to three.
-  const up = items.filter((b) => (b.props || {}).pinned && (b.props || {}).status !== 'done').slice(0, 3);
-  const upCard = (b) => { const p = b.props || {}; const prog = p.progress != null ? Math.max(0, Math.min(100, Number(p.progress))) : null; return `<div class="rw-up-card" data-rw-open="${b.id}" role="button" tabindex="0">${rwCoverHtml(b, 'rw-cov--up')}<div class="rw-up-b"><div class="rw-up-kind">${esc(RW_MEDIA[rwMediaKey(p)].label)}</div><div class="rw-up-title">${esc(p.title || p.url || 'Untitled')}</div>${byLine(b) ? `<div class="rw-up-by">${esc(byLine(b))}</div>` : ''}<div class="rw-up-foot">${prog != null ? `<div class="rw-up-bar"><i style="width:${prog}%"></i></div>` : ''}<div class="rw-up-where">${esc(p.where || (prog != null ? `${prog}%` : 'Not started'))}</div></div></div></div>`; };
+  // Up next: your pinned, still-to-go queue, in the order you choose (props.qrank;
+  // legacy pins with no rank fall to the end by recency). Drag a grip to reorder.
+  const qrank = (b) => { const q = (b.props || {}).qrank; return (q == null || isNaN(Number(q))) ? 1e9 : Number(q); };
+  const queue = items.filter((b) => (b.props || {}).pinned && (b.props || {}).status !== 'done')
+    .sort((a, b) => (qrank(a) - qrank(b)) || String((b.props && b.props.added) || '').localeCompare(String((a.props && a.props.added) || '')));
+  const qRow = (b, i) => { const p = b.props || {}; const prog = p.progress != null ? Math.max(0, Math.min(100, Number(p.progress))) : null; const by = byLine(b); return `<div class="rw-q-row" data-rw-qid="${b.id}"><span class="rw-q-num">${i + 1}</span><span class="rw-q-grip" data-rw-qgrip role="button" tabindex="0" title="Drag to reorder" aria-label="Drag to reorder">⠿</span><div class="rw-q-open" data-rw-open="${b.id}" role="button" tabindex="0">${rwCoverHtml(b, 'rw-cov--q')}<div class="rw-q-main"><div class="rw-q-title">${esc(p.title || p.url || 'Untitled')}</div><div class="rw-q-meta">${esc(kindLabel(b))}${by ? ` · ${esc(by)}` : ''}</div>${prog != null ? `<div class="rw-q-progline"><div class="rw-q-bar"><i style="width:${prog}%"></i></div><span class="rw-q-where">${esc(p.where || `${prog}%`)}</span></div>` : ''}</div></div><button class="rw-q-fin" data-rw-done="${b.id}" title="Mark finished" aria-label="Mark finished">✓</button></div>`; };
   const mood = `${todo.length} waiting · ${done.length} finished`;
   $('#pane').innerHTML = `
     ${crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: rwName() }])}
@@ -13361,7 +13411,7 @@ function renderReadwatch() {
     </form>
     <div id="rw-setup">${rw.showSetup ? rwSetupHtml() : ''}</div>
     ${items.length ? `
-      ${up.length ? `<div class="rw-upnext"><div class="rw-up-h"><span class="rw-up-ht">Up next</span><span class="rw-up-hs">The few you've chosen. Pin anything to put it here.</span></div><div class="rw-up-grid">${up.map(upCard).join('')}</div></div>` : ''}
+      ${queue.length ? `<div class="rw-upnext"><div class="rw-up-h"><span class="rw-up-ht">Up next</span><span class="rw-up-hs">Your queue, in the order you choose. Drag to reorder; pin anything to add it.</span></div><div class="rw-queue">${queue.map(qRow).join('')}</div></div>` : ''}
       <div class="rw-filterbar">
         <div class="rw-fks">${chips}</div>
         <div class="rw-fb-right">
