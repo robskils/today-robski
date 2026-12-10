@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>window.KAYA_TRACK=(function(){try{var k='kaya_notrack',p=location.pathname;
+if(p==='/notrack/'||p==='/notrack'){if(/[?&]undo=1/.test(location.search))localStorage.removeItem(k);else localStorage.setItem(k,'1');return false;}
+return localStorage.getItem(k)!=='1';}catch(e){return true;}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saving things to read and watch</title>
+<meta name="description" content="Fill your Read & Watch list in one tap - a Save to Kaya button for your browser's bookmarks bar, and a Shortcut for your iPhone.">
+<link rel="canonical" href="https://kaya.so/blog/saving-pages">
+<link rel="alternate" hreflang="en" href="https://kaya.so/blog/saving-pages">
+<link rel="alternate" hreflang="x-default" href="https://kaya.so/blog/saving-pages">
+<meta property="og:title" content="Saving things to read and watch">
+<meta property="og:description" content="Fill your Read & Watch list in one tap - a Save to Kaya button for your browser's bookmarks bar, and a Shortcut for your iPhone.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kaya.so/blog/saving-pages">
+<link rel="icon" href="/favicon.svg?v=202612101151">
+<link rel="stylesheet" href="/blog.css">
+<!-- Analytics (VisitorTracking + Google Analytics), loaded ONLY after consent -->
+<style>
+.dbk-consent { position:fixed; left:0; right:0; bottom:0; z-index:99999; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:14px 22px; padding:16px 20px; background:var(--card,#fffdf8); border-top:1px solid var(--line,rgba(27,24,32,.12)); box-shadow:0 -10px 34px -20px rgba(0,0,0,.55); color:var(--ink,#1b1820); }
+.dbk-consent p { margin:0; max-width:620px; font-size:15.5px; line-height:1.5; }
+.dbk-consent a { color:var(--rust,#c4412e); font-weight:600; text-decoration:none; }
+.dbk-consent .dbk-btns { display:flex; gap:10px; flex:none; }
+.dbk-consent button { font:inherit; font-size:15px; font-weight:600; padding:10px 22px; border-radius:10px; cursor:pointer; border:1px solid var(--line-2,rgba(27,24,32,.2)); }
+.dbk-consent .dbk-accept { background:var(--rust,#c4412e); color:var(--rust-ink,#fff); border-color:var(--rust,#c4412e); }
+.dbk-consent .dbk-decline { background:transparent; color:var(--ink-2,rgba(27,24,32,.66)); }
+@media (max-width:560px){ .dbk-consent .dbk-btns { flex:1 1 100%; } .dbk-consent button { flex:1; } }
+
+.wm-word { font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 500; letter-spacing: 0.14em; text-transform: lowercase; font-style: normal; }
+</style>
+<script>
+(function () {
+  var KEY = 'daybook.consent';
+  function loadTrackers() {
+    if (window.KAYA_TRACK === false) return;
+    try {
+      window.init_tracer = function () { try { new Tracer({ websiteId: "b4a0a73f-caf4-44ef-a318-8b9933bd3350", async: true, debug: false }); } catch (e) {} };
+      var vt = document.createElement('script'); vt.async = true; vt.defer = true; vt.src = 'https://app.visitortracking.com/assets/js/tracer.js'; document.head.appendChild(vt);
+      window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', 'G-2QJM3NGDX7');
+      var ga = document.createElement('script'); ga.async = true; ga.src = 'https://www.googletagmanager.com/gtag/js?id=G-2QJM3NGDX7'; document.head.appendChild(ga);
+    } catch (e) {}
+  }
+  function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function banner() {
+    if (document.querySelector('.dbk-consent')) return;
+    var b = document.createElement('div'); b.className = 'dbk-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie choices');
+    b.innerHTML = '<p>Kaya uses analytics cookies to understand how the site is used - nothing personal, and never any of your Kaya content. May we? <a href="/privacy">Privacy</a></p><div class="dbk-btns"><button class="dbk-decline" type="button">Decline</button><button class="dbk-accept" type="button">Accept</button></div>';
+    b.querySelector('.dbk-accept').addEventListener('click', function () { set('granted'); b.remove(); loadTrackers(); });
+    b.querySelector('.dbk-decline').addEventListener('click', function () { set('denied'); b.remove(); });
+    document.body.appendChild(b);
+  }
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-cookie-settings]'); if (t) { e.preventDefault(); banner(); } });
+  var d = get();
+  if (d === 'granted') { loadTrackers(); }
+  else if (d !== 'denied') { if (document.readyState !== 'loading') banner(); else document.addEventListener('DOMContentLoaded', banner); }
+})();
+</script>
+<link rel="stylesheet" href="/site-legacy.css?v=202612101151">
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span style="white-space:nowrap">Kaya</span></a>
+    <ul class="nav-links">
+      <li><a href="/#idea">Your Kaya</a></li>
+      <li><a href="/#tools">Tools</a></li>
+      <li><a href="/#private">Privacy First</a></li>
+      <li><a href="/blog" class="on">Journal</a></li>
+    </ul>
+    <div class="nav-cta">
+      <div class="lang-switch nav-lang"></div>
+      <a class="btn btn-ghost" href="/signin">Sign in</a>
+      <a class="btn btn-primary" href="/#invite">Request an invite</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <article class="article">
+    <div class="article-head">
+      <a class="back-link" href="/blog">← The Kaya Journal</a>
+      <div class="eyebrow">Ways of working</div>
+      <h1>Saving things to read and watch</h1>
+      <div class="article-meta">
+        <span>December 2026</span>
+        <span class="dot">·</span>
+        <span class="article-lisboa">Feito em Lisboa</span>
+        <span class="dot">·</span>
+        <span>4 min read</span>
+      </div>
+    </div>
+    <div class="hero-rule"></div>
+
+    <div class="prose">
+      <p class="lede">Read &amp; Watch is Kaya's quiet list of what you mean to read, watch and come back to. The easiest way to fill it is a single tap from wherever you already are. Here is how to set that up.</p>
+
+      <p>You come across a good article at your desk, a book worth reading on your phone, a film someone mentions over dinner. You want to keep it without breaking your stride - no copying links, no emailing things to yourself. Kaya gives you a one-tap save that works from your computer and from your phone, straight into Read &amp; Watch.</p>
+
+      <h2>Find your save link</h2>
+      <p>Open <strong>Read &amp; Watch</strong> in Kaya and tap <strong>one-tap saving</strong>, next to the counts at the top of the page. That opens a short panel with a save link that is private to you, and the two ways to use it - one for your computer, one for your iPhone.</p>
+
+      <h2>On your computer</h2>
+      <p>On a Mac, or any desktop browser, you save with a small <strong>Save to Kaya</strong> button that lives in your bookmarks bar.</p>
+      <p>One thing matters here: <strong>open Kaya in a web browser to set this up</strong>, not the installed app. Only a browser has a bookmarks bar to drag the button onto.</p>
+      <ol>
+        <li>Open <strong>kaya.so</strong> in your browser and sign in.</li>
+        <li>Go to <strong>Read &amp; Watch</strong> and tap <strong>one-tap saving</strong>.</li>
+        <li>Drag the <strong>Save to Kaya</strong> button up to your bookmarks bar.</li>
+      </ol>
+      <p>That is all. From then on, whenever you are reading something worth keeping, click <strong>Save to Kaya</strong> in your bookmarks bar. A small window opens for a moment, saves the page to your library, and closes again. You stay where you are.</p>
+
+      <blockquote>Save it as you find it. The sorting can wait.</blockquote>
+
+      <h2>On your iPhone</h2>
+      <p>On your phone you save from the <strong>share sheet</strong>, through a Shortcut you set up once.</p>
+      <ol>
+        <li>Open the <strong>Shortcuts</strong> app, tap <strong>+</strong> to make a new one, and name it <strong>Save to Kaya</strong>.</li>
+        <li>Add the action <strong>Get Contents of URL</strong>.</li>
+        <li>Set its URL to the save link shown in the panel, then insert the <strong>Shortcut Input</strong> variable right after <code>url=</code>.</li>
+        <li>In the shortcut's settings, turn on <strong>Show in Share Sheet</strong> and let it accept <strong>URLs</strong>.</li>
+      </ol>
+      <p>Now, in any app, tap <strong>Share</strong> and choose <strong>Save to Kaya</strong>. The page lands in Read &amp; Watch, the same as from your computer.</p>
+
+      <h2>What happens next</h2>
+      <p>Everything you save gathers in <strong>Read &amp; Watch</strong>. Pin the things you mean to get to next and they line up in <strong>Up next</strong>, in the order you choose. When you have read or seen something, mark it finished, give it a rating and a line on what you thought. And if you would like to, you can share a single find, your whole shelf, or just the things you have loved - a quiet, read-only link anyone can open, on Kaya or off it.</p>
+    </div>
+
+    <div class="article-end">
+      <h3>Start your own shelf</h3>
+      <p>Kaya is in invite-only early access. Request an invite and we will be in touch soon.</p>
+      <a class="btn btn-primary" href="/#invite">Request an invite →</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <div class="foot-brand"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span style="white-space:nowrap">Kaya</span></a><span class="foot-tag">For a life well lived</span></div>
+    <ul class="foot-links">
+      <li><a href="/#idea">Your Kaya</a></li>
+      <li><a href="/#tools">Tools</a></li>
+      <li><a href="/blog">Journal</a></li>
+      <li><a href="/#invite">Request an invite</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+      <li><a href="mailto:contact@kaya.so">Contact</a></li>
+    </ul>
+    <div class="foot-lang"><span class="foot-lang-label">Language</span><div class="lang-switch"></div></div>
+    <div class="foot-meta">Questions? <a href="mailto:contact@kaya.so">contact@kaya.so</a> · <span class="foot-lisboa">Feito em Lisboa</span> · © <span id="yr">2026</span> Kaya</div>
+  </div>
+</footer>
+
+<script>window.__lang='en';window.__alts={en:'/blog/saving-pages'};</script>
+<script src="/i18n.js" defer></script>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>
