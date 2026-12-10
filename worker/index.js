@@ -2848,6 +2848,21 @@ async function setNotePassword(env, id, password) {
   return { ok: true, hasPassword: !!pw };
 }
 
+// ── Publishing a whole Read & Watch shelf ───────────────────────────────────
+// One public link per user (kaya.so/shelf/<token>), the token kept in settings
+// so the public route can find the owner by it. ?loved on the same link shows
+// only the top-rated. Revocable; deleting the setting kills both links at once.
+async function shelfToken(env) { return (await getSetting(env, 'kv_shelf_token')) || ''; }
+async function publishShelf(env) {
+  let tok = await shelfToken(env);
+  if (!tok) { tok = newShareToken(); await setSetting(env, 'kv_shelf_token', tok); }
+  return { ok: true, token: tok, url: `https://kaya.so/shelf/${tok}`, lovedUrl: `https://kaya.so/shelf/${tok}?loved` };
+}
+async function unpublishShelf(env) {
+  await env.DB.prepare('DELETE FROM settings WHERE user_id = ? AND key = ?').bind(env.uid, 'kv_shelf_token').run();
+  return { ok: true };
+}
+
 // One box to find anything. Searches every block by title and body, so tasks,
 // notes, table rows and areas all come back from the same query. LIKE for now;
 // swap to SQLite FTS if it ever feels slow.
@@ -4626,7 +4641,9 @@ const pubFirst = (name) => String(name || '').trim().split(/\s+/)[0] || '';
 // Only ever load an image the sharer saved over http(s) or as an inline data: image;
 // never a javascript: or other scheme, since this page is served to strangers.
 const pubSafeImg = (u) => { const v = String(u || '').replace(/[\u0000- ]+/g, '').toLowerCase(); return /^(https?:|data:image\/)/.test(v) ? u : ''; };
-const PUB_PALS = [['#2b2e52', '#ece3cd', '#c79a40'], ['#36314a', '#ece0c8', '#cda24e'], ['#243a44', '#e6ddc8', '#c79a40'], ['#3a2c2c', '#ecdfca', '#cfa24a'], ['#2a3340', '#e4dcc8', '#c79a40'], ['#332a44', '#e8dcc8', '#c9a24e']];
+// Deep, moody night tones only - indigo, violet, plum, slate-blue, warm brown.
+// No green/teal anywhere (brand rule 12: the night sky is indigo, never forest).
+const PUB_PALS = [['#2b2e52', '#ece3cd', '#c79a40'], ['#36314a', '#ece0c8', '#cda24e'], ['#2a2740', '#e6ddc8', '#c79a40'], ['#3a2c2c', '#ecdfca', '#cfa24a'], ['#2a3142', '#e4dcc8', '#c79a40'], ['#332a44', '#e8dcc8', '#c9a24e']];
 function pubPal(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PUB_PALS[h % PUB_PALS.length]; }
 const pubStars = (p) => { const raw = Number(p.rating) || 0; return raw > 5 ? Math.round(raw / 2) : raw; };
 // A cover for the public pages: the saved image, or a generated "spine" in a
@@ -4688,13 +4705,36 @@ const PUB_CSS = `
     .pi-cov-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:20px;line-height:1.12;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
     .pi-cov-by{font-family:'Jost',sans-serif;font-size:11.5px;opacity:.72;margin-top:auto}
     .pi-cov-fin{position:absolute;left:0;bottom:0;right:0;background:rgba(10,13,24,.82);color:var(--goldt);font-size:10px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:5px 4px}
-    @media (max-width:560px){.pi-head{gap:16px}.pi-cov{width:96px;flex-basis:96px}}
+    /* Shelf page */
+    .ps-head{margin-bottom:34px}
+    .ps-eyebrow{font-family:'Jost',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--goldt);margin-bottom:10px}
+    h1.ps-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(38px,5vw,58px);line-height:1.04;margin:0;text-wrap:balance}
+    .ps-sub{color:var(--mute);font-size:16px;margin-top:8px}
+    .ps-tabs{display:flex;gap:24px;margin-top:22px;border-bottom:1px solid var(--edge)}
+    .ps-tabs a{color:var(--mute);text-decoration:none;font-size:15px;padding:0 0 10px;border-bottom:2px solid transparent;margin-bottom:-1px}
+    .ps-tabs a:hover{color:var(--ink)}
+    .ps-tabs a.on{color:var(--goldt);border-bottom-color:var(--gold)}
+    .ps-sec{margin:0 0 42px}
+    .ps-sec-h{font-family:'Jost',sans-serif;font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--goldt);margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+    .ps-sec-n{color:var(--mute);font-size:12px;letter-spacing:.1em}
+    .ps-sec-note{color:var(--mute);font-size:14px;line-height:1.5;margin:0 0 18px;max-width:54ch}
+    .ps-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 22px}
+    .ps-card{min-width:0}
+    .ps-cov-link{display:block;text-decoration:none}
+    .pi-cov.ps-cov{width:100%;flex:none}
+    .ps-kind{font-family:'Jost',sans-serif;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--goldt);margin-top:12px}
+    .ps-ct{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:21px;line-height:1.12;margin-top:4px;color:var(--ink)}
+    .ps-cby{color:var(--mute);font-size:13.5px;margin-top:3px}
+    .ps-stars{color:var(--goldt);font-size:15px;letter-spacing:2px;margin-top:7px}
+    .ps-rev{color:var(--mute);font-size:13.5px;line-height:1.55;margin-top:8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+    @media (max-width:560px){.pi-head{gap:16px}.pi-cov{width:96px;flex-basis:96px}.ps-grid{grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:22px 16px}.ps-ct{font-size:18px}}
 `;
 function pubHead(titleText) {
+  const t = titleText && titleText !== 'Kaya' ? `${escH(titleText)} · Kaya` : 'Kaya';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escH(titleText)} · Kaya</title>
+  <title>${t}</title>
   <meta name="robots" content="noindex">
-  <meta property="og:title" content="${escH(titleText)}"><meta property="og:site_name" content="Kaya"><meta property="og:type" content="website">
+  <meta property="og:title" content="${escH(titleText || 'Kaya')}"><meta property="og:site_name" content="Kaya"><meta property="og:type" content="website">
   <link rel="stylesheet" href="/koyeba.css">
   <style>${PUB_CSS}</style></head><body>
   <div class="pn-brand"><a href="https://kaya.so"><img src="/brand/kaya-seal.svg" width="30" height="30" alt="" aria-hidden="true"><span>Kaya</span></a></div>`;
@@ -4730,6 +4770,60 @@ async function servePublicItem(env, token, url) {
   let author = '';
   try { const u = await env.DB.prepare('SELECT name FROM users WHERE id=?').bind(row.user_id).first(); author = (u && u.name) || ''; } catch {}
   return new Response(publicItemPage({ title: row.title, props, author, home }), { status: 200, headers: html });
+}
+
+// A whole shelf (kaya.so/shelf/<token>) or just the loved part (?loved). One
+// card renderer, one grid; "loved" is the same page filtered to 4-5 stars.
+export function publicShelfPage({ author, items, loved, home, token, notFound }) {
+  if (notFound) return `${pubHead('Kaya')}<div class="pn-wrap"><div class="pn-empty">This shelf isn't shared any more, or the link is wrong.</div></div>${pubCta()}`;
+  const who = pubFirst(author);
+  const list = Array.isArray(items) ? items : [];
+  const addedDesc = (a, b) => String((b.props.added) || b.created_at || '').localeCompare(String((a.props.added) || a.created_at || ''));
+  const qr = (it) => { const q = it.props.qrank; return (q == null || isNaN(Number(q))) ? 1e9 : Number(q); };
+  const queue = list.filter((it) => it.props.pinned && it.props.status !== 'done').sort((a, b) => (qr(a) - qr(b)) || addedDesc(a, b));
+  const done = list.filter((it) => it.props.status === 'done').sort(addedDesc);
+  const loveList = done.filter((it) => pubStars(it.props) >= 4).sort((a, b) => (pubStars(b.props) - pubStars(a.props)) || addedDesc(a, b));
+  const psCard = (it, showRev) => {
+    const p = it.props; const mk = pubMk(p); const dn = p.status === 'done'; const by = pubBy(p); const rate = pubStars(p);
+    const stars = dn && rate ? `<div class="ps-stars" aria-label="${rate} out of 5">${'★'.repeat(rate)}${'☆'.repeat(5 - rate)}</div>` : '';
+    const rev = showRev && p.note ? `<div class="ps-rev">${escH(p.note)}</div>` : '';
+    const go = pubGo(p); const cov = pubCover(p, 'ps-cov');
+    const cover = go.href ? `<a class="ps-cov-link" href="${escH(go.href)}" target="_blank" rel="noopener noreferrer nofollow">${cov}</a>` : cov;
+    return `<div class="ps-card">${cover}<div class="ps-kind">${escH(PUB_MEDIA[mk])}</div><div class="ps-ct">${escH(p.title || 'Untitled')}</div>${by ? `<div class="ps-cby">${escH(by)}</div>` : ''}${stars}${rev}</div>`;
+  };
+  const grid = (l, showRev) => `<div class="ps-grid">${l.map((it) => psCard(it, showRev)).join('')}</div>`;
+  const sec = (title, n, note, body) => `<section class="ps-sec">${title ? `<div class="ps-sec-h"><span>${escH(title)}</span><span class="ps-sec-n">${n}</span></div>` : ''}${note ? `<p class="ps-sec-note">${escH(note)}</p>` : ''}${body}</section>`;
+  const tab = (on, href, label) => `<a class="${on ? 'on' : ''}" href="${escH(href)}">${escH(label)}</a>`;
+  const base = `/shelf/${token}`;
+  const tabs = `<nav class="ps-tabs">${tab(!loved, base, 'The shelf')}${tab(loved, `${base}?loved`, 'Loved')}</nav>`;
+  let body;
+  if (loved) {
+    body = loveList.length
+      ? sec('', loveList.length, `${who ? `${who}'s` : 'The'} highest-rated, with a line on each.`, grid(loveList, true))
+      : '<div class="pn-empty">No favourites marked yet.</div>';
+  } else if (!queue.length && !done.length) {
+    body = '<div class="pn-empty">Nothing on this shelf yet.</div>';
+  } else {
+    body = `${queue.length ? sec('Up next', queue.length, 'What they mean to get to next.', grid(queue, false)) : ''}${done.length ? sec('Read & seen', done.length, '', grid(done, true)) : ''}`;
+  }
+  const title = loved ? (who ? `What ${who} loves` : 'Loved') : (who ? `${who}'s shelf` : 'A shelf');
+  return `${pubHead(title)}<div class="pn-wrap">
+    <header class="ps-head"><div class="ps-eyebrow">A Kaya shelf</div><h1 class="ps-title">${escH(title)}</h1>${author ? `<div class="ps-sub">Shared by ${escH(author)}</div>` : ''}${tabs}</header>
+    ${body}
+  </div>${pubCta()}`;
+}
+async function servePublicShelf(env, token, url) {
+  const home = `${url.protocol}//kaya.so`;
+  const loved = url.searchParams.has('loved');
+  const html = { 'content-type': 'text/html; charset=utf-8' };
+  const owner = await env.DB.prepare("SELECT user_id FROM settings WHERE key='kv_shelf_token' AND value=? LIMIT 1").bind(token).first().catch(() => null);
+  if (!owner) return new Response(publicShelfPage({ notFound: true, home }), { status: 404, headers: html });
+  const uid = owner.user_id;
+  let author = '';
+  try { const u = await env.DB.prepare('SELECT name FROM users WHERE id=?').bind(uid).first(); author = (u && u.name) || ''; } catch {}
+  const rows = (await env.DB.prepare("SELECT id, title, props, created_at FROM blocks WHERE user_id=? AND kind='bookmark' AND archived=0").bind(uid).all().catch(() => ({ results: [] }))).results || [];
+  const items = rows.map((r) => { let p = {}; try { p = r.props ? JSON.parse(r.props) : {}; } catch {} if (!p.title) p.title = r.title; return { id: r.id, props: p, created_at: r.created_at }; });
+  return new Response(publicShelfPage({ author, items, loved, home, token }), { status: 200, headers: html });
 }
 
 // The Kaya mark - monoline octagram with an inner square - inline for the
@@ -5384,6 +5478,14 @@ export default {
     const pubItem = path.match(/^\/r\/([a-f0-9]{16,64})$/);
     if (pubItem) {
       try { return noStore(await servePublicItem(env, pubItem[1], url)); }
+      catch { return new Response('Not available', { status: 500, headers: { 'content-type': 'text/plain' } }); }
+    }
+
+    // A publicly shared Read & Watch shelf: kaya.so/shelf/<token> (?loved for the
+    // top-rated). The token maps to its owner through settings; read-only, no auth.
+    const pubShelf = path.match(/^\/shelf\/([a-f0-9]{16,64})$/);
+    if (pubShelf) {
+      try { return noStore(await servePublicShelf(env, pubShelf[1], url)); }
       catch { return new Response('Not available', { status: 500, headers: { 'content-type': 'text/plain' } }); }
     }
 
@@ -6252,6 +6354,15 @@ export default {
       // Publish a note to a public link (POST -> mints/returns a token) or revoke
       // it (DELETE). Owner-scoped to the signed-in user's own note; never touches
       // sharing with friends - this is the open-to-anyone link.
+      // Publish/revoke the whole Read & Watch shelf (one public link per user),
+      // and read its current state so the share sheet opens showing the live link.
+      if (path === '/api/shelf' && request.method === 'GET') return json({ token: await shelfToken(env) }, request);
+      if (path === '/api/shelf/publish') {
+        try {
+          if (request.method === 'POST') return json(await publishShelf(env), request, 201);
+          if (request.method === 'DELETE') return json(await unpublishShelf(env), request);
+        } catch (e) { return err(e.message, request, 400); }
+      }
       const publishMatch = path.match(/^\/api\/blocks\/([\w-]+)\/publish$/);
       if (publishMatch) {
         const bid = publishMatch[1];

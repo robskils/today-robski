@@ -13352,6 +13352,42 @@ async function rwShareItemOff(id) {
     renderReadwatch(); toast('Stopped - the link no longer opens');
   } catch (e) { toast(e.message); }
 }
+// Share the whole shelf: one private link (kaya.so/shelf/<token>) to everything,
+// plus a "?loved" link to just the top-rated. Reuses the note publish-link look.
+async function openRwShelfShare() {
+  state.rwShelf = { loading: true, token: '', busy: false };
+  renderRwShelfShare();
+  try { const r = await api('/api/shelf'); state.rwShelf.token = (r && r.token) || ''; } catch (e) { toast(e.message); }
+  if (state.rwShelf) { state.rwShelf.loading = false; renderRwShelfShare(); }
+}
+function closeRwShelfShare() { state.rwShelf = null; const el = document.getElementById('rwshelf'); if (el) el.remove(); }
+async function rwShelfOn() {
+  if (!state.rwShelf) return; state.rwShelf.busy = true; renderRwShelfShare();
+  try { const r = await api('/api/shelf/publish', { method: 'POST' }); state.rwShelf.token = (r && r.token) || ''; toast('Your shelf has a link'); }
+  catch (e) { toast(e.message); }
+  if (state.rwShelf) { state.rwShelf.busy = false; renderRwShelfShare(); }
+}
+async function rwShelfOff() {
+  if (!state.rwShelf) return;
+  try { await api('/api/shelf/publish', { method: 'DELETE' }); state.rwShelf.token = ''; toast('Stopped - the links no longer open'); }
+  catch (e) { toast(e.message); }
+  renderRwShelfShare();
+}
+function renderRwShelfShare() {
+  const s = state.rwShelf; if (!s) return;
+  let el = document.getElementById('rwshelf'); if (!el) { el = document.createElement('div'); el.id = 'rwshelf'; document.body.appendChild(el); }
+  const tok = s.token; const shelfUrl = tok ? `https://kaya.so/shelf/${tok}` : ''; const lovedUrl = tok ? `${shelfUrl}?loved` : '';
+  const linkBlock = (title, sub, u) => `<div class="share-web on"><div class="share-web-h"><span class="sw-tt"><b>${title}</b><small>${sub}</small></span></div><div class="sw-live"><input class="sw-url" type="text" readonly value="${esc(u)}" aria-label="${title}"><div class="sw-acts"><button class="add-btn wide sw-copy" data-copy-val="${esc(u)}">Copy link</button><a class="ghost sw-open" href="${esc(u)}" target="_blank" rel="noopener noreferrer">Open</a></div></div></div>`;
+  const inner = s.loading ? '<div class="chat-empty">Loading…</div>'
+    : tok
+      ? `${linkBlock('Your whole shelf', "Up next, and everything you've read or seen.", shelfUrl)}${linkBlock("What you've loved", 'Only your top-rated, with your reviews.', lovedUrl)}<div class="rwsh-off"><button class="ghost" data-rwshelf-off>Stop sharing</button><span class="sw-note">Stop sharing and both links die at once.</span></div>`
+      : `<div class="sw-off-row"><button class="add-btn wide" data-rwshelf-on${s.busy ? ' disabled' : ''}>${s.busy ? 'Creating…' : 'Create a shareable link'}</button></div>`;
+  el.innerHTML = `<div class="chat-bg" data-rwshelf-close></div><div class="chat-panel share-panel">
+    <div class="chat-head"><span class="chat-title">Share your shelf</span><button class="chat-x" data-rwshelf-close title="Close">×</button></div>
+    <div class="share-note">A private, read-only page anyone can open - friends on Kaya, or anyone outside it. No account needed.</div>
+    ${inner}
+  </div>`;
+}
 // The item panel (slides in from the right). Reuses every bookmark handler; stars
 // show only once it's finished. (V35 §69.)
 function rwPanelHtml() {
@@ -13450,6 +13486,8 @@ function renderReadwatch() {
           <span class="rw-fb-div"></span>
           <span class="rw-view ${shelf ? 'on' : ''}" data-rw-view="shelf" role="button" tabindex="0">Shelf</span>
           <span class="rw-view ${shelf ? '' : 'on'}" data-rw-view="list" role="button" tabindex="0">List</span>
+          <span class="rw-fb-div"></span>
+          <span class="rw-view rw-share-btn" data-rwshelf-open role="button" tabindex="0">Share</span>
         </div>
       </div>
       ${section('todo', 'To read and watch', todo)}
@@ -30448,6 +30486,10 @@ document.addEventListener('click', (e) => {
   const rwr = t.closest('[data-rw-rate]'); if (rwr) { rwSetRating(rwr.dataset.rwRate, Number(rwr.dataset.rwRateN)); return; }
   { const rso = t.closest('[data-rw-shareon]'); if (rso) { rwShareItemOn(rso.dataset.rwShareon); return; } }
   { const rsf = t.closest('[data-rw-shareoff]'); if (rsf) { rwShareItemOff(rsf.dataset.rwShareoff); return; } }
+  if (t.closest('[data-rwshelf-open]')) { openRwShelfShare(); return; }
+  if (t.closest('[data-rwshelf-close]')) { closeRwShelfShare(); return; }
+  if (t.closest('[data-rwshelf-on]')) { rwShelfOn(); return; }
+  if (t.closest('[data-rwshelf-off]')) { rwShelfOff(); return; }
   const xla = t.closest('[data-xlink-add]'); if (xla) { addBlockLink(xla.dataset.xlinkKind, xla.dataset.xlinkId); return; }
   const xld = t.closest('[data-xlink-del]'); if (xld) { removeBlockLink(xld.dataset.xlinkKind, xld.dataset.xlinkId, Number(xld.dataset.xlinkIdx)); return; }
   const bcu = t.closest('[data-bc-unlink]'); if (bcu) { removeBlockContact(bcu.dataset.bcKind, bcu.dataset.bcId, bcu.dataset.bcCid); return; }
