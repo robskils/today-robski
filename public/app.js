@@ -13398,12 +13398,13 @@ function renderReadwatch() {
   const queue = items.filter((b) => (b.props || {}).pinned && (b.props || {}).status !== 'done')
     .sort((a, b) => (qrank(a) - qrank(b)) || String((b.props && b.props.added) || '').localeCompare(String((a.props && a.props.added) || '')));
   const qRow = (b, i) => { const p = b.props || {}; const prog = p.progress != null ? Math.max(0, Math.min(100, Number(p.progress))) : null; const by = byLine(b); return `<div class="rw-q-row" data-rw-qid="${b.id}"><span class="rw-q-num">${i + 1}</span><span class="rw-q-grip" data-rw-qgrip role="button" tabindex="0" title="Drag to reorder" aria-label="Drag to reorder">⠿</span><div class="rw-q-open" data-rw-open="${b.id}" role="button" tabindex="0">${rwCoverHtml(b, 'rw-cov--q')}<div class="rw-q-main"><div class="rw-q-title">${esc(p.title || p.url || 'Untitled')}</div><div class="rw-q-meta">${esc(kindLabel(b))}${by ? ` · ${esc(by)}` : ''}</div>${prog != null ? `<div class="rw-q-progline"><div class="rw-q-bar"><i style="width:${prog}%"></i></div><span class="rw-q-where">${esc(p.where || `${prog}%`)}</span></div>` : ''}</div></div><button class="rw-q-fin" data-rw-done="${b.id}" title="Mark finished" aria-label="Mark finished">✓</button></div>`; };
-  const mood = `${todo.length} waiting · ${done.length} finished`;
+  // The counts jump to their section (and open it if folded). (Robin, 2026-12-10.)
+  const mood = `<span class="rw-moodlink" data-rw-goto="todo" role="button" tabindex="0">${todo.length} waiting</span> · <span class="rw-moodlink" data-rw-goto="done" role="button" tabindex="0">${done.length} finished</span>`;
   $('#pane').innerHTML = `
     ${crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: rwName() }])}
     <div class="rw-head2">
       <h1 class="rw-title2">${rwName()}</h1>
-      <div class="rw-mood">${items.length ? esc(mood) : 'Nothing saved yet'}<button class="rw-quicksave" data-rw-setup>· one-tap saving</button></div>
+      <div class="rw-mood">${items.length ? mood : 'Nothing saved yet'}<button class="rw-quicksave" data-rw-setup>· one-tap saving</button></div>
     </div>
     <form class="rw-savebar ${rw.saving ? 'saving' : ''}" id="rw-add-form">
       <span class="rw-save-field">
@@ -30412,6 +30413,7 @@ document.addEventListener('click', (e) => {
   { const rv = t.closest('[data-rw-view]'); if (rv) { if (state.rw) { state.rw.view = rv.dataset.rwView; try { localStorage.setItem('life.rwView', state.rw.view); } catch {} renderReadwatch(); } return; } }
   { const rsf = t.closest('[data-rw-sortflip]'); if (rsf) { if (state.rw) { state.rw.sort = state.rw.sort === 'added-asc' ? 'added-desc' : 'added-asc'; try { localStorage.setItem('life.rwSort', state.rw.sort); } catch {} renderReadwatch(); } return; } }
   { const rsc = t.closest('[data-rw-sec]'); if (rsc) { if (state.rw) { state.rw.fold = state.rw.fold || { todo: true, done: true }; const k = rsc.dataset.rwSec; state.rw.fold[k] = !state.rw.fold[k]; renderReadwatch(); } return; } }
+  { const rgo = t.closest('[data-rw-goto]'); if (rgo) { const k = rgo.dataset.rwGoto; if (state.rw) { state.rw.fold = state.rw.fold || { todo: true, done: true }; state.rw.fold[k] = true; renderReadwatch(); requestAnimationFrame(() => { const el = document.querySelector(`[data-rw-sec="${k}"]`); if (el) { const navh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navh')) || 56; const y = el.getBoundingClientRect().top + window.scrollY - navh - 12; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } }); } return; } }
   { const rp = t.closest('[data-rw-pin]'); if (rp) { rwTogglePin(rp.dataset.rwPin); return; } }
   const rwf = t.closest('[data-rw-filter]'); if (rwf) { if (state.rw) { state.rw.filter = rwf.dataset.rwFilter; renderReadwatch(); } return; }
   { const rss = t.closest('[data-rw-setstatus]'); if (rss) { const i = rss.dataset.rwSetstatus.indexOf(':'); rwSetStatus(rss.dataset.rwSetstatus.slice(0, i), rss.dataset.rwSetstatus.slice(i + 1)); return; } }

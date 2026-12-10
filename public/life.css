@@ -14101,6 +14101,10 @@ body.mailsheet-open { overflow:hidden; }
 .rw-mood { font-family:var(--k-sans); font-weight:400; font-size:16px; color:var(--k-mute); margin-top:10px; }
 .rw-quicksave { background:none; border:0; padding:0 0 0 6px; font:inherit; color:var(--k-mute); cursor:pointer; }
 .rw-quicksave:hover { color:var(--k-goldt); }
+/* The counts jump to their section (Robin, 2026-12-10). Dotted underline so they read
+   as links; gold and solid on hover. */
+.rw-moodlink { cursor:pointer; text-decoration:underline dotted; text-decoration-color:var(--k-mute); text-underline-offset:3px; }
+.rw-moodlink:hover { color:var(--k-goldt); text-decoration-style:solid; text-decoration-color:currentColor; }
 .rw-savebar { margin-top:26px; display:flex; align-items:center; gap:14px; padding:8px 8px 8px 20px; background:var(--k-panel); border:1px solid var(--k-line); transition:border-color .2s ease; }
 .rw-savebar.on { border-color:var(--k-gold); }
 .rw-save-field { display:flex; align-items:center; gap:14px; flex:1; min-width:0; }
