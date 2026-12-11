@@ -16663,6 +16663,64 @@ function evStyle(e, size) {
   if (e.recurringId && calQuiet()) return `font-family:var(--k-sans);font-weight:400;font-size:${S(12.5, 16, 15)}px;color:var(--k-mute)`;
   return `font-family:var(--k-sans);font-weight:400;font-size:${S(13, 18, 16)}px;line-height:1.4;color:var(--k-ink)`;
 }
+// Calendar search also understands a date: type "25 December", "25/12", a
+// "2026-12-25", or a month, and the calendar jumps there and shows that day's
+// events - not only a title match. (Robin, 2026-12-11.)
+const CAL_MONTH_PATS = [['jan', 'january'], ['feb', 'february'], ['mar', 'march'], ['apr', 'april'], ['may'], ['jun', 'june'], ['jul', 'july'], ['aug', 'august'], ['sep', 'sept', 'september'], ['oct', 'october'], ['nov', 'november'], ['dec', 'december']];
+const calPad2 = (n) => String(n).padStart(2, '0');
+const calDaysInMonth = (y, mo) => new Date(y, mo, 0).getDate();
+// With no year typed, pick the occurrence (last/this/next year) nearest today -
+// a calendar is mostly about what's coming, so "5 January" in December finds the
+// one a few weeks off, not eleven months back.
+function calNearestYear(mo, d) {
+  const now = new Date(), cy = now.getFullYear();
+  return [cy - 1, cy, cy + 1]
+    .map((y) => ({ y, gap: Math.abs(new Date(y, mo - 1, Math.min(d, calDaysInMonth(y, mo))) - now) }))
+    .sort((a, b) => a.gap - b.gap)[0].y;
+}
+// Returns 'YYYY-MM-DD' for a day, 'YYYY-MM' for a whole month, or null (then it
+// stays an ordinary title/place search). A bare month word, or a month word
+// inside a longer phrase, stays text so "March meeting" still finds the meeting.
+function parseCalSearchDate(raw) {
+  const q = (raw || '').trim().toLowerCase(); if (!q) return null;
+  let m;
+  if ((m = q.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/))) {
+    const y = +m[1], mo = +m[2]; if (mo < 1 || mo > 12) return null;
+    if (m[3]) { const d = +m[3]; if (d < 1 || d > 31) return null; return `${y}-${calPad2(mo)}-${calPad2(Math.min(d, calDaysInMonth(y, mo)))}`; }
+    return `${y}-${calPad2(mo)}`;
+  }
+  if ((m = q.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/))) {
+    const d = +m[1], mo = +m[2]; if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
+    let y = m[3] != null ? +m[3] : null; if (y != null && y < 100) y += 2000; if (y == null) y = calNearestYear(mo, d);
+    return `${y}-${calPad2(mo)}-${calPad2(Math.min(d, calDaysInMonth(y, mo)))}`;
+  }
+  let monIdx = -1, monRe = null;
+  for (let i = 0; i < 12; i++) { const re = new RegExp('\\b(?:' + CAL_MONTH_PATS[i].join('|') + ')\\b'); if (re.test(q)) { monIdx = i; monRe = re; break; } }
+  if (monIdx < 0) return null;
+  const rest = q.replace(monRe, ' ').replace(/\b\d{1,2}(?:st|nd|rd|th)\b/g, ' ').replace(/\b\d{1,4}\b/g, ' ').replace(/[\s,.\/-]/g, '');
+  if (rest !== '') return null;   // extra words -> treat the whole query as text
+  const mo = monIdx + 1, ym = q.match(/\b(\d{4})\b/);
+  const day = (q.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b/) || [])[1];
+  if (day) { const d = +day; if (d >= 1 && d <= 31) { const y = ym ? +ym[1] : calNearestYear(mo, d); return `${y}-${calPad2(mo)}-${calPad2(Math.min(d, calDaysInMonth(y, mo)))}`; } }
+  if (ym) return `${+ym[1]}-${calPad2(mo)}`;
+  return null;   // bare month name -> text search
+}
+// When the search box holds a date, jump the calendar to it and load its events.
+// Debounced so typing "25/12" doesn't fetch for each keystroke; the title filter
+// below stays instant.
+let _calDateJumpT = null;
+function calApplySearchDate() {
+  if (!state.cal) return;
+  clearTimeout(_calDateJumpT);
+  const d = parseCalSearchDate(state.calQuery || ''); if (!d) return;
+  const target = d.length === 10 ? d : d + '-01';
+  _calDateJumpT = setTimeout(() => {
+    if (!state.cal || !(state.view && state.view.type === 'calendar')) return;
+    const [y, mo] = target.split('-').map(Number);
+    state.cal.selected = target; state.cal.y = y; state.cal.m = mo - 1;
+    loadCalendar().then(() => { if (state.view && state.view.type === 'calendar') renderCalendar(); }).catch(() => {});
+  }, 300);
+}
 function renderCalendar() {
   // Contacts power the birthday lines (eventsByDay synthesises them); make sure
   // they're loaded even on a cold tab-restore, then repaint. (Robin: birthdays.)
@@ -16674,8 +16732,10 @@ function renderCalendar() {
   _calFormSnap = snapshotCalForm();
   const quiet = calQuiet(), todayI = todayISO(), narrow = window.matchMedia('(max-width:1100px)').matches, phone = window.matchMedia('(max-width:760px)').matches;
   const cq = (state.calQuery || '').trim().toLowerCase();
-  // A day's events: search-filtered, and (when quiet) repeats sorted below one-offs.
-  const dayEvs = (iso) => { let evs = (byDay[iso] || []); if (cq) evs = evs.filter((e) => (e.title || '').toLowerCase().includes(cq) || (e.location || '').toLowerCase().includes(cq)); return quiet ? [...evs.filter((e) => !e.recurringId), ...evs.filter((e) => !!e.recurringId)] : evs; };
+  const cqDate = parseCalSearchDate(state.calQuery || '');   // a day 'YYYY-MM-DD' or a month 'YYYY-MM', else null
+  // A day's events: filtered by a typed date, else by a title/place search, and
+  // (when quiet) repeats sorted below one-offs.
+  const dayEvs = (iso) => { let evs = (byDay[iso] || []); if (cqDate) { const hit = cqDate.length === 10 ? (iso === cqDate) : iso.startsWith(cqDate + '-'); evs = hit ? evs : []; } else if (cq) evs = evs.filter((e) => (e.title || '').toLowerCase().includes(cq) || (e.location || '').toLowerCase().includes(cq)); return quiet ? [...evs.filter((e) => !e.recurringId), ...evs.filter((e) => !!e.recurringId)] : evs; };
   const evRange = (e) => e.bday ? 'Birthday' : e.allDay ? (e.feed ? 'Holiday' : 'All day') : (e.end_min != null && e.end_min !== e.start_min ? `${minToLabel(e.start_min)}–${minToLabel(e.end_min)}` : minToLabel(e.start_min));
   const evAttr = (e) => e.bday ? `data-open-contact="${e.contact}"` : `data-cal-ev="${e.id}"`;
   const evT = (e) => (e.allDay || e.start_min == null) ? '' : minToLabel(e.start_min);
@@ -16709,7 +16769,7 @@ function renderCalendar() {
     main = `<div class="cx-week">${weekMon(c.selected || todayI).map((d) => { const evs = dayEvs(d.iso); return `<div class="cx-wcol" data-cal-day="${d.iso}"><div class="cx-whead${d.iso === c.selected ? ' sel' : ''}"><span class="cx-wdow">${d.dow}</span><span class="cx-wnum${d.today ? ' today' : ''}">${d.day}</span><button class="cx-whead-add" data-cal-add-day="${d.iso}" title="Add an event" aria-label="Add an event on ${esc(d.dow)} ${d.day}">+</button></div><div class="cx-wevs">${evs.map((e) => `<div class="cx-wev${e.bday ? ' cx-ev-bday' : ''}" ${evAttr(e)}><div class="cx-wev-t">${esc(evRange(e))}</div><div class="cx-wev-ti${evSerifCls(e)}" style="${evStyle(e, 'week')}">${esc(stripEmoji(e.title))}</div></div>`).join('') || '<div class="cx-wempty">—</div>'}</div></div>`; }).join('')}</div>`;
   } else {
     const days = []; for (let i = 0; i < 15; i++) { const iso = addDayISO(c.selected || todayI, i); const evs = dayEvs(iso); if (evs.length) days.push([iso, evs]); if (days.length >= 14) break; }
-    main = days.length ? `<div class="cx-list">${days.map(([iso, evs]) => `<div class="cx-lday"><div class="cx-lhead${iso === todayI ? ' is-today' : iso === addDayISO(todayI, 1) ? ' is-tomorrow' : ''}"><span class="cx-lh-date">${esc(prettyDate(iso))}</span><span class="cx-lh-sub">${iso === todayI ? 'Today' : iso === addDayISO(todayI, 1) ? 'Tomorrow' : ''}</span><button class="cx-lh-add" data-cal-add-day="${iso}" title="Add an event on this day" aria-label="Add an event on this day">+</button></div>${evs.map((e) => `<div class="cx-lrow${e.bday ? ' cx-ev-bday' : ''}" ${evAttr(e)}><span class="cx-lr-range">${esc(evRange(e))}</span><span class="cx-lr-ti${evSerifCls(e)}" style="${evStyle(e, true)}">${esc(stripEmoji(e.title))}</span><span class="cx-lr-place">${esc(locText(e.location))}</span>${evJoin(e)}</div>`).join('')}</div>`).join('')}</div>` : '<div class="cx-empty">Nothing in the next fortnight.</div>';
+    main = days.length ? `<div class="cx-list">${days.map(([iso, evs]) => `<div class="cx-lday"><div class="cx-lhead${iso === todayI ? ' is-today' : iso === addDayISO(todayI, 1) ? ' is-tomorrow' : ''}"><span class="cx-lh-date">${esc(prettyDate(iso))}</span><span class="cx-lh-sub">${iso === todayI ? 'Today' : iso === addDayISO(todayI, 1) ? 'Tomorrow' : ''}</span><button class="cx-lh-add" data-cal-add-day="${iso}" title="Add an event on this day" aria-label="Add an event on this day">+</button></div>${evs.map((e) => `<div class="cx-lrow${e.bday ? ' cx-ev-bday' : ''}" ${evAttr(e)}><span class="cx-lr-range">${esc(evRange(e))}</span><span class="cx-lr-ti${evSerifCls(e)}" style="${evStyle(e, true)}">${esc(stripEmoji(e.title))}</span><span class="cx-lr-place">${esc(locText(e.location))}</span>${evJoin(e)}</div>`).join('')}</div>`).join('')}</div>` : `<div class="cx-empty">${(cqDate || cq) ? 'No events match.' : 'Nothing in the next fortnight.'}</div>`;
   }
   // ── Selected-day side panel ──
   const [sy, sm, sd] = (c.selected || todayI).split('-').map(Number);
@@ -16732,7 +16792,7 @@ function renderCalendar() {
         <div class="cx-views">${views}</div>
         <div class="cx-actions">
           ${searchOpen
-            ? `<div class="cx-search"><input data-cal-q placeholder="Search the calendar" value="${esc(state.calQuery || '')}" autocomplete="off"></div>`
+            ? `<div class="cx-search"><input data-cal-q placeholder="Search events or a date" value="${esc(state.calQuery || '')}" autocomplete="off"></div>`
             : `<button class="cx-searchbtn" data-cal-search-open title="Search the calendar" aria-label="Search the calendar"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg><span>Search</span></button>`}
           <button class="cx-new" data-cal-add><span class="cx-new-long">New event</span><span class="cx-new-short">New</span></button>
         </div>
@@ -30242,7 +30302,7 @@ document.addEventListener('input', (e) => {
   liveSearch('[data-contacts-q]', (v) => (state.contactsQuery = v), renderContacts);
   liveSearch('[data-connect-add-q]', (v) => (state.connectAddQ = v), renderConnect);
   liveSearch('[data-notes-q]', (v) => (state.notesQuery = v), renderNotesList);
-  liveSearch('[data-cal-q]', (v) => (state.calQuery = v), renderCalendar);
+  liveSearch('[data-cal-q]', (v) => { state.calQuery = v; calApplySearchDate(); }, renderCalendar);
   // Table search + filter value inputs: only the tbody re-renders, so the input keeps focus.
   if (e.target.matches('[data-tbl-q]')) { state.tables_view.query = e.target.value; renderTableBody(); }
   if (e.target.matches('[data-gal-q]') && state.goal_open) { state.goal_open.areaQuery = e.target.value; renderGoalAreaList(); }
