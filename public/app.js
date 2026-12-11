@@ -21321,7 +21321,7 @@ function mailDayGroupsHtml(loading) {
   // Robin: no day-group headers - one list, newest first. The per-row time is
   // enough, and this morning's mail simply sinks down the list as the day goes on.
   const sorted = threads.slice().sort((a, b) => (new Date(b.latest.date) - new Date(a.latest.date)) || 0);
-  return sorted.map((th) => mailAccordionRow(th.latest, th.count)).join('');
+  return sorted.map((th) => mailAccordionRow(th.latest, th.count, (th.messages || []).reduce((n, mm) => n + (mm.attach || 0), 0))).join('');
 }
 // Robin (2026-11-13): when reading an email you need to SEE the real sender
 // address, not just the display name - a name like "GitHub" is trivially faked,
@@ -21354,10 +21354,11 @@ function mailIdentHtml(o) {
 }
 // One accordion row: time · sender · (account) · subject · preview · gold
 // square if noticed · +/−. Expands to the body + a Noticed line + the action row.
-function mailAccordionRow(x, count) {
+function mailAccordionRow(x, count, attachN) {
   const m = state.mail;
   const isOpen = m.open && m.open._key === x._key;
-  const showAcct = m.account === 'all' && (m.accounts || []).length > 1;
+  const nAtt = attachN == null ? (x.attach || 0) : attachN;   // attachments across the whole thread
+  const showAcct = (m.accounts || []).length > 1 && (m.account === 'all' || mailSearching());
   const acctName = showAcct ? (() => { const a = (m.accounts || []).find((y) => y.id === x._acct); return a ? (a.name || a.email) : (x._acctName || ''); })() : '';
   const noticed = mailRowNotice(x);
   const k = esc(x._key);
@@ -21367,12 +21368,13 @@ function mailAccordionRow(x, count) {
   const head = `<button class="mail-ar-head mailv2ar${x.seen ? '' : ' unread'}" data-mail-open="${k}">`
     + `<span class="mail-ar-dot"></span>`
     + `<span class="mail-ar-main">`
-    + `<span class="mail-ar-from">${esc(mailSenderClean(x))}${count > 1 ? `<span class="mail-ar-n">${count}</span>` : ''}${acctName ? `<span class="mail-ar-acct">${esc(acctName)}</span>` : ''}</span>`
+    + `<span class="mail-ar-from">${esc(mailRowWho(x))}${count > 1 ? `<span class="mail-ar-n">${count}</span>` : ''}${acctName ? `<span class="mail-ar-acct">${esc(acctName)}</span>` : ''}</span>`
     + `<span class="mail-ar-subj">${esc(mailCleanSubject(x.subject) || '(no subject)')}</span>`
     + `${!isOpen ? `<span class="mail-ar-prev">${noticed ? `<i class="mail-ar-notice">${noticed}</i>` : esc(mailCleanPreview(x.preview))}</span>` : ''}</span>`
     + `<span class="mail-ar-right">`
     + (isOpen ? (() => { const fa = (state.mailAreas && state.mailAreas[mailFileKey(x)]) || []; const names = fa.map((e) => (areaById(e.a) || {}).title).filter(Boolean); return names.length ? `<span class="mail-ar-space" title="Filed in ${esc(names.join(', '))}">${esc(names.join(' · '))}</span>` : ''; })() : '')
     + `<span class="mail-ar-time">${mailDate(x.date)}</span>`
+    + (nAtt && !isOpen ? `<span class="mail-ar-attach">${nAtt} file${nAtt > 1 ? 's' : ''}</span>` : '')
     // Triage-on-hover belongs to the closed list rows only; an open email has its own
     // action + Move-to bar below, so showing it here just overlaps the time. (Robin, 2026-11-17.)
     + (isOpen ? '' : `<span class="mail-ar-tri"><span class="mail-ar-tri-l">Action</span><span class="mrt" data-mail-archive="${k}">Archive</span><span class="mrt" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-spam="${k}">Spam</span><span class="mail-ar-tri-l">Move</span><span class="mrt" data-mail-quad-set="${k}:urgent">Urgent</span><span class="mrt" data-mail-quad-set="${k}:important">Important</span><span class="mrt" data-mail-quad-set="${k}:chilled">Read later</span></span>`)
@@ -21427,8 +21429,13 @@ function mailOpenPanelHtml(o) {
   // so it's clear what the boxes are, and each shows who sent it (You, for your own,
   // or the sender) and when - the open one is highlighted. (Robin, 2026-12-11.)
   const oThread = buildThreads(m.messages || []).find((th) => th.messages.some((mm) => mm._key === o._key));
+  // Remember every message in this thread so a tap on one always resolves to a row
+  // openMessage can open. Without this, a sibling that isn't in the current list -
+  // a search that matched only some of the thread - fell through to "reload the
+  // mailbox" and dumped you back on the list. (Robin, 2026-12-11.)
+  if (oThread && oThread.count > 1) { state.mail.snapMsgs = state.mail.snapMsgs || {}; oThread.messages.forEach((mm) => { if (!state.mail.snapMsgs[mm._key]) state.mail.snapMsgs[mm._key] = mm; }); }
   const convStrip = (oThread && oThread.count > 1)
-    ? `<div class="mail-conv2"><span class="mail-conv2-l">Conversation · ${oThread.count} messages</span>${oThread.messages.map((mm) => `<button class="mail-conv2-it${mm._key === o._key ? ' on' : ''}" data-mail-open="${esc(mm._key)}" title="Open this message in the conversation"><span class="mail-conv2-f">${esc(mailIsFromMe(mm) ? 'You' : mailSenderClean(mm))}</span><span class="mail-conv2-d">${mailDate(mm.date)}</span></button>`).join('')}</div>`
+    ? `<div class="mail-conv2"><span class="mail-conv2-l">Conversation · ${oThread.count} messages</span>${oThread.messages.map((mm) => { const cur = mm._key === o._key; return `<button class="mail-conv2-it${cur ? ' on' : ''}" data-mail-open="${esc(mm._key)}" title="${cur ? 'You are reading this one' : 'Open this message'}"><span class="mail-conv2-f">${esc(mailIsFromMe(mm) ? 'You' : mailSenderClean(mm))}</span><span class="mail-conv2-d">${mailDate(mm.date)}</span></button>`; }).join('')}</div>`
     : '';
   const showTrans = m.translated && m.translation != null && m.translationKey === o._key;
   const transBar = showTrans ? `<div class="mail-transbar"><span class="mail-transbar-l">Translated to English</span><button class="mail-transbar-x" data-mail-translate>Show the original</button></div>` : '';
@@ -31191,7 +31198,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-mail-vip-tog]')) { e.preventDefault(); e.stopPropagation(); toggleVipFeature(); return; }
   const mvip = t.closest('[data-mail-vip]'); if (mvip) { e.preventDefault(); e.stopPropagation(); toggleVipSender(mvip.dataset.mailVip); return; }
   const munblk = t.closest('[data-mail-unblock]'); if (munblk) { mailUnblock(munblk.dataset.mailUnblock, munblk.dataset.mailUnblockAcct); return; }
-  const mo = t.closest('[data-mail-open]'); if (mo) { if (mo.classList.contains('mail-ident') && window.getSelection && String(window.getSelection()).trim()) return; if (Date.now() - mailTapOpenedAt < 600) return; if (Date.now() - mailDragSuppressClick < 400) return; if (state.mail.selected && state.mail.selected.size) { mailToggleSelect(mo.dataset.mailOpen); return; } if (state.mail.open && state.mail.open._key === mo.dataset.mailOpen) { const _restore = pinMailHeader(mo.dataset.mailOpen, mo); state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); _restore(); return; } openMessage(mo.dataset.mailOpen); return; }
+  const mo = t.closest('[data-mail-open]'); if (mo) { if (mo.classList.contains('mail-ident') && window.getSelection && String(window.getSelection()).trim()) return; if (Date.now() - mailTapOpenedAt < 600) return; if (Date.now() - mailDragSuppressClick < 400) return; if (state.mail.selected && state.mail.selected.size) { mailToggleSelect(mo.dataset.mailOpen); return; } if (mo.classList.contains('mail-conv2-it') && state.mail.open && state.mail.open._key === mo.dataset.mailOpen) return; if (state.mail.open && state.mail.open._key === mo.dataset.mailOpen) { const _restore = pinMailHeader(mo.dataset.mailOpen, mo); state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); _restore(); return; } openMessage(mo.dataset.mailOpen); return; }
   if (t.closest('[data-mail-back]')) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); return; }
   if (t.closest('[data-mail-compose]')) { startCompose(); return; }
   if (t.closest('[data-mail-stray-hide]')) { state.mail.strayHidden = state.mail._stray || 0; renderMail(); return; }
