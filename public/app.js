@@ -4989,6 +4989,9 @@ async function flyerAdd() {
   const f = flyerState();
   const picks = f.events.filter((e) => e.pick);
   if (!picks.length || f.adding) return;
+  // Remember where to land when they tap "View calendar" - the earliest event
+  // just added, so the calendar opens ON it, not on today. (Robin, 2026-12-11.)
+  f.jumpDate = picks.map((e) => e.date).filter(Boolean).sort()[0] || '';
   f.adding = true; f.done = 0; f.err = ''; renderFlyerImport();
   const area = f.area || '';
   let ok = 0;
@@ -30604,7 +30607,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-flyer-find]')) { flyerFind(); return; }
   if (t.closest('[data-flyer-add]')) { flyerAdd(); return; }
   if (t.closest('[data-flyer-img-clear]')) { e.preventDefault(); const f = flyerState(); const ta = $('#fly-text'); if (ta) f.text = ta.value; f.image = null; f.mime = null; f.imgName = ''; f.err = ''; renderFlyerImport(); return; }
-  if (t.closest('[data-flyer-view]')) { closeFlyer(); openCalendar(); return; }
+  if (t.closest('[data-flyer-view]')) { const jd = (state.flyer && state.flyer.jumpDate) || ''; closeFlyer(); if (jd) openCalendar(jd); else openCalendar(); return; }
   if (t.closest('[data-flyer-again]')) { const f = flyerState(); f.phase = 'input'; f.events = []; f.text = ''; f.image = null; f.mime = null; f.imgName = ''; f.err = ''; f.done = 0; renderFlyerImport(); return; }
   { const fa = t.closest('[data-feed-add]'); if (fa) { addTeam({ id: fa.dataset.teamId, name: fa.dataset.teamName }); return; } }
   { const fr = t.closest('[data-feed-team-rm]'); if (fr) { removeTeam(fr.dataset.feedTeamRm); return; } }
