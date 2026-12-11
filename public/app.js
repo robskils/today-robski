@@ -18473,11 +18473,11 @@ const mailQuadOf = (o) => {
 };
 // A durable snapshot of an email - enough to show its row and reopen it later.
 function mailSnap(o) {
-  return { _key: o._key, messageId: o.messageId || '', account: o._acct, mailbox: o._mailbox || 'INBOX', uid: o.uid, acctName: o._acctName || '', subject: o.subject || '', from: o.from || null, date: o.date || '', preview: o.preview || '', seen: !!o.seen, flagged: !!o.flagged };
+  return { _key: o._key, messageId: o.messageId || '', account: o._acct, mailbox: o._mailbox || 'INBOX', uid: o.uid, acctName: o._acctName || '', subject: o.subject || '', from: o.from || null, to: o.to || null, toN: o.toN || 0, attach: o.attach || 0, date: o.date || '', preview: o.preview || '', seen: !!o.seen, flagged: !!o.flagged };
 }
 // Rebuild a message-like object from a snapshot (marked _snap so the reader can
 // fetch its body from the account it names).
-const snapToMsg = (m) => ({ _key: m._key, messageId: m.messageId || '', _acct: m.account, _mailbox: m.mailbox || 'INBOX', uid: m.uid, _acctName: m.acctName || '', subject: m.subject || '', from: m.from || null, date: m.date || '', preview: m.preview || '', seen: !!m.seen, flagged: !!m.flagged, _snap: true });
+const snapToMsg = (m) => ({ _key: m._key, messageId: m.messageId || '', _acct: m.account, _mailbox: m.mailbox || 'INBOX', uid: m.uid, _acctName: m.acctName || '', subject: m.subject || '', from: m.from || null, to: m.to || null, toN: m.toN || 0, attach: m.attach || 0, date: m.date || '', preview: m.preview || '', seen: !!m.seen, flagged: !!m.flagged, _snap: true });
 // Every email currently in a bucket: the remembered snapshots UNION anything of
 // that bucket in the loaded inbox (deduped by Message-ID). Also caches the
 // snapshot messages so the reader can open one that has left the inbox.
@@ -20866,6 +20866,19 @@ function mailSenderClean(x) {
   n = n.replace(/^["'“‘]+|["'”’]+$/g, '').trim();
   return n || '(unknown)';
 }
+// Your own addresses, for telling mail you SENT from mail you received.
+const mailAcctAddrs = () => new Set(((state.mail && state.mail.accounts) || []).map((a) => String(a.email || '').toLowerCase()).filter(Boolean));
+const mailIsFromMe = (x) => { const a = x && x.from && String(x.from.address || '').toLowerCase(); return !!a && mailAcctAddrs().has(a); };
+function mailRecipClean(addr) {
+  let n = mailFixText((addr && (addr.name || addr.address)) || '').replace(/^["'“‘]+|["'”’]+$/g, '').trim();
+  return n || '(unknown)';
+}
+// Who a row is "with": mail from you shows who you sent it TO (so Sent and your own
+// replies read usefully); everything else shows the sender. (Robin, 2026-12-11.)
+function mailRowWho(x) {
+  if (mailIsFromMe(x) && x.to) { const extra = (x.toN || 0) > 1 ? ` +${x.toN - 1}` : ''; return 'To: ' + mailRecipClean(x.to) + extra; }
+  return mailSenderClean(x);
+}
 function mailCleanSubject(s) {
   let t = mailStripHtml(mailFixText(String(s || ''))).replace(/^[\s\p{Extended_Pictographic}←-➿️‍]+/u, '').replace(/\s+/g, ' ').trim();
   if (t.length > 12 && t === t.toUpperCase() && /[A-Z]/.test(t)) t = t.charAt(0) + t.slice(1).toLowerCase();
@@ -20878,7 +20891,7 @@ function mailCleanPreview(s) {
 }
 const mailRowHtml = (x, child, count) => {
   const sel = !!(state.mail.selected && state.mail.selected.has(x._key));
-  const sender = esc(mailSenderClean(x));
+  const sender = esc(mailRowWho(x));
   const subject = esc(mailCleanSubject(x.subject) || '(no subject)');
   const prev = esc(mailCleanPreview(x.preview));
   const k = esc(x._key);
@@ -20886,11 +20899,12 @@ const mailRowHtml = (x, child, count) => {
     <span class="mail-dot" data-mail-check="${k}" title="Select"></span>
     <span class="mail-row-main">
       <span class="mail-from">${sender}${count > 1 ? `<span class="mail-conv-n">${count}</span>` : ''}</span>
-      <span class="mail-subject">${state.mail.account === 'all' ? `<span class="mail-acct-chip">${esc(x._acctName || '')}</span>` : ''}${folderChip(x)}${mailBesideLinkedChip(x)}${subject}</span>
+      <span class="mail-subject">${((state.mail.accounts || []).length > 1 && (state.mail.account === 'all' || mailSearching())) ? `<span class="mail-acct-chip">${esc(x._acctName || '')}</span>` : ''}${folderChip(x)}${mailBesideLinkedChip(x)}${subject}</span>
       ${prev ? `<span class="mail-preview">${prev}</span>` : ''}
     </span>
     <span class="mail-row-right">
       <span class="mail-date">${mailDate(x.date)}</span>
+      ${x.attach ? `<span class="mail-attach">${x.attach} file${x.attach > 1 ? 's' : ''}</span>` : ''}
       <span class="mail-row-tri"><span class="mrt mrt-arch" data-mail-archive="${k}">Archive</span><span class="mrt mrt-del" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-quad-set="${k}:urgent">Urgent</span><span class="mrt" data-mail-quad-set="${k}:important">Important</span><span class="mrt" data-mail-quad-set="${k}:chilled">Read later</span></span>
     </span></button>`;
 };

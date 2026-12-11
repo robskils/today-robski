@@ -193,7 +193,7 @@ async function imapOpen(env, acct) {
       return out;
     },
     async listRecent(limit) {
-      const r = await cmd(`FETCH ${Math.max(1, 1)}:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`FETCH ${Math.max(1, 1)}:* (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1)).slice(0, limit);
     },
     // A page of the mailbox, newest first, by sequence number so we only fetch
@@ -202,7 +202,7 @@ async function imapOpen(env, acct) {
     async listRange(total, offset, limit) {
       const hi = total - offset; if (hi < 1) return [];
       const lo = Math.max(1, hi - limit + 1);
-      const r = await cmd(`FETCH ${lo}:${hi} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`FETCH ${lo}:${hi} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1));
     },
     // Full-text search over SUBJECT + FROM + TO + CC + BODY. Each WORD must appear
@@ -226,7 +226,7 @@ async function imapOpen(env, acct) {
       const ids = raw ? raw.split(/\s+/).filter(Boolean) : [];
       if (!ids.length) return [];
       const set = ids.slice(-limit).join(',');
-      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1));
     },
     // Gmail's OWN search engine, via the X-GM-RAW extension - the same index the
@@ -242,7 +242,7 @@ async function imapOpen(env, acct) {
       const ids = raw ? raw.split(/\s+/).filter(Boolean) : [];
       if (!ids.length) return [];
       const set = ids.slice(-limit).join(',');
-      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1));
     },
     async searchUnseenUids() {
@@ -266,7 +266,7 @@ async function imapOpen(env, acct) {
       const ids = raw ? raw.split(/\s+/).filter(Boolean) : [];
       if (!ids.length) return [];
       const set = ids.slice(-limit).join(',');
-      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1)).slice(0, limit);
     },
     // Unread = the messages without \Seen. Same shape as listFlagged.
@@ -274,7 +274,7 @@ async function imapOpen(env, acct) {
       const ids = await this.searchUnseenUids();
       if (!ids.length) return [];
       const set = ids.slice(-limit).join(',');
-      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
+      const r = await cmd(`UID FETCH ${set} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODYSTRUCTURE BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1)).slice(0, limit);
     },
     async fetchRaw(uid) {
@@ -456,7 +456,14 @@ function parseFetch(lines) {
       const messageId = (grab('Message-ID').match(/<[^>]+>/) || [])[0] || '';
       const inReplyTo = (grab('In-Reply-To').match(/<[^>]+>/) || [])[0] || '';
       const references = ((grab('References') + ' ' + grab('In-Reply-To')).match(/<[^>]+>/g)) || [];
-      msgs.push({ uid: Number(uid), seen: /\\Seen/.test(flags), flagged: /\\Flagged/.test(flags), from: parseAddr(grab('From')), subject: grab('Subject') || '(no subject)', date: parseDate(grab('Date')), messageId, inReplyTo, references, preview: previewSnippet(hdr) });
+      const toRaw = grab('To');
+      // Attachment count: the BODYSTRUCTURE sits between the header block and the body
+      // preview; count the parts marked Content-Disposition "attachment". Inline images
+      // ("inline") and the plain text/html body parts don't match, so newsletters with
+      // embedded images aren't flagged - only real files are.
+      const U = l.toUpperCase(); const bi = U.indexOf('BODYSTRUCTURE'); const ei = bi >= 0 ? U.indexOf('BODY[1]', bi) : -1;
+      const attach = bi >= 0 ? (l.slice(bi, ei > bi ? ei : l.length).match(/"attachment"/gi) || []).length : 0;
+      msgs.push({ uid: Number(uid), seen: /\\Seen/.test(flags), flagged: /\\Flagged/.test(flags), from: parseAddr(grab('From')), to: toRaw ? parseAddr(toRaw) : null, toN: (toRaw.match(/@/g) || []).length, subject: grab('Subject') || '(no subject)', date: parseDate(grab('Date')), messageId, inReplyTo, references, preview: previewSnippet(hdr), attach });
     }
   }
   return msgs;

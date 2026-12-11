@@ -13770,6 +13770,8 @@ body.mailsheet-open { overflow:hidden; }
 .mail-row.mailv2.unread .mail-date { color:var(--k-goldt); }
 .mailv2 .mail-row-tri { display:none; position:absolute; top:0; right:0; gap:14px; }
 .mail-row.mailv2:hover .mail-date { visibility:hidden; }
+.mailv2 .mail-attach { display:block; font-family:var(--k-sans); font-size:11px; letter-spacing:.04em; color:var(--k-mute); margin-top:3px; text-align:right; }
+.mail-row.mailv2:hover .mail-attach { visibility:hidden; }
 .mail-row.mailv2:hover .mail-row-tri { display:flex; }
 .mailv2 .mrt { font-family:var(--k-sans); font-size:12.5px; color:var(--k-mute); cursor:pointer; }
 .mailv2 .mrt:hover { color:var(--k-goldt); }
