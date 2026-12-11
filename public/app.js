@@ -19551,6 +19551,10 @@ async function loadMessages(quiet, force) {
   const q = (state.mail.query || '').trim();
   // A search spans every account, and the worker sweeps every folder - so you find
   // a mail wherever it lives, whatever tab you're on. (Robin, 2026-11-09.)
+  // BUT searching from a specific folder tab (Sent, Archive, Spam, Bin) searches
+  // JUST that folder - "search just my sent folder". From the inbox or a triage
+  // pile it still sweeps everything. (Robin, 2026-12-11.)
+  const scoped = !!q && !!f.mailbox && f.mailbox !== 'INBOX' && !f.local;
   const all = state.mail.account === 'all' || !!q;
   const accts = all ? (state.mail.accounts || []) : (state.mail.accounts || []).filter((a) => a.id === state.mail.account);
   const limit = state.mail.limit || 40;
@@ -19617,7 +19621,7 @@ async function loadMessages(quiet, force) {
   };
   const loadOne = async (a) => {
     try {
-      const r = await mailApi(`/messages?account=${a.id}&mailbox=${encodeURIComponent(f.mailbox)}&limit=${limit}${f.flagged ? '&flagged=1' : ''}${f.unseen ? '&unseen=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}`);
+      const r = await mailApi(`/messages?account=${a.id}&mailbox=${encodeURIComponent(f.mailbox)}&limit=${limit}${f.flagged ? '&flagged=1' : ''}${f.unseen ? '&unseen=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${scoped ? '&scope=folder' : ''}`);
       if (state.mail._gen !== gen) return;
       state.mail.unseen[a.id] = r.unseen || 0;
       // Live IMAP unseen count, kept apart from the cache-poll number so a
@@ -21555,6 +21559,10 @@ function renderMail(loading) {
   }
   const threads = mailVisibleThreads();
   const isSort = mailSelectedPile() === 'sort';
+  // The search box says what it will search: just this folder when you're in Sent/
+  // Archive/Spam/Bin, or all your mail from the inbox and triage piles.
+  const scopeName = { sent: 'Sent', archive: 'Archive', spam: 'Spam', trash: 'Bin' }[mailFolder().key];
+  const searchPlaceholder = scopeName ? `Search ${scopeName}` : (mailFolder().mailbox === 'INBOX' ? 'Search all mail' : 'Search');
   const toSort = mailToSortCount();
   const undo = (m.undo && m.undo.label) ? `<div class="mail-undo"><span>${esc(m.undo.label)}</span><button class="mail-undo-btn" data-mail-undo>Undo</button></div>` : '';
   const emptyHtml = !threads.length ? (loading ? '<div class="mail-empty2">Loading…</div>'
@@ -21582,7 +21590,7 @@ function renderMail(loading) {
           <button class="mail-tb-write" data-mail-compose>Write</button>
         </div>
       </div>
-      <div class="cvx-searchrow nx-searchrow mail-searchrow"><input class="cvx-search" data-mail-q type="search" placeholder="${isSort ? 'Search mail' : 'Search'}" value="${esc(m.query || '')}" autocomplete="off"></div>
+      <div class="cvx-searchrow nx-searchrow mail-searchrow"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
       ${mailPilesRowHtml()}
       ${err}
       <div class="mail-main mail-main-full">

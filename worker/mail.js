@@ -205,8 +205,8 @@ async function imapOpen(env, acct) {
       const r = await cmd(`FETCH ${lo}:${hi} (UID FLAGS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID REFERENCES IN-REPLY-TO)] BODY.PEEK[1]<0.512>)`);
       return parseFetch(r.lines).sort((a, b) => (a.uid < b.uid ? 1 : -1));
     },
-    // Full-text search over SUBJECT + FROM + BODY. Each WORD must appear (in any of
-    // those), rather than one contiguous TEXT substring - so "kinesis account
+    // Full-text search over SUBJECT + FROM + TO + CC + BODY. Each WORD must appear
+    // (in any of those), rather than one contiguous TEXT substring - so "kinesis account
     // verification" matches a subject like "Kinesis - Account Verification" where
     // the words aren't adjacent. CHARSET UTF-8 first for accented terms, falling
     // back to a plain search if the server rejects the charset.
@@ -215,9 +215,10 @@ async function imapOpen(env, acct) {
       // half a minute, and timing it out returns an empty folder rather than an
       // error - which reads as "nothing found".
       const words = String(q || '').trim().split(/\s+/).filter(Boolean);
-      // Each word: subject OR from OR body. Concatenated words are ANDed by IMAP.
+      // Each word: subject OR from OR to OR cc OR body - so a recipient's name finds
+      // the mail you SENT them, not only mail from them. Concatenated words are ANDed.
       const crit = words.length
-        ? words.map((w) => `OR SUBJECT ${imapStr(w)} OR FROM ${imapStr(w)} BODY ${imapStr(w)}`).join(' ')
+        ? words.map((w) => `OR SUBJECT ${imapStr(w)} OR FROM ${imapStr(w)} OR TO ${imapStr(w)} OR CC ${imapStr(w)} BODY ${imapStr(w)}`).join(' ')
         : `TEXT ${imapStr(q)}`;
       let s = await cmd(`UID SEARCH CHARSET UTF-8 ${crit}`, 45000);
       if (!s.ok) s = await cmd(`UID SEARCH ${crit}`, 45000);
@@ -1131,6 +1132,17 @@ export async function handleMail(request, env, url, json, err) {
         // labels) EXCEPT Spam/Junk, newest first, de-duped by Message-ID so Gmail's
         // "All Mail" overlap with Inbox/Sent collapses to one hit.
         if (q) {
+          // Scope a search to ONE folder (e.g. just your Sent mail) when the client
+          // asks, instead of the whole-account sweep below. (Robin, 2026-12-11:
+          // "can I search just my sent folder".)
+          if (url.searchParams.get('scope') === 'folder') {
+            const box = await resolveMailbox(im, mailbox);
+            const cap = Math.max(limit, 60);
+            let msgs = [];
+            if (box && await im.select(box)) msgs = (await im.search(q, cap)).map((mm) => ({ ...mm, mailbox: box }));
+            msgs.sort((a, c) => new Date(c.date || 0) - new Date(a.date || 0));
+            return json({ total: msgs.length, unseen: 0, offset: 0, messages: msgs.slice(0, cap), searchedAll: true, failed: [] }, request);
+          }
           const boxes = await im.listMailboxes();
           // Search covers EVERY folder, Spam and Trash included - when you're hunting
           // for a specific email (a verification code, say) it may well be in there.
