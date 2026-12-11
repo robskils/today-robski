@@ -21423,10 +21423,12 @@ function mailRowNotice(o) {
 // The opened message, inline: the body, a Noticed line, then the action row.
 function mailOpenPanelHtml(o) {
   const m = state.mail, isSort = mailSelectedPile() === 'sort';
-  // Other messages in this conversation, so you can jump between them.
+  // Every message in this email conversation, so you can jump between them. Labelled
+  // so it's clear what the boxes are, and each shows who sent it (You, for your own,
+  // or the sender) and when - the open one is highlighted. (Robin, 2026-12-11.)
   const oThread = buildThreads(m.messages || []).find((th) => th.messages.some((mm) => mm._key === o._key));
   const convStrip = (oThread && oThread.count > 1)
-    ? `<div class="mail-conv2">${oThread.messages.map((mm) => `<button class="mail-conv2-it${mm._key === o._key ? ' on' : ''}" data-mail-open="${esc(mm._key)}"><span class="mail-conv2-f">${esc(mailFrom(mm) || '?')}</span><span class="mail-conv2-d">${mailDate(mm.date)}</span></button>`).join('')}</div>`
+    ? `<div class="mail-conv2"><span class="mail-conv2-l">Conversation · ${oThread.count} messages</span>${oThread.messages.map((mm) => `<button class="mail-conv2-it${mm._key === o._key ? ' on' : ''}" data-mail-open="${esc(mm._key)}" title="Open this message in the conversation"><span class="mail-conv2-f">${esc(mailIsFromMe(mm) ? 'You' : mailSenderClean(mm))}</span><span class="mail-conv2-d">${mailDate(mm.date)}</span></button>`).join('')}</div>`
     : '';
   const showTrans = m.translated && m.translation != null && m.translationKey === o._key;
   const transBar = showTrans ? `<div class="mail-transbar"><span class="mail-transbar-l">Translated to English</span><button class="mail-transbar-x" data-mail-translate>Show the original</button></div>` : '';

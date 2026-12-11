@@ -10577,6 +10577,7 @@ body.night .mail-ar-replytop, :root[data-theme='dark'] .mail-ar-replytop { backg
 /* Open-row extras (§12 kept behind these): conversation strip, attachments,
    meeting join, blocked-images, and the "More" menu. */
 .mail-conv2 { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+.mail-conv2-l { flex:0 0 100%; font-family:'Jost',system-ui,sans-serif; font-weight:600; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:#8a6d1f; margin:0 0 2px; }
 .mail-conv2-it { display:flex; align-items:baseline; gap:8px; padding:8px 12px; border:1px solid var(--line); background:none; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:13px; color:var(--ink-2); }
 .mail-conv2-it.on { border-color:var(--ink); color:var(--ink); }
 .mail-conv2-it:hover { border-color:var(--accent); }
