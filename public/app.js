@@ -13407,7 +13407,7 @@ function rwPanelHtml() {
   return `<div class="rwp-scrim" data-rw-close></div>
     <aside class="rwp-panel" role="dialog" aria-label="${esc(title)}">
       <div class="rwp-in">
-        <div class="rwp-closerow"><span class="rwp-close" data-rw-close role="button" tabindex="0">Close  Esc</span></div>
+        <div class="rwp-closerow"><span class="rwp-edit" data-rw-editcard="${b.id}" role="button" tabindex="0">Edit details</span><span class="rwp-close" data-rw-close role="button" tabindex="0">Close  Esc</span></div>
         <div class="rwp-head">${rwCoverHtml(b, 'rw-cov--panel')}<div class="rwp-headb"><div class="rwp-kind">${RW_MEDIA[mk].label}${ar ? ` · ${esc(ar.title)}` : ''}</div><div class="rwp-title">${esc(title)}</div>${by ? `<div class="rwp-by">${esc(by)}</div>` : ''}</div></div>
         <label class="rwp-space"><span class="rwp-space-l">Space</span><select class="sel rwp-areasel" data-rw-area="${b.id}"><option value="">Add to a Space</option>${editableAreas().map((x) => `<option value="${x.id}" ${p.area === x.id ? 'selected' : ''}>${esc(x.title || 'Untitled')}${sharedTag(x)}</option>`).join('')}</select></label>
         <div class="rwp-acts"><a class="rwp-go" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${go}</a><span class="rwp-btn" data-rw-done="${b.id}" role="button" tabindex="0">${done ? 'Not finished' : 'Mark as finished'}</span><span class="rwp-btn" data-rw-pin="${b.id}" role="button" tabindex="0">${p.pinned ? 'Unpin from Up next' : 'Pin to Up next'}</span></div>
@@ -30589,6 +30589,7 @@ document.addEventListener('click', (e) => {
   // §69 Library: the slide-in item panel, shelf/list, sort flip, section folds, pin.
   // The × sits inside a card, so its delete must be caught BEFORE the card's open.
   { const rwx = t.closest('[data-rw-del]'); if (rwx) { rwDelete(rwx.dataset.rwDel); return; } }
+  { const re = t.closest('[data-rw-editcard]'); if (re) { if (state.rw) state.rw.sel = null; openBookmarkCard(re.dataset.rwEditcard); return; } }
   { const ro = t.closest('[data-rw-open]'); if (ro) { if (state.rw) { state.rw.sel = ro.dataset.rwOpen; renderReadwatch(); } return; } }
   { const rc = t.closest('[data-rw-close]'); if (rc) { if (state.rw) { state.rw.sel = null; renderReadwatch(); } return; } }
   { const rv = t.closest('[data-rw-view]'); if (rv) { if (state.rw) { state.rw.view = rv.dataset.rwView; try { localStorage.setItem('life.rwView', state.rw.view); } catch {} renderReadwatch(); } return; } }

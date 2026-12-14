@@ -14261,9 +14261,11 @@ body.rw-q-reordering .rw-q-grip { cursor:grabbing; }
 .rwp-scrim { position:fixed; inset:0; background:rgba(30,25,15,.28); z-index:50; animation:kfade .25s ease; }
 .rwp-panel { position:fixed; top:0; right:0; bottom:0; width:min(460px,100%); background:var(--k-bg); border-left:1px solid var(--k-line); box-shadow:-30px 0 60px -40px rgba(0,0,0,.4); z-index:51; overflow:auto; animation:kslide .35s cubic-bezier(0.2,0.7,0.2,1); }
 .rwp-in { padding:22px 30px 40px; }
-.rwp-closerow { display:flex; justify-content:flex-end; }
+.rwp-closerow { display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .rwp-close { font-family:var(--k-sans); font-weight:500; font-size:14px; color:var(--k-mute); cursor:pointer; }
 .rwp-close:hover { color:var(--k-goldt); }
+.rwp-edit { font-family:var(--k-sans); font-weight:600; font-size:14px; color:var(--k-goldt); cursor:pointer; }
+.rwp-edit:hover { color:var(--k-gold); }
 .rwp-head { display:flex; gap:22px; align-items:flex-end; margin-top:10px; }
 .rwp-headb { min-width:0; }
 .rwp-kind { font-family:var(--k-sans); font-weight:600; font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--k-goldt); }
