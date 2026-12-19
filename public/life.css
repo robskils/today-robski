@@ -14260,6 +14260,11 @@ body.rw-q-reordering .rw-q-grip { cursor:grabbing; }
 .rw-cov--list .rw-cov-fin, .rw-cov--up .rw-cov-fin, .rw-cov--q .rw-cov-fin { display:none; }
 .rwp-scrim { position:fixed; inset:0; background:rgba(30,25,15,.28); z-index:50; animation:kfade .25s ease; }
 .rwp-panel { position:fixed; top:0; right:0; bottom:0; width:min(460px,100%); background:var(--k-bg); border-left:1px solid var(--k-line); box-shadow:-30px 0 60px -40px rgba(0,0,0,.4); z-index:51; overflow:auto; animation:kslide .35s cubic-bezier(0.2,0.7,0.2,1); }
+/* The pane is a z-index:1 stacking context, so the panel's own z-index can't lift
+   it above the sticky tabstrip (z-index:7) that appears with 2+ tabs - the pullout's
+   top hid behind the tabs row. While the pullout is open it's modal (the scrim
+   covers everything), so raise the whole pane above the tabstrip. (Robin, 2026-12-19.) */
+.pane:has(.rwp-panel) { z-index:60; }
 .rwp-in { padding:22px 30px 40px; }
 .rwp-closerow { display:flex; justify-content:space-between; align-items:center; gap:16px; }
 .rwp-close { font-family:var(--k-sans); font-weight:500; font-size:14px; color:var(--k-mute); cursor:pointer; }
