@@ -21438,16 +21438,19 @@ function mailAccordionRow(x, count, attachN) {
     + (isOpen ? (() => { const fa = (state.mailAreas && state.mailAreas[mailFileKey(x)]) || []; const names = fa.map((e) => (areaById(e.a) || {}).title).filter(Boolean); return names.length ? `<span class="mail-ar-space" title="Filed in ${esc(names.join(', '))}">${esc(names.join(' · '))}</span>` : ''; })() : '')
     + `<span class="mail-ar-time">${mailDate(x.date)}</span>`
     + (nAtt && !isOpen ? `<span class="mail-ar-attach">${nAtt} file${nAtt > 1 ? 's' : ''}</span>` : '')
-    // Triage-on-hover belongs to the closed list rows only; an open email has its own
-    // action + Move-to bar below, so showing it here just overlaps the time. (Robin, 2026-11-17.)
-    + (isOpen ? '' : `<span class="mail-ar-tri"><span class="mail-ar-tri-l">Action</span><span class="mrt" data-mail-archive="${k}">Archive</span><span class="mrt" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-spam="${k}">Spam</span><span class="mail-ar-tri-l">Move</span><span class="mrt" data-mail-quad-set="${k}:urgent">Urgent</span><span class="mrt" data-mail-quad-set="${k}:important">Important</span><span class="mrt" data-mail-quad-set="${k}:chilled">Read later</span></span>`)
     + `</span>`
     + `</button>`;
   // Two-pane: a row never expands inline now. The open message shows in the reading
   // column (right pane on desktop, full-screen on a phone), so a selected row only
-  // marks itself - its body, actions and triage live in mailReaderColHtml().
-  // (Robin, 2026-12-19: "open in a right window, like Outlook or Spark".)
-  return `<div class="mail-ar${isOpen ? ' mail-ar-sel' : ''}">${head}</div>`;
+  // marks itself - its body lives in mailReaderColHtml(). (Robin, 2026-12-19.)
+  // Quick triage sits in a '⌄' menu beside the row - a SIBLING of the open-button, so the
+  // kebab is a real <button> and clicking it never opens the email. The menu reuses the
+  // same data-mail-* handlers and drops open on hover or focus (CSS :focus-within, so a
+  // click on the kebab opens it with no JS). This replaces the six always-on Action/Move
+  // buttons that buried the sender + subject in the narrow column. (Robin, 2026-12-19:
+  // "see title and sender per email; Action and Move as a dropdown, to free up space".)
+  const rowActions = isOpen ? '' : `<span class="mail-ar-actions"><button type="button" class="mail-ar-kebab" aria-haspopup="menu" aria-label="Actions" title="Actions">⌄</button><span class="mail-ar-menu" role="menu"><span class="mail-ar-menu-l">Action</span><button class="mrt" type="button" data-mail-archive="${k}">Archive</button><button class="mrt" type="button" data-mail-rowdel="${k}">Delete</button><button class="mrt" type="button" data-mail-spam="${k}">Spam</button><span class="mail-ar-menu-l">Move</span><button class="mrt" type="button" data-mail-quad-set="${k}:urgent">Urgent</button><button class="mrt" type="button" data-mail-quad-set="${k}:important">Important</button><button class="mrt" type="button" data-mail-quad-set="${k}:chilled">Read later</button></span></span>`;
+  return `<div class="mail-ar${isOpen ? ' mail-ar-sel' : ''}">${head}${rowActions}</div>`;
 }
 // The reading column: the open message, on the right on desktop and full-screen on a
 // phone. It reuses the exact markup the row used to expand inline (ident, subject,
