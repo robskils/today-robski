@@ -25,7 +25,8 @@ export async function isPublicSignup(env) {
 async function getDefaultLifeAreas(env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE user_id = 1 AND key = 'default_life_areas'").first().catch(() => null);
   if (row && row.value) { try { const a = JSON.parse(row.value); if (Array.isArray(a)) return a.map((s) => String(s)); } catch {} }
-  return ['Body / Health', 'Family', 'Hobbies', 'Money', 'People', 'Personal', 'Reflect', 'Work'];
+  // Keep in sync with DEFAULT_STARTERS in worker/accounts.js.
+  return ['Work', 'Health & fitness', 'Money & admin', 'Personal growth', 'Travel & experiences', 'Creative', 'Learning', 'Family & friends', 'Home'];
 }
 export async function getAdminSettings(env) {
   return { publicSignup: await isPublicSignup(env), defaultLifeAreas: await getDefaultLifeAreas(env) };

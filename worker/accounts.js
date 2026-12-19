@@ -205,13 +205,15 @@ const DEFAULT_LANES = [
 // A starter life area maps onto the lane it most naturally feeds, so tasks tagged
 // to that area land in the right Today lane. Titles must match STARTERS below.
 const STARTER_AREA_LANE = {
-  'Body / Health': 'body', Family: 'family', Hobbies: 'hobbies', Money: 'personal',
-  People: 'family', Personal: 'personal', Reflect: 'reflect', Work: 'work',
+  Work: 'work', 'Health & fitness': 'body', 'Money & admin': 'personal',
+  'Personal growth': 'reflect', 'Travel & experiences': 'hobbies', Creative: 'hobbies',
+  Learning: 'reflect', 'Family & friends': 'family', Home: 'personal',
 };
-// The life areas every new account is seeded with. The owner can override this
-// list from the Admin dashboard (settings key 'default_life_areas'); this is the
-// fallback when they haven't.
-const DEFAULT_STARTERS = ['Body / Health', 'Family', 'Hobbies', 'Money', 'People', 'Personal', 'Reflect', 'Work'];
+// The life areas (Spaces) every new account is seeded with. The owner can override
+// this list from the Admin dashboard (settings key 'default_life_areas'); this is the
+// fallback when they haven't. (Robin, 2026-12-19: this nine-Space set is the default -
+// keep it in sync with the same fallback in worker/admin.js.)
+const DEFAULT_STARTERS = ['Work', 'Health & fitness', 'Money & admin', 'Personal growth', 'Travel & experiences', 'Creative', 'Learning', 'Family & friends', 'Home'];
 export async function defaultLifeAreas(env) {
   try {
     const row = await env.DB.prepare("SELECT value FROM settings WHERE user_id = 1 AND key = 'default_life_areas'").first();
