@@ -32118,6 +32118,22 @@ document.addEventListener('blur', (e) => {
 }, true);
 // Track the mail row under the mouse so Return opens it (no re-render: CSS :hover
 // already shows the highlight).
+// The message list scrolls inside its own column (the two-pane is viewport-locked), so a
+// per-row actions menu opening downward would be clipped on the lower rows. Flip it to open
+// upward when there isn't room below, measuring against the scroll container. (Robin,
+// 2026-12-19: keep the ⌄ menu usable with the list pinned.)
+function mailMenuFlip(el) {
+  const actions = el && el.closest && el.closest('.mail-ar-actions');
+  if (!actions) return;
+  const scroller = actions.closest('.mail-listcol');
+  if (!scroller) { actions.classList.remove('menu-up'); return; }
+  const kb = actions.getBoundingClientRect(), sc = scroller.getBoundingClientRect();
+  const below = sc.bottom - kb.bottom, above = kb.top - sc.top;
+  actions.classList.toggle('menu-up', below < 290 && above > below);
+}
+document.addEventListener('pointerover', (e) => { if (state.mail && state.view && state.view.type === 'mail') mailMenuFlip(e.target); }, { passive: true });
+document.addEventListener('focusin', (e) => { if (state.mail && state.view && state.view.type === 'mail') mailMenuFlip(e.target); });
+
 document.addEventListener('mouseover', (e) => {
   if (!state.mail || state.view.type !== 'mail') return;
   const row = e.target.closest && e.target.closest('[data-mail-open],[data-mail-thread]');

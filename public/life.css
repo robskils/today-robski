@@ -11881,9 +11881,12 @@ body[data-view="messages"] .pane { max-width:none; padding:0; margin:0; backgrou
    conversation and the thread scrolls above it - nothing to scroll the page down to. The
    pane's own 30px/90px vertical padding was making the fixed-height .mp-page overflow the
    screen, so the composer (and the empty space below it) could be scrolled to. Zeroing the
-   vertical padding lets .mp-page fill exactly. (Robin, 2026-12-19: "pin Write to... at the
-   bottom of the screen; we don't need to be able to scroll down to the footer".) */
-body[data-view="messages"] .pane { padding-top:0; padding-bottom:0; overflow:hidden; }
+   vertical padding lets .mp-page fill exactly. Desktop only - the phone layout (single
+   column, full-screen conversation) keeps its own scroll. (Robin, 2026-12-19: "pin Write
+   to... at the bottom of the screen; we don't need to be able to scroll down to the footer".) */
+@media (min-width:821px){
+  body[data-view="messages"] .pane { padding-top:0; padding-bottom:0; overflow:hidden; }
+}
 .mp-list-col { min-height:0; overflow:auto; padding:30px 0 40px; }
 .mp-list-col .kg-eyebrow { display:flex; align-items:center; gap:12px; }
 .mp-list-col .kg-rule { width:28px; height:1px; background:var(--k-gold); flex:none; }
@@ -13869,30 +13872,44 @@ body.mailsheet-open { overflow:hidden; }
 .mail-ar-menu .mail-ar-menu-l { font-family:var(--k-sans); font-weight:600; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--k-goldt); padding:8px 16px 2px; }
 .mail-ar-menu .mrt { display:block; width:100%; text-align:left; padding:9px 16px; background:none; border:0; font-family:var(--k-sans); font-size:14px; color:var(--k-ink); cursor:pointer; white-space:nowrap; }
 .mail-ar-menu .mrt:hover { background:var(--k-soft); color:var(--k-goldt); }
+/* Open the row menu upward when there is no room below it in the scrolling list (set by
+   mailMenuFlip). Keeps the ⌄ menu fully visible on the lower rows. (Robin, 2026-12-19.) */
+.mail-ar-actions.menu-up > .mail-ar-menu { top:auto; bottom:calc(100% - 4px); }
 
 @media (min-width:821px){
-  .mail-twopane .mail-split { display:grid; grid-template-columns:clamp(320px,34%,460px) minmax(0,1fr); align-items:start; gap:0; }
-  .mail-twopane .mail-listpane { min-width:0; padding-right:20px; border-right:1px solid var(--k-line); }
+  /* The mail two-pane is viewport-locked: the PAGE never scrolls, and each column scrolls
+     on its own. The pane is a fixed-height flex column holding the breadcrumb then the
+     split; inside each column the piles / the reader header stay put while the message list
+     / the message body scroll in their own area. This replaces the earlier sticky-reader +
+     page-scroll model, which drifted whenever a pile held only a few messages - a short left
+     column leaves a sticky reader no room to pin, so it slid up and carried its header
+     (From/To, subject, action bar) off the top and the email's title became unreachable.
+     (Robin, 2026-12-19: "sometimes the mail on the right won't let me scroll to the top
+     again"; earlier "toolbar came away from top", "can't scroll to the title".) */
+  body[data-view="mail"] .pane:has(.mail-twopane) { padding-bottom:0; overflow:hidden; height:calc(100vh - var(--tabstrip-h,0px)); display:flex; flex-direction:column; box-sizing:border-box; }
+  .mail-twopane { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+  .mail-twopane .mail-split { display:grid; grid-template-columns:clamp(320px,34%,460px) minmax(0,1fr); align-items:stretch; gap:0; flex:1 1 auto; min-height:0; }
   .mail-twopane .mail-ar { margin:0; }
-  /* The reader is a fixed-height pane: the header (From/To, the subject and the action
-     bar) stays put and only the message BODY scrolls, so the title and the bar are always
-     reachable. An earlier version let the whole reader scroll, which first floated the bar
-     loose in the middle and then hid the title above it. (Robin, 2026-12-19: "toolbar came
-     away from top of screen" and "can't scroll to the title, it sticks at the email menu".) */
-  .mail-twopane .mail-readercol { min-width:0; position:sticky; top:calc(var(--tabstrip-h,0px) + 10px); height:calc(100vh - var(--tabstrip-h,0px) - 20px); overflow:hidden; display:flex; flex-direction:column; padding:2px 0 0 clamp(22px,2.4vw,40px); }
+
+  /* Left column: a fixed header (the piles, plus the title + search when no message is
+     open) over the scrolling message list, with "Mail settings" pinned at the foot. In
+     reading mode the title and search give way so the piles sit at the very top. */
+  .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-right:20px; border-right:1px solid var(--k-line); }
+  .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow { flex:0 0 auto; }
+  .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow { display:none; }
+  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:18px; background:var(--k-bg); }
+  .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
+  .mail-twopane .tool-foot { flex:0 0 auto; margin-top:0; }
+
+  /* Right column: the header (From/To, subject, action bar) stays put, only the message
+     BODY scrolls. A plain flex child, never position:sticky, so it cannot drift. */
+  .mail-twopane .mail-readercol { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:2px 0 0 clamp(22px,2.4vw,40px); }
   .mail-twopane .mail-reader-card { display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
   .mail-twopane .mail-ar-panel { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:24px; }
   .mail-twopane .mail-ar-below { flex:0 0 auto; }
   .mail-twopane .mail-reader-back { display:none; }
   .mail-twopane .mail-ar-triage { position:static; }
   .mail-twopane .mail-ar-bar { position:static; }
-  /* Pin the folder piles (Inbox-Bin) at the top of the left column as the message list
-     scrolls under them. Transparent + backdrop blur: at rest it blurs only the fixed
-     gradient behind it (a no-op, so it looks exactly like the page), and frosts the rows
-     as they pass under. The page itself still scrolls, so the per-row action menu is
-     never clipped. The top spacing moves from margin to padding so the blurred band
-     reaches up to the stuck edge. (Robin, 2026-12-19: "Inbox to Bin fix in place".) */
-  .mail-twopane .mail-piles { position:sticky; top:calc(var(--tabstrip-h,0px) + 10px); z-index:6; margin-top:0; padding-top:22px; background:transparent; -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
 }
 
 @media (max-width:820px){
