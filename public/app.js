@@ -21443,15 +21443,29 @@ function mailAccordionRow(x, count, attachN) {
     + (isOpen ? '' : `<span class="mail-ar-tri"><span class="mail-ar-tri-l">Action</span><span class="mrt" data-mail-archive="${k}">Archive</span><span class="mrt" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-spam="${k}">Spam</span><span class="mail-ar-tri-l">Move</span><span class="mrt" data-mail-quad-set="${k}:urgent">Urgent</span><span class="mrt" data-mail-quad-set="${k}:important">Important</span><span class="mrt" data-mail-quad-set="${k}:chilled">Read later</span></span>`)
     + `</span>`
     + `</button>`;
-  // §58: closed, the row is just its header. Open, the header + body sit on a
-  // white-paper card (#fff, 1px keyline), and the "Kaya noticed" line and the
-  // action row sit BELOW it, outside the card, in Kaya's own Jost.
-  if (!isOpen) return `<div class="mail-ar">${head}</div>`;
-  const parts = mailOpenPanelHtml(m.open);
-  // Robin: a long email buries the triage row at the bottom, so repeat the moves
-  // as a bar that sticks to the top of the card while you read it.
-  const triage = mailOpenTriageBar(m.open);
-  return `<div class="mail-ar open"><div class="mail-ar-card">${mailIdentHtml(m.open)}${head}<div class="mail-ar-bar">${parts.reply ? `<div class="mail-ar-replytop">${parts.reply}</div>` : ''}${triage}${parts.make}</div><div class="mail-ar-panel">${parts.body}</div></div><div class="mail-ar-below">${parts.below}</div></div>`;
+  // Two-pane: a row never expands inline now. The open message shows in the reading
+  // column (right pane on desktop, full-screen on a phone), so a selected row only
+  // marks itself - its body, actions and triage live in mailReaderColHtml().
+  // (Robin, 2026-12-19: "open in a right window, like Outlook or Spark".)
+  return `<div class="mail-ar${isOpen ? ' mail-ar-sel' : ''}">${head}</div>`;
+}
+// The reading column: the open message, on the right on desktop and full-screen on a
+// phone. It reuses the exact markup the row used to expand inline (ident, subject,
+// the Move-to / Action / Tools bars, the body and the below line), so every
+// data-mail-* action keeps the same delegated handler - only where it renders moves.
+function mailReaderColHtml() {
+  const m = state.mail;
+  const o = m.open;
+  if (!o) return `<div class="mail-readercol"><div class="mail-reader-empty"><span class="mail-reader-empty-t">Select a message</span><span class="mail-reader-empty-s">Pick an email on the left to read it here.</span></div></div>`;
+  const parts = mailOpenPanelHtml(o);
+  const triage = mailOpenTriageBar(o);
+  return `<div class="mail-readercol reading"><div class="mail-ar-card mail-reader-card">`
+    + `<button class="mail-reader-back" data-mail-closemsg title="Back to the list">← Back</button>`
+    + `${mailIdentHtml(o)}`
+    + `<h2 class="mail-reader-subj">${esc(mailCleanSubject(o.subject) || '(no subject)')}</h2>`
+    + `<div class="mail-ar-bar">${parts.reply ? `<div class="mail-ar-replytop">${parts.reply}</div>` : ''}${triage}${parts.make}</div>`
+    + `<div class="mail-ar-panel">${parts.body}</div>`
+    + `</div><div class="mail-ar-below">${parts.below}</div></div>`;
 }
 // §58 + Robin: the sticky triage bar at the top of an open email - the same four
 // moves as the action row, reachable without scrolling to the end.
@@ -21663,37 +21677,47 @@ function renderMail(loading) {
   const mailCrumb = m.open
     ? crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: t('nav.mail'), attr: 'data-open-mail' }, { label: mailSenderClean(m.open) || 'Message' }])
     : pageCrumb(t('nav.mail'));
+  // The list column scrolls on its own, so opening or closing a message (a full
+  // re-render) must not fling it back to the top - carry its scroll across. (Robin,
+  // 2026-12-19.)
+  const _mailListScroll = (() => { const el = document.querySelector('.mail-listpane'); return el ? el.scrollTop : null; })();
   $('#pane').innerHTML = `
     ${mailCrumb}
-    <div class="mail2">
-      <div class="mail-titleblock">
-        <div class="mail-tb-main">
-          <h1 class="mail-h1">Mail</h1>
-          <div class="mail-mood">${esc(mailMood())}</div>
+    <div class="mail2 mail-twopane${m.open ? ' reading' : ''}">
+      <div class="mail-split">
+        <div class="mail-listpane">
+          <div class="mail-titleblock">
+            <div class="mail-tb-main">
+              <h1 class="mail-h1">Mail</h1>
+              <div class="mail-mood">${esc(mailMood())}</div>
+            </div>
+            <div class="mail-tb-act">
+              ${accScope}
+              <button class="mail-tb-write" data-mail-compose>Write</button>
+            </div>
+          </div>
+          <div class="cvx-searchrow nx-searchrow mail-searchrow"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
+          ${mailPilesRowHtml()}
+          ${err}
+          <div class="mail-listcol">
+            <div class="mail-main-top">
+              ${mailWaitingLineHtml()}
+            </div>
+            ${undo}
+            <div class="mail-groups">${mailDayGroupsHtml(loading)}</div>
+            ${emptyHtml}
+            ${!loading && m.hasMore ? '<button class="mail-loadmore" data-mail-more>Load older</button>' : ''}
+          </div>
+          <div class="tool-foot"><button class="tool-foot-link" data-open-mailaccounts>Mail settings →</button></div>
         </div>
-        <div class="mail-tb-act">
-          ${accScope}
-          <button class="mail-tb-write" data-mail-compose>Write</button>
-        </div>
+        ${mailReaderColHtml()}
       </div>
-      <div class="cvx-searchrow nx-searchrow mail-searchrow"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
-      ${mailPilesRowHtml()}
-      ${err}
-      <div class="mail-main mail-main-full">
-        <div class="mail-main-top">
-          ${mailWaitingLineHtml()}
-        </div>
-        ${undo}
-        <div class="mail-groups">${mailDayGroupsHtml(loading)}</div>
-        ${emptyHtml}
-        ${!loading && m.hasMore ? '<button class="mail-loadmore" data-mail-more>Load older</button>' : ''}
-      </div>
-      <div class="tool-foot"><button class="tool-foot-link" data-open-mailaccounts>Mail settings →</button></div>
     </div>
     ${m.shortcuts ? shortcutsOverlayHtml() : ''}
     ${m.moveMenu ? mailMoveMenuHtml() : ''}
     ${m.areaMenu ? mailAreaMenuHtml() : ''}
     ${m.taskMenu ? mailTaskMenuHtml() : ''}`;
+  if (_mailListScroll != null) { const el = document.querySelector('.mail-listpane'); if (el) el.scrollTop = _mailListScroll; }
   if (m.open && m.open.html && !m.plain && !m.translated) { const f = document.getElementById('mail-body-frame'); if (f) f.srcdoc = wrapEmailHtml(m.open.html, mailImagesBlocked(m.open)); }
 }
 
@@ -31262,6 +31286,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-mail-vip-tog]')) { e.preventDefault(); e.stopPropagation(); toggleVipFeature(); return; }
   const mvip = t.closest('[data-mail-vip]'); if (mvip) { e.preventDefault(); e.stopPropagation(); toggleVipSender(mvip.dataset.mailVip); return; }
   const munblk = t.closest('[data-mail-unblock]'); if (munblk) { mailUnblock(munblk.dataset.mailUnblock, munblk.dataset.mailUnblockAcct); return; }
+  const mclose = t.closest('[data-mail-closemsg]'); if (mclose) { e.preventDefault(); if (state.mail) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); } return; }
   const mo = t.closest('[data-mail-open]'); if (mo) { if (mo.classList.contains('mail-ident') && window.getSelection && String(window.getSelection()).trim()) return; if (Date.now() - mailTapOpenedAt < 600) return; if (Date.now() - mailDragSuppressClick < 400) return; if (state.mail.selected && state.mail.selected.size) { mailToggleSelect(mo.dataset.mailOpen); return; } if (mo.classList.contains('mail-conv2-it') && state.mail.open && state.mail.open._key === mo.dataset.mailOpen) return; if (state.mail.open && state.mail.open._key === mo.dataset.mailOpen) { const _restore = pinMailHeader(mo.dataset.mailOpen, mo); state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); _restore(); return; } openMessage(mo.dataset.mailOpen); return; }
   if (t.closest('[data-mail-back]')) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); return; }
   if (t.closest('[data-mail-compose]')) { startCompose(); return; }
