@@ -10516,14 +10516,13 @@ function renderHome() {
       <div id="qt-wrap"></div>
       <div class="home-flow">
         <div class="home-greetrow">
-          <div class="home-watermark" aria-hidden="true"></div>
           <div class="home-greetmain">
             <div class="kg-eyebrow kg-eyebrow-norule"><span class="kg-eyebrow-t">${homeEyebrow()}</span></div>
             <h1 class="home-greet">${homeWelcomeOn() ? 'Welcome' : greeting()}${firstName() ? `, <i class="hi-name">${esc(firstName())}</i>` : ''}.</h1>
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
-          ${newTabBtnHtml()}
+          <div class="home-brandtab">${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today">
