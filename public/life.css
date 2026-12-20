@@ -11886,13 +11886,29 @@ body[data-view="messages"] .pane { max-width:none; padding:0; margin:0; backgrou
    to... at the bottom of the screen; we don't need to be able to scroll down to the footer".) */
 @media (min-width:821px){
   body[data-view="messages"] .pane { padding-top:0; padding-bottom:0; overflow:hidden; }
-  /* The page is viewport-locked with the composer pinned at the foot, so the quiet app
-     footer (Kaya · Settings · Guide) has no end-of-page to sit at - it would only sit below
-     the fold as something to scroll down to. Hide it here. (Robin, 2026-12-19: "hide the
-     footer on the messages page".) */
+  /* The pane fills the viewport exactly, but the whole page could still be nudged up and
+     down: .main carries a bottom padding (§52 room for the mobile resting tab, ~72-120px)
+     and the quiet app footer sits below the locked pane - both become empty space to scroll
+     into. On this locked view drop that padding and hide the footer, so the page can't move
+     and only the two inner columns scroll. (Robin, 2026-12-20: "the whole screen can move up
+     and down a bit... I'd prefer the top and bottom stayed static".) */
+  body[data-view="messages"] .main { padding-bottom:0; }
   body[data-view="messages"] .app-foot { display:none; }
 }
 .mp-list-col { min-height:0; overflow:auto; padding:30px 0 40px; }
+/* Two-column desktop: keep the left header (breadcrumb, People, Messages, search) static and
+   scroll only the list of conversations - mirroring the right column, where the person header
+   and composer are pinned and only the thread scrolls. Mobile (single column) keeps its
+   whole-column scroll. (Robin, 2026-12-20: "only the content pane... and the list of
+   conversations on the left, scrolled".) */
+@media (min-width:900px){
+  .mp-list-col { min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:30px 0 0; }
+  .mp-list-col > .crumbbar-slim,
+  .mp-list-col > .kg-eyebrow,
+  .mp-list-col > .mp-title,
+  .mp-list-col > .mp-search { flex:0 0 auto; }
+  .mp-list { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:40px; }
+}
 .mp-list-col .kg-eyebrow { display:flex; align-items:center; gap:12px; }
 .mp-list-col .kg-rule { width:28px; height:1px; background:var(--k-gold); flex:none; }
 .mp-list-col .kg-eyebrow-t { font-family:var(--k-sans); font-weight:500; font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--k-goldt); }

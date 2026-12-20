@@ -3856,6 +3856,10 @@ function mpThreadHtml(msgs, name) {
 }
 function mpRenderList() {
   const el = document.getElementById('mp-list'); if (!el) return;
+  // On desktop the conversation list is itself the scroller (life.css locks the page and
+  // scrolls #mp-list, not the whole left column), so keep its scroll position across the
+  // innerHTML swap - presence/refresh re-renders would otherwise jerk it back to the top.
+  const _listTop = el.scrollTop;
   const q = ((state.mp && state.mp.q) || '').trim().toLowerCase();
   let threads = mpThreads();
   if (q) threads = threads.filter((th) => (th.name || '').toLowerCase().includes(q) || (th.body || '').toLowerCase().includes(q));
@@ -3872,6 +3876,7 @@ function mpRenderList() {
   const grp = (label, arr) => arr.length ? `<div class="mp-grp"><div class="mp-grp-h"><span class="mp-grp-l">${esc(label)}</span><span class="mp-grp-n">${arr.length}</span><span class="mp-grp-rule"></span></div>${arr.map(rowH).join('')}</div>` : '';
   el.innerHTML = threads.length ? `${grp('Waiting on you', waiting)}${grp(waiting.length ? 'Everyone else' : 'All', rest)}`
     : (state.threads == null ? '<div class="mp-empty muted">Loading…</div>' : `<div class="mp-empty">No messages yet. <button class="link-btn" data-open-contacts>Say hello to someone</button>.</div>`);
+  el.scrollTop = _listTop;
 }
 function mpRenderThread() {
   const box = document.getElementById('mp-thread'); if (!box || !(state.mp && state.mp.cur != null)) return;
