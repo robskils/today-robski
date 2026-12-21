@@ -11082,13 +11082,10 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   /* a single hairline sets the group menus apart from the daily surfaces */
   .knav-groups{ margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); }
   .knav-sep{ display:none !important; }
-  /* the utilities drop to the foot of the rail, stacked and quiet */
-  .knav-right{
-    flex-direction:column; align-items:stretch; margin:14px 0 0; gap:0;
-    padding-top:12px; border-top:1px solid var(--k-line); flex:none;
-  }
-  .knav-right > *{ justify-content:flex-start; padding:9px 12px !important; font-size:15px; }
-  .knav-right .knav-contents-btn{ display:none; }   /* the rail makes Menu redundant */
+  /* New/Notepad/Search/Help moved to the breadcrumb cluster and the rail makes Menu
+     redundant, so .knav-right has nothing to show here. Hide it, or its stray top
+     rule stacks a second hairline under the groups. (Robin, 2026-12-21.) */
+  .knav-right{ display:none; }
   /* the group fold-out becomes a flyout beside the rail, not a full-width drop-down.
      .app-shell prefix so these win over the base .knav-sheet rule defined later. */
   .app-shell .knav-sheet{
