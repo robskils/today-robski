@@ -1597,6 +1597,11 @@ function areaLinkHtml(areaId) {
 // so it's hidden on phones. One source, used by crumbNav and the Space crumb. See
 // CLAUDE.md §21. (Robin, 2026-11-06: "be consistent… put it in the design system".)
 function newTabBtnHtml() { return `<button class="crumb-newtab" data-tab-new title="New tab (${PK('⌥⌘T')})" aria-label="New tab"><span class="crumb-newtab-i" aria-hidden="true">+</span>Tab</button>`; }
+// The New control: a boxed "+ New" button in the same glass style as +Tab, sitting just to
+// its left on every page's icon row. (Robin, 2026-12-21: "change the + to a + New and put it
+// in a box like +Tab".) Same data-newmenu-toggle handler as the old + icon, so it still opens
+// the New menu.
+function newBtnHtml() { return `<button class="crumb-newtab" data-newmenu-toggle aria-haspopup="dialog" title="New" aria-label="New"><span class="crumb-newtab-i" aria-hidden="true">+</span>New</button>`; }
 // Two quiet line-glyph buttons that sit just left of +Tab, on every page: Mail and
 // Messages, each wearing a small gold dot only when something new has arrived. They
 // replace the old full-width arrival banners - a received email or message now shows
@@ -1613,9 +1618,9 @@ function mailMsgIconsHtml() {
   const onMail = state.view && (state.view.type === 'mail' || state.view.type === 'mailaccounts');
   const onMsg = state.view && state.view.type === 'messages';
   const bits = [];
-  // New, Notepad, Search, Help - the rail's old tools, now icons to the left of the
-  // mail/message marks. Clicks run the same delegated handlers, so they work here.
-  bits.push(`<button class="knote knote-tool" data-newmenu-toggle aria-haspopup="dialog" title="New" aria-label="New">${KICON_NEW}</button>`);
+  // Notepad, Search, Help - the rail's old tools, as icons to the left of the mail/message
+  // marks. (New is now a boxed "+ New" button next to +Tab - see newBtnHtml.) Clicks run the
+  // same delegated handlers, so they work here.
   bits.push(`<button class="knote knote-tool" data-notepad-open title="Notepad (${PK('⌘J')})" aria-label="Notepad">${KICON_NOTE}</button>`);
   bits.push(`<button class="knote knote-tool" data-knav-find title="Search (${PK('⌘K')})" aria-label="Search">${KICON_SEARCH}</button>`);
   bits.push(`<button class="knote knote-tool" data-open-guide aria-haspopup="dialog" title="Help and guide" aria-label="Help">${KICON_HELP}</button>`);
@@ -1657,7 +1662,7 @@ function crumbNav(trail, areaId, backAttr, opts = {}) {
   // Task page's Star · Share · Assign · Delete), so there's no second header row
   // to overlap. The crumb stays a direct #pane child, so its §70 alignment holds.
   const back = (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : '';
-  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${mailMsgIconsHtml()}${newTabBtnHtml()}</div>`;
+  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}</div>`;
 }
 // A quick-capture menu that rides in the breadcrumb row on every page: one "+ New"
 // button opening a small submenu of the things you make. Same quickAdd verbs the
@@ -10590,7 +10595,7 @@ function renderHome() {
         </div>
         </div>
         <div class="home-rightcol">
-          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
+          <div class="home-brandtab">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
           ${homeSpacesNotesBandHtml()}
         </div>
       </div>
@@ -14832,7 +14837,7 @@ function renderAreaV4() {
   const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span>`;
 
   $('#pane').innerHTML = `
-    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${mailMsgIconsHtml()}${newTabBtnHtml()}</div>
+    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}</div>
     <div class="kwrap kpage kpage-area av3 av4">
       <div class="av3-head">
         <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(num)}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>

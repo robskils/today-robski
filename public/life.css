@@ -7461,6 +7461,11 @@ button.pal-smart-btn:hover { background:color-mix(in srgb,var(--accent) 16%,var(
    old full-width arrival banners. (Robin, 2026-12-21.) */
 .knotes { display:inline-flex; align-items:center; gap:2px; margin-left:auto; flex:0 0 auto; }
 .knotes + .crumb-newtab { margin-left:10px; }
+/* Two boxed controls now ride together at the right - "+ New" then "+Tab". The second one
+   keeps a small fixed gap instead of its default margin-left:auto, so they stay a pair
+   rather than splitting to opposite ends. (The home brandtab zeroes these and uses its own
+   flex gap - see .home-brandtab .crumb-newtab.) */
+.crumb-newtab + .crumb-newtab { margin-left:10px; }
 .home-brandtab .knotes { margin-left:0; }
 .knote { position:relative; display:inline-flex; align-items:center; justify-content:center; width:34px; height:30px; padding:0; background:none; border:0; cursor:pointer; color:var(--k-mute); transition:color .16s; }
 .knote:hover { color:var(--k-goldt); }
@@ -12658,17 +12663,18 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    the greeting, just right of the +Tab control. It replaces the old faint 香 watermark.
    (Robin, 2026-12-19: "get rid of the kaya watermark; instead a small gold kaya square
    logo, just to the right of +Tab".) The pair is desktop-only, like +Tab itself. */
-.home-brandtab { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+.home-brandtab { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
 .home-brandtab .crumb-newtab { margin-left:0; margin-top:0; align-self:center; }
 .home-seal { display:inline-flex; align-items:center; line-height:0; }
 .home-seal .brand-mark { width:38px; height:38px; margin:0; vertical-align:0; }
 @media (max-width:820px){ .home-brandtab { display:none; } }
-/* The greeting and weather own the whole left column; the brandtab (tool icons + gold
-   seal) now sits at the top of the RIGHT column, above Your Notes & Tables (see
-   .home-rightcol), not in the greeting row. The column is only ~340px wide, so the row's
-   gap is tightened to 8px to keep the icons, +Tab and the seal on ONE line. (Robin,
-   2026-12-21: "move that row of icons to the right, to above your notes and tables" /
-   "actually let's put the kaya logo back, I liked it".) */
+/* The greeting and weather own the whole left column; the brandtab (tool icons, the boxed
+   "+ New" and "+Tab" controls, then the gold seal) now sits at the top of the RIGHT column,
+   above Your Notes & Tables (see .home-rightcol), not in the greeting row. The column runs
+   ~340-430px, so the row's gap is tightened to 6px; it holds everything on one line once the
+   column is wide enough (~1420px+ viewport) and otherwise wraps the seal to a second line.
+   (Robin, 2026-12-21: "move that row of icons to the right, to above your notes and tables" /
+   "put the kaya logo back" / "change the + to a + New ... just to the left of +Tab".) */
 @media (min-width:821px){
   .home-v3 .home-greetrow { flex-wrap:wrap; align-items:flex-start; }
   .home-v3 .home-greetrow > .home-greetmain { flex:1 1 100%; min-width:0; padding-top:0; }
