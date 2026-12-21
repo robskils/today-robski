@@ -13962,7 +13962,7 @@ body.mailsheet-open { overflow:hidden; }
 .mail-row.mailv2.csel { background:var(--k-soft); }
 
 /* §51 inbox accordion head: the same three-level hierarchy. */
-.mail-ar-head.mailv2ar { display:grid; grid-template-columns:14px minmax(0,1fr) auto; gap:3px 14px; align-items:baseline; width:100%; text-align:left; background:none; border:0; padding:14px 20px; cursor:pointer; }
+.mail-ar-head.mailv2ar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 14px; align-items:baseline; width:100%; text-align:left; background:none; border:0; padding:14px 20px; cursor:pointer; }
 .mail-ar-head.mailv2ar:hover { background:var(--k-soft); }
 /* §58: open, the header sits ON the white-paper card - transparent (the card shows
    through) with dark text in BOTH themes. The page's light night ink vanished on
@@ -13971,14 +13971,15 @@ body.mailsheet-open { overflow:hidden; }
 .mail-ar.open .mailv2ar .mail-ar-from { color:oklch(0.22 0.012 60); }
 .mail-ar.open .mailv2ar .mail-ar-time, .mail-ar.open .mailv2ar .mail-ar-acct, .mail-ar.open .mailv2ar .mail-ar-n { color:oklch(0.46 0.02 70); }
 .mail-ar.open .mailv2ar.unread .mail-ar-time { color:oklch(0.5 0.11 68); }
-.mailv2ar .mail-ar-dot { grid-column:1; width:6px; height:6px; border-radius:50%; background:transparent; align-self:center; }
-.mailv2ar.unread .mail-ar-dot { background:var(--k-gold); }
-.mailv2ar .mail-ar-main { grid-column:2; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.mailv2ar .mail-ar-dot { display:none; }
+.mail-ar-head.mailv2ar.unread { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--k-gold) 55%, transparent); }
+.mail-twopane .mail-ar:has(> .mailv2ar.unread), .mail-twopane .mail-ar:has(+ .mail-ar > .mailv2ar.unread) { border-bottom-color:transparent; }
+.mailv2ar .mail-ar-main { grid-column:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
 .mailv2ar .mail-ar-from { font-family:var(--k-sans); font-weight:500; font-size:15px; line-height:1.3; color:var(--k-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mailv2ar .mail-ar-subj { font-family:var(--k-serif); font-weight:300; font-size:22px; line-height:1.2; color:var(--k-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mailv2ar .mail-ar-prev { font-family:var(--k-sans); font-size:13.5px; line-height:1.4; color:var(--k-mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mailv2ar .mail-ar-notice { font-style:italic; color:var(--k-goldt); font-family:var(--k-serif); }
-.mailv2ar .mail-ar-right { grid-column:3; position:relative; align-self:start; padding-top:2px; white-space:nowrap; min-width:40px; text-align:right; }
+.mailv2ar .mail-ar-right { grid-column:2; position:relative; align-self:start; padding-top:2px; white-space:nowrap; min-width:40px; text-align:right; }
 .mailv2ar .mail-ar-time { font-family:var(--k-sans); font-size:13px; color:var(--k-mute); }
 /* The Space an open email is filed in, in gold just above its date. (Robin, 2026-11-11.) */
 .mailv2ar .mail-ar-space { display:block; font-family:var(--k-sans); font-size:13px; color:var(--k-goldt); margin-bottom:3px; max-width:160px; overflow:hidden; text-overflow:ellipsis; }
@@ -14035,9 +14036,9 @@ body.mailsheet-open { overflow:hidden; }
    side by side) so the meta column stays slim and the subject keeps its width. */
 .mail-twopane .mail-ar:not(.open) .mailv2ar .mail-ar-right { flex-direction:column; align-items:flex-end; justify-content:flex-start; gap:2px; }
 .mail-twopane .mail-listpane, .mail-twopane .mail-listcol, .mail-twopane .mail-groups { overflow:visible; }
-.mail-ar-actions { flex:0 0 auto; position:relative; display:flex; align-items:center; }
-.mail-ar-kebab { display:flex; align-items:center; justify-content:center; width:30px; align-self:stretch; padding:0; background:none; border:0; font-family:var(--k-sans); font-size:18px; line-height:1; color:var(--k-mute); cursor:pointer; opacity:0; transition:opacity .12s, color .12s; }
-.mail-ar:hover .mail-ar-kebab, .mail-ar-actions:focus-within .mail-ar-kebab { opacity:1; }
+.mail-ar-actions { position:absolute; top:0; right:6px; bottom:0; display:flex; align-items:center; z-index:3; }
+.mail-ar-kebab { display:flex; align-items:center; justify-content:center; width:30px; align-self:stretch; padding:0; background:none; border:0; font-family:var(--k-sans); font-size:18px; line-height:1; color:var(--k-mute); cursor:pointer; opacity:0; pointer-events:none; transition:opacity .12s, color .12s; }
+.mail-ar:hover .mail-ar-kebab, .mail-ar-actions:focus-within .mail-ar-kebab { opacity:1; pointer-events:auto; }
 .mail-ar-kebab:hover, .mail-ar-actions:focus-within .mail-ar-kebab { color:var(--k-goldt); }
 .mail-ar-menu { position:absolute; top:calc(100% - 4px); right:4px; z-index:40; display:none; flex-direction:column; min-width:170px; padding:6px 0; background:var(--k-panel); border:1px solid var(--k-line); }
 .mail-ar-actions:hover > .mail-ar-menu, .mail-ar-actions:focus-within > .mail-ar-menu { display:flex; }
