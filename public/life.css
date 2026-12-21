@@ -14028,7 +14028,7 @@ body.mailsheet-open { overflow:hidden; }
    open-button, so a click on the kebab never opens the email; the menu drops open on hover
    or focus (:focus-within = click-to-open, no JS) and reuses the same data-mail-* handlers.
    (Robin, 2026-12-19: "see title and sender; Action and Move as a dropdown, free space".) */
-.mail-twopane .mail-ar { position:relative; display:flex; align-items:stretch; }
+.mail-twopane .mail-ar { position:relative; display:flex; align-items:stretch; padding-left:0; padding-right:0; }
 .mail-twopane .mail-ar:hover, .mail-twopane .mail-ar.mail-ar-sel { background:var(--k-soft); }
 .mail-twopane .mail-ar > .mail-ar-head { flex:1 1 auto; min-width:0; }
 .mail-twopane .mailv2ar { padding-right:6px; }
