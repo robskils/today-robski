@@ -136,7 +136,7 @@
   -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7);
 }
 .rf-today .rf-card-k { font-size:14px; margin-bottom:18px; }
-.rf-today-row { grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; }
+.rf-today-row { grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:28px; }
 .rf-rdcard { flex-direction:column; gap:14px; min-width:0; }
 .rf-rdcard .home-rd-card { zoom:1.7; width:62px; height:100px; }
 .rf-rdcard .rc-tarot { padding:4px; background:none; }
@@ -261,7 +261,7 @@
 
 /* ── Today: one row of tabs, no sidebar, Your Spaces underneath ────────────── */
 .home-today { margin-top:30px; }
-.home-tabs-row { gap:6px clamp(16px,2.2vw,32px); }
+.home-tabs-row { gap:8px; }
 .home-todaytabs .home-ltab-body { padding-top:20px; min-height:280px; }
 .home-spaces-wide { margin-top:48px; }
 .home-spaces-wide .home-sa-bodywrap { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr)); gap:14px; margin-top:16px; }
