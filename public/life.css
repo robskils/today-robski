@@ -10991,6 +10991,67 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   .knav-prims { margin-right:0; }
   .knav-right { margin-left:0; }
 }
+
+/* ───────────────────────────────────────────────────────────────────────
+   DESKTOP LEFT RAIL (≥1101px) — Robin chose this over the long top bar
+   (nav study, 2026-12-21). The SAME .knav-bar element is reshaped from a
+   sticky top bar into a fixed left column, so it keeps the flicker-free
+   morph path and every existing data-* handler. iPad (768–1100) and phone
+   (<768) keep their own bars, untouched. setNavH() sets --navh to 0 here,
+   so sticky breadcrumbs/toolbars pin at the very top of the content.
+   ─────────────────────────────────────────────────────────────────────── */
+@media (min-width:1101px){
+  :root{ --rail-w:248px; }
+  .app-shell{ padding-left:var(--rail-w); }
+  .knav-bar{
+    position:fixed; inset:0 auto 0 0; width:var(--rail-w); height:100vh;
+    border-bottom:0; border-right:1px solid var(--k-line); z-index:40;
+    overflow:hidden; background:var(--k-panel); box-sizing:border-box;
+  }
+  .knav-inner{
+    flex-direction:column; align-items:stretch; justify-content:flex-start;
+    height:100%; max-width:none; margin:0; padding:18px 12px 14px; gap:2px;
+    overflow-y:auto; overflow-x:hidden;
+  }
+  .knav-brand{ margin:2px 6px 16px; flex:none; }
+  .knav-brand .brand-word{ font-size:24px; }
+  /* primaries + groups: a scannable vertical list */
+  .knav-prims, .knav-groups{
+    flex-direction:column; align-items:stretch; height:auto; gap:1px; min-width:0;
+    margin:0;
+  }
+  .knav-p, .knav-g{
+    height:auto; justify-content:flex-start; gap:9px; margin:0;
+    padding:10px 12px; border:1px solid transparent; border-bottom:0;
+    font-size:16px; text-align:left;
+  }
+  .knav-p .knav-mail-n, .knav-g .knav-g-b{ margin-left:auto; }
+  .knav-p:hover, .knav-g:hover{ color:var(--k-goldt); }
+  .knav-p.here, .knav-g.here, .knav-g.open{
+    color:var(--k-goldt); background:var(--glass); border-color:var(--glass-edge);
+    border-bottom:0;
+  }
+  /* a single hairline sets the group menus apart from the daily surfaces */
+  .knav-groups{ margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); }
+  .knav-sep{ display:none !important; }
+  /* the utilities drop to the foot of the rail, stacked and quiet */
+  .knav-right{
+    flex-direction:column; align-items:stretch; margin:auto 0 0; gap:0;
+    padding-top:12px; border-top:1px solid var(--k-line); flex:none;
+  }
+  .knav-right > *{ justify-content:flex-start; padding:9px 12px !important; font-size:15px; }
+  .knav-right .knav-contents-btn{ display:none; }   /* the rail makes Menu redundant */
+  /* the group fold-out becomes a flyout beside the rail, not a full-width drop-down.
+     .app-shell prefix so these win over the base .knav-sheet rule defined later. */
+  .app-shell .knav-sheet{
+    top:0; left:var(--rail-w); right:auto; height:100vh;
+    width:min(560px,calc(100vw - var(--rail-w) - 24px));
+    border-bottom:0; border-right:1px solid var(--line); overflow-y:auto;
+  }
+  .app-shell .knav-scrim{ top:0; left:var(--rail-w); right:0; }
+  /* the capture bar centres on the content area, not the whole viewport */
+  .cap-bar{ left:calc(50% + (var(--rail-w) / 2)); }
+}
 .knav-find-btn, .knav-contents-btn { background:none; border:0; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:14px; color:var(--ink-2); white-space:nowrap; display:inline-flex; align-items:center; gap:6px; padding:6px 0; }
 .knav-find-btn kbd { font:inherit; font-size:11px; letter-spacing:.08em; color:var(--ink-3); }
 .knav-find-btn:hover, .knav-contents-btn:hover { color:var(--k-goldt); }

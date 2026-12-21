@@ -6075,18 +6075,28 @@ function toggleNavDrawer() { if (document.body.classList.contains('nav-drawer-op
 // it (see .crumbbar in the mobile CSS). Desktop ignores --navh.
 function setNavH() {
   const nav = document.getElementById('nav');
-  // §17: the top header (.knav-bar) is the sticky bar; measure it into --navh AND
-  // --tabstrip-h so every sticky breadcrumb/toolbar (which anchors on --tabstrip-h
-  // on desktop, --navh on mobile) pins just below it, on every screen width.
-  const bar = nav && nav.querySelector('.knav-bar');
-  const h = bar ? Math.round(bar.getBoundingClientRect().height) : (nav ? Math.round(nav.getBoundingClientRect().height) : 0);
+  // §74 (Robin, 2026-12-21): from 1101px up the nav is a LEFT RAIL, not a top
+  // bar - so there is no top chrome and every sticky breadcrumb/toolbar pins at
+  // the very top of the content. --navh/--nav-headh go to 0 there; the tab strip
+  // (when shown) is the only thing above them. Below 1101px the top bar stands
+  // and we measure it as before (iPad + phone unchanged).
+  const rail = typeof window.matchMedia === 'function' && window.matchMedia('(min-width:1101px)').matches;
   // §73: when the tab strip is showing (desktop, ≥2 tabs), sticky breadcrumbs and
   // toolbars anchor below BOTH it and the bar. --navh stays just the bar (mobile).
   const strip = document.getElementById('tabstrip');
   const stripH = (strip && strip.offsetParent !== null && strip.children.length) ? Math.round(strip.getBoundingClientRect().height) : 0;
-  document.documentElement.style.setProperty('--navh', (h || 56) + 'px');
-  document.documentElement.style.setProperty('--tabstrip-h', ((h || 56) + stripH) + 'px');
-  document.documentElement.style.setProperty('--nav-headh', (h || 56) + 'px');
+  let h;
+  if (rail) {
+    h = 0;
+  } else {
+    // §17: the top header (.knav-bar) is the sticky bar; measure it into --navh.
+    const bar = nav && nav.querySelector('.knav-bar');
+    h = bar ? Math.round(bar.getBoundingClientRect().height) : (nav ? Math.round(nav.getBoundingClientRect().height) : 0);
+    h = h || 56;
+  }
+  document.documentElement.style.setProperty('--navh', h + 'px');
+  document.documentElement.style.setProperty('--tabstrip-h', (h + stripH) + 'px');
+  document.documentElement.style.setProperty('--nav-headh', h + 'px');
 }
 let _navHBound = false;
 function queueNavH() {
