@@ -5865,8 +5865,12 @@ function navGroupsHtml(v) {
   const wordmark = `<button type="button" class="knav-brand" data-view-home title="Today" aria-label="Today"><span class="knav-seal" aria-hidden="true"></span><em class="brand-word">Kaya</em></button>`;
   // §71: the four daily tools, one click each in the bar (desktop). Each lights up
   // on its own page; Mail carries its to-sort count. (Robin, 2026-11-05.)
-  const PRIMS = [['Today', 'data-view-home', ['home'], null], ['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];   // Today leads the rail -> Home (Robin, 2026-12-21). Messages lives on the right, between New and Notepad (Robin, 2026-11-27)
-  const primTabs = PRIMS.filter(([l, a, views, mod]) => mod == null || modOn(mod)).map(([label, attr, views]) => {
+  // The eight daily surfaces, always all shown - even when a module is switched off,
+  // so the nav is a complete, stable map you can reach anything from (Robin, 2026-12-21:
+  // "show them all, even if not being used currently"). Today leads -> Home; Messages
+  // sits beside Mail. On the desktop rail they lay out two-up (see .knav-prims grid).
+  const PRIMS = [['Today', 'data-view-home', ['home'], null], ['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Messages', 'data-open-messages', ['messages'], 'contacts'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];
+  const primTabs = PRIMS.map(([label, attr, views]) => {
     const here = views.includes((v && v.type) || '');
     const n = label === 'Mail' ? mailHeaderCount() : (label === 'Messages' && typeof navUnread === 'function') ? navUnread() : 0;
     return `<button class="knav-p${here ? ' here' : ''}" ${attr}><span class="knav-p-l">${esc(label)}</span>${n ? `<i class="knav-mail-n">${n}</i>` : ''}</button>`;
@@ -5899,7 +5903,6 @@ function navGroupsHtml(v) {
       <span class="knav-sep" aria-hidden="true"></span>
       <div class="knav-right">
         <button class="knav-new-btn${(state.home && state.home.newMenu) ? ' on' : ''}" data-newmenu-toggle aria-haspopup="dialog" title="Add to Kaya">New</button>
-        ${modOn('contacts') ? `<button class="knav-msg-btn${v && v.type === 'messages' ? ' on' : ''}" data-messages-page title="Messages">Messages${navUnread() ? ` <i class="knav-mail-n">${navUnread() > 99 ? '99+' : navUnread()}</i>` : ''}</button>` : ''}
         <button class="knav-np-btn${(state.notepad && state.notepad.open) ? ' on' : ''}" data-notepad-open title="Notepad (${PK('⌘J')})">Notepad</button>
         <button class="knav-find-btn${kn.find ? ' on' : ''}" data-knav-find>Search <kbd>${PK('⌘K')}</kbd>${knavFindBadge() ? `<span class="knav-g-b">${knavFindBadge()}</span>` : ''}</button>
         <button class="knav-help-btn" data-guide-help aria-haspopup="dialog">Help</button>
