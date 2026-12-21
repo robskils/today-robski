@@ -12573,7 +12573,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
   /* the band fills the right column, rising to sit level with the greeting, stacked */
   .home-flow.home-twocol > .home-sn-band{
     grid-column:2; align-self:start;
-    grid-template-columns:1fr; gap:clamp(30px,2.6vw,44px); margin-top:12px;
+    grid-template-columns:1fr; gap:clamp(30px,2.6vw,44px); margin-top:0;
   }
   /* The brandtab stays in two-column mode now that it carries the Mail / Messages
      dots - it sits at the top-right of the greeting, clear of the band. (2026-12-21.) */
