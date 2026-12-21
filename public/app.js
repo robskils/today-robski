@@ -10590,7 +10590,7 @@ function renderHome() {
         </div>
         </div>
         <div class="home-rightcol">
-          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}</div>
+          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
           ${homeSpacesNotesBandHtml()}
         </div>
       </div>
