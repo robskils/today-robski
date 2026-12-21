@@ -14083,7 +14083,7 @@ body.mailsheet-open { overflow:hidden; }
   /* Left column: a fixed header (the piles, plus the title + search when no message is
      open) over the scrolling message list, with "Mail settings" pinned at the foot. In
      reading mode the title and search give way so the piles sit at the very top. */
-  .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-right:20px; border-right:1px solid var(--k-line); }
+  .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-left:16px; padding-right:20px; border-right:1px solid var(--k-line); }
   .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow { flex:0 0 auto; }
   .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow { display:none; }
   .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:12px; padding-bottom:14px; background:var(--k-bg); }
