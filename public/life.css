@@ -10447,15 +10447,16 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
 .mail-tb-write { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.24em; text-transform:uppercase; padding:14px 22px; cursor:pointer; white-space:nowrap; }
 .mail-tb-write:hover { background:color-mix(in oklab,var(--accent),var(--ink) 16%); }
 
-/* The folder/pile selector. A tidy aligned grid rather than a ragged wrapping row -
-   the columns line up, each pile a small cell with its count, the open one filled in
-   quiet gold. Adapts the column count to the pane so a label never clips. (Robin,
-   2026-12-21: "the inbox, important, urgent buttons need to look much better.") */
-.mail-piles { display:block; margin-top:36px; padding-bottom:6px; border-bottom:1px solid var(--line); }
-.mail-piles-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:2px 6px; }
-.mail-pile { display:flex; align-items:baseline; gap:7px; min-width:0; background:none; border:0; padding:8px 11px; cursor:pointer; text-align:left; color:var(--ink-2); transition:color .18s, background .18s; white-space:nowrap; }
-.mail-pile:hover { color:var(--k-goldt); }
-.mail-pile.on { color:var(--ink); background:var(--glass); }
+/* The folder/pile selector: a grid of individual filled buttons, not plain text -
+   each pile is its own tile with its count, the open one lifted and gold-rimmed with
+   a gold label. The column count adapts to the pane (two on a slim column, three when
+   there's room) so a label never clips. (Robin, 2026-12-21: "make them individual
+   buttons.") */
+.mail-piles { display:block; margin-top:36px; }
+.mail-piles-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; }
+.mail-pile { display:flex; align-items:baseline; gap:8px; min-width:0; background:var(--k-soft); border:1px solid transparent; padding:11px 15px; cursor:pointer; text-align:left; color:var(--ink-2); transition:color .18s, background .18s, border-color .18s; white-space:nowrap; }
+.mail-pile:hover { color:var(--k-goldt); background:var(--k-mine); }
+.mail-pile.on { color:var(--ink); background:var(--k-mine); border-color:var(--glass-edge); }
 .mail-pile.on .mail-pile-l { color:var(--k-goldt); }
 .mail-pile-l { font-family:var(--msans); font-weight:500; font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .mail-pile-c { font-family:var(--msans); font-weight:600; font-size:13px; color:var(--ink-3); flex:none; }
@@ -14007,7 +14008,7 @@ body.mailsheet-open { overflow:hidden; }
    when .mail-tb-main shrinks beside the controls (daylight.css sets its min-width:0). */
 .mail-twopane .mail-titleblock { display:block; }
 .mail-twopane .mail-tb-main { width:100%; min-width:0; }
-.mail-twopane .mail-tb-act { margin-top:16px; }
+.mail-twopane .mail-tb-act { margin-top:10px; }
 .mail-twopane .mail-piles { margin-top:28px; }
 
 /* Row quick-triage in a '⌄' menu beside each row. It REPLACES the six always-on Action/
@@ -14058,8 +14059,19 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-right:20px; border-right:1px solid var(--k-line); }
   .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow { flex:0 0 auto; }
   .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow { display:none; }
-  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:18px; background:var(--k-bg); }
+  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:12px; padding-bottom:14px; background:var(--k-bg); }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
+  /* No email open: the fixed header (title, mood, account row, search, piles) was
+     eating the pane and squeezing the list into a sliver. Tighten the vertical rhythm -
+     gaps only, type sizes untouched - and drop the dead padding above the list, so the
+     message list gets the room. (Robin, 2026-12-21: "the area for scrolling in the left
+     pane is terribly small.") */
+  .mail-twopane .mail-h1 { margin-top:0; }
+  .mail-twopane .mail-mood { margin-top:8px; }
+  .mail-twopane .mail-searchrow.cvx-searchrow { margin-top:16px; }
+  .mail-twopane .mail-searchrow.nx-searchrow { margin-bottom:10px; }
+  .mail-twopane .mail-main-top { padding:8px 0 6px; }
+  .mail-twopane .mail-main-top:empty { padding:0; }
   .mail-twopane .tool-foot { flex:0 0 auto; margin-top:0; }
 
   /* Right column: the WHOLE reader scrolls as one - From/To, subject, the action bar and

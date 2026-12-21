@@ -385,7 +385,7 @@
    button - white rim, frosted, words centred. Content-width on desktop; two-up, half
    the row each, on a phone (Robin asked for the half-row there). They sit on the dark
    page, in .mail-ar-below, never on the white email paper. */
-.mail-ar-footacts { display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 2px; }
+.mail-ar-footacts { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:22px 0 2px; }
 :root[data-light] .mail-footact {
   display:inline-flex; align-items:center; justify-content:center; text-align:center;
   min-height:46px; padding:0 24px;
