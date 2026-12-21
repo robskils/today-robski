@@ -18586,9 +18586,9 @@ const MAIL_FOLDERS = [
 // lands in the Inbox queue; filing it here moves it OUT of the inbox into one of
 // these four. Labels persist per-message in kv_mail_quadrants.
 const MAIL_QUADS = [
-  { key: 'urgent', label: 'Urgent', hint: 'Important & timely', mailbox: 'INBOX', quad: 'urgent' },
-  { key: 'important', label: 'Important', hint: 'Important, not rushed', mailbox: 'INBOX', quad: 'important' },
-  { key: 'chilled', label: 'Read Later', hint: 'Worth a read, no rush', mailbox: 'INBOX', quad: 'chilled' },
+  { key: 'urgent', label: 'First', hint: 'Needs you first', mailbox: 'INBOX', quad: 'urgent' },
+  { key: 'important', label: 'Soon', hint: 'Soon, no rush', mailbox: 'INBOX', quad: 'important' },
+  { key: 'chilled', label: 'Whenever', hint: 'When you have time', mailbox: 'INBOX', quad: 'chilled' },
 ];
 // 'Others' was retired (it was really just "archive it" by another name). Any mail
 // still filed there reads as Read Later, so nothing is stranded. (Robin, 2026-09-28.)
@@ -18715,7 +18715,7 @@ async function importStarredToImportant(opts) {
     }
   }
   if (added) persistMailQuads();
-  if (!auto) toast(added ? `Imported ${added} starred email${added === 1 ? '' : 's'} into Important` : 'No starred emails found to import');
+  if (!auto) toast(added ? `Imported ${added} starred email${added === 1 ? '' : 's'} into Soon` : 'No starred emails found to import');
   if (added && state.view.type === 'mail') renderMail();
   return added;
 }
@@ -19462,7 +19462,7 @@ function mailSheetHtml() {
         <span class="mail-sheet-main"><span class="mail-sheet-from">${esc(mailSenderName(m))}</span><span class="mail-sheet-sub"><span class="mail-sheet-sj">${subj}</span>${snip ? `<span class="mail-sheet-sn"> — ${snip}</span>` : ''}</span></span>
         <span class="mail-sheet-time${fresh ? ' on' : ''}">${esc(tLabel)}</span>
       </button>
-      <div class="mail-sheet-tri"><span class="mail-sheet-sort">Sort</span><span class="mst" data-mail-sheet-tri="${k}:urgent">Urgent</span><span class="mst" data-mail-sheet-tri="${k}:important">Important</span><span class="mst" data-mail-sheet-tri="${k}:later">Read later</span></div>
+      <div class="mail-sheet-tri"><span class="mail-sheet-sort">Sort</span><span class="mst" data-mail-sheet-tri="${k}:urgent">First</span><span class="mst" data-mail-sheet-tri="${k}:important">Soon</span><span class="mst" data-mail-sheet-tri="${k}:later">Whenever</span></div>
     </div>`;
   }).join('');
   return `<div class="mail-sheet-inner">${head}<div class="mail-sheet-list">${rows}</div></div>`;
@@ -19513,7 +19513,7 @@ async function mailSheetTriage(key, pile) {
   if (state.mail && state.mail.gone) state.mail.gone.add(key);
   if (state.mailSheetOpen === key) state.mailSheetOpen = null;
   renderNav(); renderMailSheet();
-  toast(pile === 'urgent' ? 'Moved to Urgent' : pile === 'important' ? 'Moved to Important' : 'Saved to read later');
+  toast(pile === 'urgent' ? 'Moved to First' : pile === 'important' ? 'Moved to Soon' : 'Saved for whenever');
   try { await mailToQuad(key, quad); } catch {}
   renderNav(); renderMailSheet();
 }
@@ -21044,7 +21044,7 @@ const mailRowHtml = (x, child, count) => {
     <span class="mail-row-right">
       <span class="mail-date">${mailDate(x.date)}</span>
       ${x.attach ? `<span class="mail-attach">${x.attach} file${x.attach > 1 ? 's' : ''}</span>` : ''}
-      <span class="mail-row-tri"><span class="mrt mrt-arch" data-mail-archive="${k}">Archive</span><span class="mrt mrt-del" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-quad-set="${k}:urgent">Urgent</span><span class="mrt" data-mail-quad-set="${k}:important">Important</span><span class="mrt" data-mail-quad-set="${k}:chilled">Read later</span></span>
+      <span class="mail-row-tri"><span class="mrt mrt-arch" data-mail-archive="${k}">Archive</span><span class="mrt mrt-del" data-mail-rowdel="${k}">Delete</span><span class="mrt" data-mail-quad-set="${k}:urgent">First</span><span class="mrt" data-mail-quad-set="${k}:important">Soon</span><span class="mrt" data-mail-quad-set="${k}:chilled">Whenever</span></span>
     </span></button>`;
 };
 // Clean, consistent line icons for the reader toolbar (currentColor stroke), so
@@ -21395,7 +21395,7 @@ function mailSelectedPile() {
 }
 function mailEyebrow() {
   const p = mailSelectedPile();
-  const name = { sort: null, urgent: 'Urgent', important: 'Important', chilled: 'Later', archive: 'Archive', drafts: 'Drafts', sent: 'Sent', spam: 'Spam', trash: 'Bin' }[p];
+  const name = { sort: null, urgent: 'First', important: 'Soon', chilled: 'Whenever', archive: 'Archive', drafts: 'Drafts', sent: 'Sent', spam: 'Spam', trash: 'Bin' }[p];
   return name ? 'Mail · ' + name : 'Tool · Mail';
 }
 function mailMood() {
@@ -21416,9 +21416,9 @@ function mailPilesRowHtml() {
   const counts = { urgent: mailQuadMsgs('urgent').length, important: mailQuadMsgs('important').length, chilled: mailQuadMsgs('chilled').length };
   const piles = [
     { k: 'sort', label: 'Inbox', n: mailInInbox() ? mailToSortCount() : null, attr: 'data-mail-quad-inbox' },
-    { k: 'urgent', label: 'Urgent', n: counts.urgent, attr: 'data-mail-quad-view="urgent"' },
-    { k: 'important', label: 'Important', n: counts.important, attr: 'data-mail-quad-view="important"' },
-    { k: 'chilled', label: 'Later', n: counts.chilled, attr: 'data-mail-quad-view="chilled"' },
+    { k: 'urgent', label: 'First', n: counts.urgent, attr: 'data-mail-quad-view="urgent"' },
+    { k: 'important', label: 'Soon', n: counts.important, attr: 'data-mail-quad-view="important"' },
+    { k: 'chilled', label: 'Whenever', n: counts.chilled, attr: 'data-mail-quad-view="chilled"' },
     { k: 'archive', label: 'Archive', n: null, attr: 'data-mail-quad-archive' },
   ];
   // §58: a label (Jost 500 16) with its count (Jost 600 13; gold for To sort and
@@ -21525,7 +21525,7 @@ function mailAccordionRow(x, count, attachN) {
   // click on the kebab opens it with no JS). This replaces the six always-on Action/Move
   // buttons that buried the sender + subject in the narrow column. (Robin, 2026-12-19:
   // "see title and sender per email; Action and Move as a dropdown, to free up space".)
-  const rowActions = isOpen ? '' : `<span class="mail-ar-actions"><button type="button" class="mail-ar-kebab" aria-haspopup="menu" aria-label="Actions" title="Actions">⌄</button><span class="mail-ar-menu" role="menu"><span class="mail-ar-menu-l">Action</span><button class="mrt" type="button" data-mail-archive="${k}">Archive</button><button class="mrt" type="button" data-mail-rowdel="${k}">Delete</button><button class="mrt" type="button" data-mail-spam="${k}">Spam</button><span class="mail-ar-menu-l">Move</span><button class="mrt" type="button" data-mail-quad-set="${k}:urgent">Urgent</button><button class="mrt" type="button" data-mail-quad-set="${k}:important">Important</button><button class="mrt" type="button" data-mail-quad-set="${k}:chilled">Read later</button></span></span>`;
+  const rowActions = isOpen ? '' : `<span class="mail-ar-actions"><button type="button" class="mail-ar-kebab" aria-haspopup="menu" aria-label="Actions" title="Actions">⌄</button><span class="mail-ar-menu" role="menu"><span class="mail-ar-menu-l">Action</span><button class="mrt" type="button" data-mail-archive="${k}">Archive</button><button class="mrt" type="button" data-mail-rowdel="${k}">Delete</button><button class="mrt" type="button" data-mail-spam="${k}">Spam</button><span class="mail-ar-menu-l">Move</span><button class="mrt" type="button" data-mail-quad-set="${k}:urgent">First</button><button class="mrt" type="button" data-mail-quad-set="${k}:important">Soon</button><button class="mrt" type="button" data-mail-quad-set="${k}:chilled">Whenever</button></span></span>`;
   return `<div class="mail-ar${isOpen ? ' mail-ar-sel' : ''}">${head}${rowActions}</div>`;
 }
 // The reading column: the open message, on the right on desktop and full-screen on a
@@ -21553,10 +21553,10 @@ function mailOpenTriageBar(o) {
   // Move to = the four quadrant/archive moves only. Delete/Spam/Block are "Action"
   // now, in the row below. (Robin, 2026-11-04.)
   return `<div class="mail-ar-triage"><span class="mail-ar-triage-l">Move to</span>`
-    + `<button class="mail-trg" data-mail-quad-file="urgent">Urgent</button>`
-    + `<button class="mail-trg" data-mail-quad-file="important">Important</button>`
-    + `<button class="mail-trg" data-mail-quad-file="chilled">Later</button>`
-    + mailRowSelectHtml('Move to', ['Urgent', 'Important', 'Later'])
+    + `<button class="mail-trg" data-mail-quad-file="urgent">First</button>`
+    + `<button class="mail-trg" data-mail-quad-file="important">Soon</button>`
+    + `<button class="mail-trg" data-mail-quad-file="chilled">Whenever</button>`
+    + mailRowSelectHtml('Move to', ['First', 'Soon', 'Whenever'])
     + `</div>`;
 }
 // On a phone each of the email's rows (Move to, Action, Tools) is one dropdown. Its
@@ -21762,7 +21762,7 @@ function renderMail(loading) {
   const toSort = mailToSortCount();
   const undo = (m.undo && m.undo.label) ? `<div class="mail-undo"><span>${esc(m.undo.label)}</span><button class="mail-undo-btn" data-mail-undo>Undo</button></div>` : '';
   const emptyHtml = !threads.length ? (loading ? '<div class="mail-empty2">Loading…</div>'
-    : isSort ? '<div class="mail-empty2"><div class="mail-empty2-t">Nothing left to sort.</div><div class="mail-empty2-s">Start with Urgent – it’s waiting for you.</div></div>'
+    : isSort ? '<div class="mail-empty2"><div class="mail-empty2-t">Nothing left to sort.</div><div class="mail-empty2-s">Start with First – it’s waiting for you.</div></div>'
     : '<div class="mail-empty2"><div class="mail-empty2-t">Nothing here.</div><div class="mail-empty2-s">Try another word, or another account.</div></div>') : '';
   const err = m.error
     ? (mailNeedsSignIn(m.error)
