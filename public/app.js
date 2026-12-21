@@ -10582,7 +10582,6 @@ function renderHome() {
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
-          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today">
@@ -10590,7 +10589,10 @@ function renderHome() {
           <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
         </div>
         </div>
-        ${homeSpacesNotesBandHtml()}
+        <div class="home-rightcol">
+          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}</div>
+          ${homeSpacesNotesBandHtml()}
+        </div>
       </div>
     </div>
     </div>`;
