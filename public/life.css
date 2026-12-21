@@ -12527,6 +12527,20 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-sn-band.one { grid-template-columns:1fr; }
 .home-sn-col { min-width:0; }
 @media (max-width:820px) { .home-sn-band { grid-template-columns:1fr; gap:36px; } }
+/* Wide desktop: the glance keeps the main column and the Notes/Spaces band moves
+   to a right-hand column, Your Notes & Tables above Your Spaces. Below 1200px the
+   Today page stays a single column with the band two-up underneath. (Robin, 2026-12-21.) */
+@media (min-width:1200px){
+  .home-twocol{
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(280px,22vw,330px);
+    column-gap:clamp(32px,3.2vw,56px); align-items:start;
+  }
+  .home-twocol > .home-todaytabs{ grid-column:1; min-width:0; }
+  .home-twocol > .home-sn-band{
+    grid-column:2; grid-row:1; grid-template-columns:1fr;
+    gap:clamp(28px,2.4vw,40px); margin-top:4px;
+  }
+}
 .home-sa-head { display:flex; align-items:baseline; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--k-ink); }
 .home-sa-title { font-family:var(--k-serif); font-weight:500; font-size:clamp(26px,2.2vw,30px); line-height:1.05; color:var(--k-ink); white-space:nowrap; }
 .home-sa-count { font-family:var(--k-sans); font-size:12px; color:var(--k-mute); white-space:nowrap; }

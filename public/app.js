@@ -10550,7 +10550,7 @@ function renderHome() {
           <div class="home-brandtab">${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
-        <div class="home-today">
+        <div class="home-today home-twocol">
           ${homeTodayTabsHtml(off)}
           <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
           ${homeSpacesNotesBandHtml()}
