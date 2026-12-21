@@ -21,6 +21,12 @@ const SERVER_INFO = { name: 'Kaya', version: '1.0.0' };
 const PRIO_IN = { first: 'P1', soon: 'P2', whenever: 'P3' };
 const PRIO_LABEL = { P1: 'First', P2: 'Soon', P3: 'Whenever' };
 
+// "Cards" are the note + table blocks on Today / Notes / Tables. A card read/edit/
+// delete tool resolves one by an id or a title slice, and lists candidates when
+// several match so the wrong card is never touched.
+const cardKind = (k) => (k === 'table' ? 'Table' : 'Note');
+const cardList = (rows) => rows.slice(0, 10).map((r) => `- [${cardKind(r.kind)}] ${r.title || 'Untitled'} (id: ${r.id})`).join('\n');
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -103,6 +109,42 @@ const TOOLS = [
       required: ['task'],
     },
   },
+  {
+    name: 'kaya_read_card',
+    description: 'Read the full contents of a card in Kaya - a note (its body text) or a table (its rows). Identify it by a distinctive part of its title, or its id. Read a card before editing it so you work from the current text. If several cards match, you get the list back with ids to choose from.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        card: { type: 'string', description: 'A distinctive part of the note or table\'s title, or its id.' },
+      },
+      required: ['card'],
+    },
+  },
+  {
+    name: 'kaya_edit_card',
+    description: 'Edit a card in Kaya: change a note\'s title or body text, or retitle a table. Identify it by a distinctive part of its current title, or its id. Pass body to set a note\'s text (set append true to add to the end instead of replacing it). Only the fields you pass change. Read the card first if you mean to keep its existing text. A table\'s cells cannot be edited here - only its title.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        card: { type: 'string', description: 'A distinctive part of the card\'s current title, or its id.' },
+        title: { type: 'string', description: 'A new title (optional).' },
+        body: { type: 'string', description: 'New body text for a note (optional). Replaces the current body unless append is true.' },
+        append: { type: 'boolean', description: 'If true, add the body text to the end of the note instead of replacing it.' },
+      },
+      required: ['card'],
+    },
+  },
+  {
+    name: 'kaya_delete_card',
+    description: 'Remove a note or table from Kaya. It is archived - taken out of the cards but kept, not permanently erased - so an accidental removal can be brought back. Identify it by a distinctive part of its title, or its id. If several match, you get the list back with ids, so the wrong one is never removed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        card: { type: 'string', description: 'A distinctive part of the note or table\'s title, or its id.' },
+      },
+      required: ['card'],
+    },
+  },
 ];
 
 // ---- small helpers ----
@@ -142,6 +184,21 @@ async function findOpenTask(env, q) {
   const low = s.toLowerCase();
   const hits = open.filter((r) => String(r.title || '').toLowerCase().includes(low));
   if (hits.length === 1) return { task: hits[0] };
+  if (hits.length > 1) return { many: hits };
+  return { none: true };
+}
+// Resolve the card (a note or table) a read/edit/delete tool should act on. `q` is
+// a block id or a slice of the title. Returns { card } for one clear match, { many }
+// to disambiguate, or { none }. Only live (not archived) notes and tables match.
+async function findCard(env, q) {
+  const s = String(q || '').trim(); if (!s) return { none: true };
+  const { results } = await env.DB.prepare("SELECT id, kind, title, body, props FROM blocks WHERE kind IN ('note','table') AND user_id = ? AND archived = 0").bind(env.uid).all().catch(() => ({ results: [] }));
+  const rows = results || [];
+  const byId = rows.find((r) => r.id === s);
+  if (byId) return { card: byId };
+  const low = s.toLowerCase();
+  const hits = rows.filter((r) => String(r.title || '').toLowerCase().includes(low));
+  if (hits.length === 1) return { card: hits[0] };
   if (hits.length > 1) return { many: hits };
   return { none: true };
 }
@@ -278,6 +335,66 @@ async function callTool(name, args, env, deps) {
     if (!res.ok) return fail('Kaya would not update the task: ' + await resErr(res));
     const bits = [body.title ? 'title' : '', props.priority ? `priority ${PRIO_LABEL[props.priority]}` : '', props.due ? `due ${props.due}` : '', props.area ? 'Space' : ''].filter(Boolean).join(', ');
     return text(`Updated "${newTitle || f.task.title || 'the task'}"${bits ? ` - ${bits}` : ''}${spaceNote}.`);
+  }
+
+  if (name === 'kaya_read_card') {
+    const f = await findCard(env, args.card);
+    if (f.none) return fail(`No note or table in Kaya matches "${args.card}".`);
+    if (f.many) return fail(`Several cards match "${args.card}" - pass the id of the right one:\n` + cardList(f.many));
+    const c = f.card;
+    const title = c.title || 'Untitled';
+    if (c.kind === 'note') {
+      const b = (c.body != null && String(c.body).length) ? String(c.body) : '(no body text)';
+      return text(`Note: ${title} (id: ${c.id})\n\n${b}`);
+    }
+    // A table: columns live on the table's props, each row is a child block whose
+    // props.values maps column id -> cell value. Render as a simple pipe table.
+    let props = {}; try { props = c.props ? JSON.parse(c.props) : {}; } catch {}
+    const cols = Array.isArray(props.columns) ? props.columns : [];
+    const { results: rr } = await env.DB.prepare("SELECT props FROM blocks WHERE kind = 'row' AND parent_id = ? AND user_id = ? AND archived = 0 ORDER BY position").bind(c.id, env.uid).all().catch(() => ({ results: [] }));
+    const rowRows = rr || [];
+    if (!cols.length && !rowRows.length) return text(`Table: ${title} (id: ${c.id})\n\n(empty table)`);
+    const cellStr = (v) => {
+      if (v == null) return '';
+      if (Array.isArray(v)) return v.map((x) => (x && x.name) ? x.name : String(x)).join(', ');
+      if (typeof v === 'boolean') return v ? 'yes' : '';
+      return String(v);
+    };
+    const shown = rowRows.slice(0, 60);
+    const bodyRows = shown.map((r) => { let rp = {}; try { rp = r.props ? JSON.parse(r.props) : {}; } catch {} const vals = rp.values || {}; return cols.map((col) => cellStr(vals[col.id])).join(' | '); });
+    const head = cols.length ? [cols.map((col) => col.name || '').join(' | '), cols.map(() => '---').join(' | ')] : [];
+    const more = rowRows.length > shown.length ? `\n…and ${rowRows.length - shown.length} more rows.` : '';
+    return text(`Table: ${title} (id: ${c.id}) - ${rowRows.length} row${rowRows.length === 1 ? '' : 's'}\n\n` + [...head, ...bodyRows].join('\n') + more);
+  }
+
+  if (name === 'kaya_edit_card') {
+    const f = await findCard(env, args.card);
+    if (f.none) return fail(`No note or table in Kaya matches "${args.card}".`);
+    if (f.many) return fail(`Several cards match "${args.card}" - pass the id of the right one:\n` + cardList(f.many));
+    const c = f.card;
+    const body = {};
+    const newTitle = args.title != null ? String(args.title).trim() : '';
+    if (newTitle) body.title = newTitle;
+    if (args.body != null) {
+      if (c.kind !== 'note') return fail(`"${c.title || 'Untitled'}" is a table - the connector can retitle it but not change its cells. Edit a table in Kaya itself.`);
+      const incoming = String(args.body);
+      body.body = args.append ? ((c.body ? c.body + '\n' : '') + incoming) : incoming;
+    }
+    if (!('title' in body) && !('body' in body)) return fail('Nothing to change - pass a new title, or a body for a note.');
+    const res = await deps.updateBlock(internalReq(body), env, c.id);
+    if (!res.ok) return fail('Kaya would not save the change: ' + await resErr(res));
+    const bits = [body.title ? 'title' : '', ('body' in body) ? (args.append ? 'added to the body' : 'body') : ''].filter(Boolean).join(', ');
+    return text(`Updated ${cardKind(c.kind).toLowerCase()} "${newTitle || c.title || 'Untitled'}" - ${bits}.`);
+  }
+
+  if (name === 'kaya_delete_card') {
+    const f = await findCard(env, args.card);
+    if (f.none) return fail(`No note or table in Kaya matches "${args.card}".`);
+    if (f.many) return fail(`Several cards match "${args.card}" - pass the id of the right one:\n` + cardList(f.many));
+    const c = f.card;
+    const res = await deps.updateBlock(internalReq({ archived: 1 }), env, c.id);
+    if (!res.ok) return fail('Kaya would not remove it: ' + await resErr(res));
+    return text(`Archived ${cardKind(c.kind).toLowerCase()} "${c.title || 'Untitled'}" - it's out of your cards now (kept, not permanently erased, so it can be brought back).`);
   }
 
   return fail(`Unknown tool: ${name}`);
