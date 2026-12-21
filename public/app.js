@@ -10539,7 +10539,8 @@ function renderHome() {
       ${homeMsgArrivalHtml()}
       ${alerts ? `<div class="home-alerts">${alerts}</div>` : ''}
       <div id="qt-wrap"></div>
-      <div class="home-flow">
+      <div class="home-flow home-twocol">
+        <div class="home-leftcol">
         <div class="home-greetrow">
           <div class="home-greetmain">
             <div class="kg-eyebrow kg-eyebrow-norule"><span class="kg-eyebrow-t">${homeEyebrow()}</span></div>
@@ -10550,11 +10551,12 @@ function renderHome() {
           <div class="home-brandtab">${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
-        <div class="home-today home-twocol">
+        <div class="home-today">
           ${homeTodayTabsHtml(off)}
           <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
-          ${homeSpacesNotesBandHtml()}
         </div>
+        </div>
+        ${homeSpacesNotesBandHtml()}
       </div>
     </div>
     </div>`;
