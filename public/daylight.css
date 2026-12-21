@@ -319,6 +319,10 @@
 
 :root[data-light] .mail-ar.open :is(.mail-ar-from, .mail-ar-acct, .mail-ar-time) { color:var(--k-ink); opacity:1; visibility:visible; }
 .mail-rowsel { display:none; }
+/* The per-row dropdown (Move to / Action / Tools) that replaces the buttons when the
+   mail reader is narrow - on a phone, or a slim two-pane reading pane. Styled once here
+   (it stays hidden until a collapse block below switches it on). (Robin, 2026-12-21.) */
+.mail-ar-bar .mail-rowsel { width:100%; max-width:none; min-height:44px; padding:8px 38px 8px 16px; background-color:var(--glass-face); border-color:var(--glass-edge); color:var(--k-ink); color-scheme:dark; font-family:'Jost',system-ui,sans-serif; font-size:16px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23ffffff' stroke-width='1.7'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; }
 /* Mail search: a glass box across the width, under the line about what's to sort. */
 .mail-tb-main { flex:1; min-width:0; }
 /* Mail search is now the shared Cormorant-underline box (.cvx-search), a full-
@@ -343,13 +347,31 @@
   .mail-groups { overflow-x:clip; }
   .mailv2ar .mail-ar-main { min-width:0; }
   .mail-ar:not(.open) .mailv2ar .mail-ar-from { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  :root[data-light] .mail-ar-bar :is(.mail-ar-triage, .mail-ar-replytop, .mail-maketop) { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
-  .mail-ar-bar { position:sticky; top:var(--tabstrip-h,68px); z-index:7; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:12px 10px; }
-  :root[data-light] .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) { display:block; width:100%; }
-  :root[data-light] .mail-ar-bar :is(.mail-ar-triage-l, .mail-ar-row-l) { display:none; }
-  :root[data-light] .mail-ar-bar :is(.mail-ar-replytop, .mail-maketop) { display:block; }
-  :root[data-light] .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) > :is(button, details) { display:none; }
-  :root[data-light] .mail-ar-bar .mail-rowsel { display:block; width:100%; max-width:none; min-height:44px; padding-top:8px; padding-bottom:8px; padding-left:16px; padding-right:38px; background-color:var(--glass-face); border-color:var(--glass-edge); color:var(--k-ink); color-scheme:dark; font-family:'Jost',system-ui,sans-serif; font-size:16px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23ffffff' stroke-width='1.7'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; }
+  .mail-ar-bar :is(.mail-ar-triage, .mail-ar-replytop, .mail-maketop) { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  /* A phone collapses each row (Move to, Action, Tools) to ONE dropdown, stacked as
+     three full-width rows - so the actions never wrap to a fourth line and every one
+     stays reachable. Applies in EVERY theme now (it used to be gated to the light
+     washes, so Sensible / the dark washes showed the raw buttons wrapping).
+     (Robin, 2026-12-21.) */
+  .mail-ar-bar { position:sticky; top:var(--tabstrip-h,68px); z-index:7; display:grid; grid-template-columns:1fr; gap:8px; padding:12px 10px; }
+  .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) { display:block; width:100%; }
+  .mail-ar-bar :is(.mail-ar-triage-l, .mail-ar-row-l) { display:none; }
+  .mail-ar-bar :is(.mail-ar-replytop, .mail-maketop) { display:block; }
+  .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) > :is(button, details) { display:none; }
+  .mail-ar-bar .mail-rowsel { display:block; }
+}
+/* A slim two-pane reading pane collapses the action rows to the same stacked dropdowns
+   as a phone, so the Action row's buttons can never wrap onto a fourth line. The reading
+   pane is the query container (set in life.css, desktop two-pane only, where the bar is
+   position:static - so no sticky is disturbed). (Robin, 2026-12-21.) */
+@container mailrc (max-width:720px) {
+  .mail-ar-bar :is(.mail-ar-triage, .mail-ar-replytop, .mail-maketop) { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .mail-ar-bar { display:grid; grid-template-columns:1fr; gap:8px; }
+  .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) { display:block; width:100%; }
+  .mail-ar-bar :is(.mail-ar-triage-l, .mail-ar-row-l) { display:none; }
+  .mail-ar-bar :is(.mail-ar-replytop, .mail-maketop) { display:block; }
+  .mail-ar-bar :is(.mail-ar-triage, .mail-replyacts, .mail-makeacts) > :is(button, details) { display:none; }
+  .mail-ar-bar .mail-rowsel { display:block; }
 }
 
 /* Robin (2026-11-13): an open email now leads with the labelled From / To block

@@ -2184,6 +2184,14 @@ table.recs thead th { background:var(--paper-2); font-weight:600; white-space:no
    toolbar (--tbl-toph is that toolbar's measured height; --tabstrip-h the top bar +
    tab strip). (Robin, 2026-11-14.) */
 .tbl-scroll.tbl-fits table.recs thead th { position:sticky; top:calc(var(--tabstrip-h, 0px) + var(--tbl-toph, 72px)); z-index:11; }
+/* On a phone a wide table (it doesn't fit, so it keeps its own sideways-scrolling box)
+   is bounded in height too - sizeTableHead sets its max-height from where it sits - so
+   the rows scroll DOWN inside the box and the header row pins to the top of it, rather
+   than the page scrolling the header away. (Robin, 2026-12-21.) */
+@media (max-width:820px){
+  #pane .tbl-scroll:not(.tbl-fits){ overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  #pane .tbl-scroll:not(.tbl-fits) table.recs thead th{ position:sticky; top:0; z-index:11; }
+}
 .thh { display:flex; align-items:center; gap:4px; padding:10px 12px; }
 /* The column name IS the sort control: click to sort, click again to reverse. */
 .th-name { flex:1; min-width:0; display:flex; align-items:center; gap:5px; text-align:left; font:inherit; font-weight:600; color:var(--ink); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -13924,7 +13932,10 @@ body.mailsheet-open { overflow:hidden; }
 
   /* Right column: the header (From/To, subject, action bar) stays put, only the message
      BODY scrolls. A plain flex child, never position:sticky, so it cannot drift. */
-  .mail-twopane .mail-readercol { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:2px 0 0 clamp(22px,2.4vw,40px); }
+  /* The reading pane is a query container (named mailrc), so the action bar can collapse
+     to stacked dropdowns when the pane itself is slim - see @container in daylight.css.
+     Safe here because the bar is position:static in the two-pane (no sticky). (Robin.) */
+  .mail-twopane .mail-readercol { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:2px 0 0 clamp(22px,2.4vw,40px); container-type:inline-size; container-name:mailrc; }
   .mail-twopane .mail-reader-card { display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
   .mail-twopane .mail-ar-panel { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:24px; }
   .mail-twopane .mail-ar-below { flex:0 0 auto; }

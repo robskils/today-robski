@@ -29398,6 +29398,18 @@ function sizeTableHead() {
     const sc = document.querySelector('#pane .tbl-scroll');
     const tbl = sc && sc.querySelector('table.recs');
     if (sc && tbl) sc.classList.toggle('tbl-fits', tbl.scrollWidth <= sc.clientWidth + 1);
+    // On a phone a non-fitting table keeps its own box; bound it to the space below
+    // where it sits so the rows scroll DOWN inside it and the header pins (CSS does the
+    // pinning). Cleared on desktop / when the table fits, where the page scrolls. (Robin.)
+    if (sc) {
+      const phone = window.matchMedia('(max-width:820px)').matches;
+      if (phone && tbl && !sc.classList.contains('tbl-fits')) {
+        const top = Math.max(0, Math.round(sc.getBoundingClientRect().top));
+        sc.style.maxHeight = `calc(100dvh - ${top}px - 14px)`;
+      } else {
+        sc.style.maxHeight = '';
+      }
+    }
     sizeCellTextareas(sc || document);
   } catch {}
 }
