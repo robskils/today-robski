@@ -8683,7 +8683,22 @@ body[data-view="mail"] .pane:has(.mail2-compose) { padding:0; }
 /* The button's depth comes from the shared .btn-accent treatment below; the
    gate one is simply full width and a touch taller. */
 .gate2-btn { width:100%; min-height:52px; font-size:17px; margin-top:2px; }
-/* The text route: a clearly tappable SECONDARY button under the primary (outlined,
+/* Two equal, side-by-side ways to get the code: email or text (Robin, 2026-12-21:
+   "two equal choices, click on one of the icons, side by side"). Each is a bordered
+   tile with a small gold line-glyph above its label (no emoji, per the brand). The
+   pair fills the card as a 2-up grid; neither is a full-width button on its own. */
+.gate2-choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:2px; }
+.gate2-choice { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px;
+  min-height:106px; padding:18px 12px; box-sizing:border-box; cursor:pointer;
+  background:var(--card); border:1px solid var(--line-2); border-radius:0; color:var(--ink-2);
+  font-family:var(--k-sans); font-size:15px; font-weight:500; line-height:1.3; text-align:center; text-wrap:balance;
+  transition:border-color .14s, color .14s, background .14s; }
+.gate2-choice:hover { border-color:var(--accent); color:var(--ink); background:var(--paper-2); }
+.gate2-choice:focus-visible { outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.gate2-choice:disabled { opacity:.5; cursor:default; }
+.gate2-choice-ic { width:30px; height:25px; flex:none; stroke:var(--accent); stroke-width:1.4; fill:none; stroke-linejoin:miter; }
+.gate2-choice-l { display:block; }
    not filled - so it reads as the alternative, not a co-equal). It texts the code to
    THEIR own saved phone - the way in when the mailbox you'd read the code from lives
    inside Kaya. Bordered by default so it never reads as un-clickable text. */

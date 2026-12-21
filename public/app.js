@@ -64,7 +64,7 @@ const T_EN = {
   'home.sec.priority': 'Priority Tasks', 'home.sec.focus': 'Starred Goals', 'home.sec.recent': 'Recently viewed', 'home.sec.keepintouch': 'Keep in touch', 'home.sec.favareas': 'Spaces', 'home.sec.favs': 'Starred', 'home.sec.people': 'People online', 'home.sec.notepad': 'Notepad', 'home.sec.toolbox': 'Toolbox',
   'wb.journal': 'Journal', 'wb.dailyreview': 'Daily review', 'wb.coaching': 'Coaching', 'wb.compass': 'Compass', 'wb.dreams': 'Dreams', 'wb.meditation': 'Meditation', 'wb.spirit': 'Spirit Cards', 'wb.iching': 'I Ching', 'wb.horoscope': 'Horoscope', 'wb.insights': 'Insights',
   'today.tracker': 'Routines',
-  'gate.sub': "New here or coming back? Enter your email and we'll send you a sign-in code.", 'gate.tag': 'For a life well lived', 'gate.email.ph': 'you@example.com', 'gate.code.ph': '6-digit code', 'gate.emailme': 'Email me a code', 'gate.smslink': 'Prefer a text? <b>Send the code to my phone</b>', 'gate.enteremail': 'Enter your email first.', 'gate.sendfail': 'Could not send a code. Try again.', 'gate.needinvite': 'Kaya is invite-only right now. <a href="/#invite">Request an invite →</a>', 'gate.texted': 'Code texted to your phone.', 'gate.codesent': 'Code sent to {email}.', 'gate.smsunavail': "No phone saved on your account, so we've emailed your code to {email}. Add a phone in Settings to get it by text next time.", 'gate.signin': 'Sign in', 'gate.badcode': 'That code did not work.', 'gate.totp': 'One more step: enter the 6-digit code from your authenticator app (or a recovery code).', 'gate.verify': 'Verify', 'gate.code.head.email': "We've emailed you a code", 'gate.code.head.sms': 'Enter the code we texted you', 'gate.code.hint.email': "A 6-digit code is on its way to {email}. Type it in below - you don't make one up, and it isn't a password. It can take a minute to arrive, and lasts 30 minutes.", 'gate.code.hint.sms': 'A 6-digit code is on its way to your phone. It expires in 30 minutes.', 'gate.totp.badge': '✓ Sign-in code accepted', 'gate.totp.head': '🔐 Now your authenticator code', 'gate.totp.hint': "This next code is <b>different</b> - it's not the one we just sent you. Open your authenticator app (Google Authenticator, Authy, 1Password…) and type the 6-digit code it shows, or one of your recovery codes.",
+  'gate.sub': "New here or coming back? Enter your email and we'll send you a sign-in code.", 'gate.tag': 'For a life well lived', 'gate.email.ph': 'you@example.com', 'gate.code.ph': '6-digit code', 'gate.emailme': 'Email me a code', 'gate.textme': 'Text me a code', 'gate.smslink': 'Prefer a text? <b>Send the code to my phone</b>', 'gate.enteremail': 'Enter your email first.', 'gate.sendfail': 'Could not send a code. Try again.', 'gate.needinvite': 'Kaya is invite-only right now. <a href="/#invite">Request an invite →</a>', 'gate.texted': 'Code texted to your phone.', 'gate.codesent': 'Code sent to {email}.', 'gate.smsunavail': "No phone saved on your account, so we've emailed your code to {email}. Add a phone in Settings to get it by text next time.", 'gate.signin': 'Sign in', 'gate.badcode': 'That code did not work.', 'gate.totp': 'One more step: enter the 6-digit code from your authenticator app (or a recovery code).', 'gate.verify': 'Verify', 'gate.code.head.email': "We've emailed you a code", 'gate.code.head.sms': 'Enter the code we texted you', 'gate.code.hint.email': "A 6-digit code is on its way to {email}. Type it in below - you don't make one up, and it isn't a password. It can take a minute to arrive, and lasts 30 minutes.", 'gate.code.hint.sms': 'A 6-digit code is on its way to your phone. It expires in 30 minutes.', 'gate.totp.badge': '✓ Sign-in code accepted', 'gate.totp.head': '🔐 Now your authenticator code', 'gate.totp.hint': "This next code is <b>different</b> - it's not the one we just sent you. Open your authenticator app (Google Authenticator, Authy, 1Password…) and type the 6-digit code it shows, or one of your recovery codes.",
   'signup.welcome': "Welcome - let's set up your Kaya.", 'signup.accepted': 'What shall we call you?', 'signup.name': 'Your name', 'signup.username': 'Choose a username', 'signup.livesat': 'Your Kaya will live at', 'signup.create': 'Create my Kaya', 'signup.invitecode': 'Invite code', 'signup.invitecode.ph': 'From your invitation', 'signup.invitecode.note': 'If someone gave you a code, it goes here.', 'signup.byinvite': 'Kaya is by invitation for now.', 'signup.noinvite': 'No invitation yet? Ask for one.', 'signup.createfail': 'Could not create your account.', 'signup.signedinas': 'Signed in as {email}', 'signup.signout': 'sign out',
   'goals.title': 'Goals', 'saved.title': 'Library', 'title.tables': 'Tables', 'title.practices': 'Routines', 'title.mailaccounts': 'Accounts',
   'btn.newarea': '+ New Space', 'btn.newtable': '+ New table', 'btn.compose': '+ Compose', 'btn.mailaccounts': 'Accounts', 'btn.addmailbox': '+ Add mailbox', 'btn.add': '+ Add', 'btn.newgoal': '+ New goal', 'btn.newreview': '+ New review',
@@ -86,7 +86,7 @@ const T_PT = {
   'home.sec.priority': 'Tarefas prioritárias', 'home.sec.focus': 'Objetivos destacados', 'home.sec.recent': 'Vistos recentemente', 'home.sec.keepintouch': 'Manter o contacto', 'home.sec.favareas': 'Spaces', 'home.sec.favs': 'Destacados', 'home.sec.people': 'Pessoas online', 'home.sec.notepad': 'Bloco de notas', 'home.sec.toolbox': 'Ferramentas',
   'wb.journal': 'Diário', 'wb.dailyreview': 'Balanço do dia', 'wb.coaching': 'Coaching', 'wb.compass': 'Bússola', 'wb.dreams': 'Sonhos', 'wb.meditation': 'Meditação', 'wb.spirit': 'Spirit Cards', 'wb.iching': 'I Ching', 'wb.horoscope': 'Horóscopo', 'wb.insights': 'Perceções',
   'today.tracker': 'Rotinas',
-  'gate.sub': 'Novo por aqui ou a regressar? Escreve o teu email e enviamos-te um código de acesso.', 'gate.tag': 'Para uma vida bem vivida', 'gate.email.ph': 'tu@exemplo.com', 'gate.code.ph': 'Código de 6 dígitos', 'gate.emailme': 'Enviar-me um código', 'gate.smslink': 'Preferes SMS? <b>Envia o código para o meu telemóvel</b>', 'gate.enteremail': 'Escreve primeiro o teu email.', 'gate.sendfail': 'Não foi possível enviar o código. Tenta novamente.', 'gate.needinvite': 'O Kaya é só por convite para já. <a href="/#invite">Pedir um convite →</a>', 'gate.texted': 'Código enviado por SMS para o teu telemóvel.', 'gate.codesent': 'Código enviado para {email}.', 'gate.smsunavail': 'Não tens telemóvel guardado na conta, por isso enviámos o código para {email}. Adiciona um telemóvel nas Definições para o receberes por SMS da próxima vez.', 'gate.signin': 'Entrar', 'gate.badcode': 'Esse código não funcionou.', 'gate.totp': 'Mais um passo: introduz o código de 6 dígitos da tua aplicação de autenticação (ou um código de recuperação).', 'gate.verify': 'Verificar', 'gate.code.head.email': 'Enviámos-te um código por email', 'gate.code.head.sms': 'Introduz o código que te enviámos por SMS', 'gate.code.hint.email': 'Um código de 6 dígitos está a caminho de {email}. Escreve-o abaixo - não tens de o inventar, e não é uma palavra-passe. Pode demorar um minuto a chegar e expira em 30 minutos.', 'gate.code.hint.sms': 'Um código de 6 dígitos está a caminho do teu telemóvel. Expira em 10 minutos.', 'gate.totp.badge': '✓ Código de acesso aceite', 'gate.totp.head': '🔐 Agora o código da aplicação de autenticação', 'gate.totp.hint': 'Este próximo código é <b>diferente</b> - não é o que acabámos de enviar. Abre a tua aplicação de autenticação (Google Authenticator, Authy, 1Password…) e escreve o código de 6 dígitos que ela mostra, ou um dos teus códigos de recuperação.',
+  'gate.sub': 'Novo por aqui ou a regressar? Escreve o teu email e enviamos-te um código de acesso.', 'gate.tag': 'Para uma vida bem vivida', 'gate.email.ph': 'tu@exemplo.com', 'gate.code.ph': 'Código de 6 dígitos', 'gate.emailme': 'Enviar-me um código', 'gate.textme': 'Enviar-me um SMS', 'gate.smslink': 'Preferes SMS? <b>Envia o código para o meu telemóvel</b>', 'gate.enteremail': 'Escreve primeiro o teu email.', 'gate.sendfail': 'Não foi possível enviar o código. Tenta novamente.', 'gate.needinvite': 'O Kaya é só por convite para já. <a href="/#invite">Pedir um convite →</a>', 'gate.texted': 'Código enviado por SMS para o teu telemóvel.', 'gate.codesent': 'Código enviado para {email}.', 'gate.smsunavail': 'Não tens telemóvel guardado na conta, por isso enviámos o código para {email}. Adiciona um telemóvel nas Definições para o receberes por SMS da próxima vez.', 'gate.signin': 'Entrar', 'gate.badcode': 'Esse código não funcionou.', 'gate.totp': 'Mais um passo: introduz o código de 6 dígitos da tua aplicação de autenticação (ou um código de recuperação).', 'gate.verify': 'Verificar', 'gate.code.head.email': 'Enviámos-te um código por email', 'gate.code.head.sms': 'Introduz o código que te enviámos por SMS', 'gate.code.hint.email': 'Um código de 6 dígitos está a caminho de {email}. Escreve-o abaixo - não tens de o inventar, e não é uma palavra-passe. Pode demorar um minuto a chegar e expira em 30 minutos.', 'gate.code.hint.sms': 'Um código de 6 dígitos está a caminho do teu telemóvel. Expira em 10 minutos.', 'gate.totp.badge': '✓ Código de acesso aceite', 'gate.totp.head': '🔐 Agora o código da aplicação de autenticação', 'gate.totp.hint': 'Este próximo código é <b>diferente</b> - não é o que acabámos de enviar. Abre a tua aplicação de autenticação (Google Authenticator, Authy, 1Password…) e escreve o código de 6 dígitos que ela mostra, ou um dos teus códigos de recuperação.',
   'signup.welcome': 'Bem-vindo - vamos preparar o teu Kaya.', 'signup.accepted': 'Como devemos chamar-te?', 'signup.name': 'O teu nome', 'signup.username': 'Escolhe um nome de utilizador', 'signup.livesat': 'O teu Kaya ficará em', 'signup.create': 'Criar o meu Kaya', 'signup.invitecode': 'Código de convite', 'signup.invitecode.ph': 'Do teu convite', 'signup.invitecode.note': 'Se alguém te deu um código, coloca-o aqui.', 'signup.byinvite': 'Por agora, o Kaya é só por convite.', 'signup.noinvite': 'Ainda sem convite? Pede um.', 'signup.createfail': 'Não foi possível criar a tua conta.', 'signup.signedinas': 'Sessão iniciada como {email}', 'signup.signout': 'terminar sessão',
   'goals.title': 'Objetivos', 'saved.title': 'Biblioteca', 'title.tables': 'Tabelas', 'title.practices': 'Rotinas', 'title.mailaccounts': 'Contas',
   'btn.newarea': '+ Novo Space', 'btn.newtable': '+ Nova tabela', 'btn.compose': '+ Escrever', 'btn.mailaccounts': 'Contas', 'btn.addmailbox': '+ Adicionar caixa de correio', 'btn.add': '+ Adicionar', 'btn.newgoal': '+ Novo objetivo', 'btn.newreview': '+ Novo balanço',
@@ -108,7 +108,7 @@ const T_IT = {
   'home.sec.priority': 'Attività prioritarie', 'home.sec.focus': 'Obiettivi in evidenza', 'home.sec.recent': 'Visti di recente', 'home.sec.keepintouch': 'Tieniti in contatto', 'home.sec.favareas': 'Spaces', 'home.sec.favs': 'In evidenza', 'home.sec.people': 'Persone online', 'home.sec.notepad': 'Blocco note', 'home.sec.toolbox': 'Strumenti',
   'wb.journal': 'Diario', 'wb.dailyreview': 'Bilancio del giorno', 'wb.coaching': 'Coaching', 'wb.compass': 'Bussola', 'wb.dreams': 'Sogni', 'wb.meditation': 'Meditazione', 'wb.spirit': 'Spirit Cards', 'wb.iching': 'I Ching', 'wb.horoscope': 'Oroscopo', 'wb.insights': 'Intuizioni',
   'today.tracker': 'Routine',
-  'gate.sub': 'Nuovo qui o di ritorno? Inserisci la tua email e ti invieremo un codice di accesso.', 'gate.tag': 'Per una vita vissuta bene', 'gate.email.ph': 'tu@esempio.com', 'gate.code.ph': 'Codice di 6 cifre', 'gate.emailme': 'Inviami un codice', 'gate.smslink': 'Preferisci un SMS? <b>Invia il codice al mio telefono</b>', 'gate.enteremail': 'Inserisci prima la tua email.', 'gate.sendfail': 'Impossibile inviare il codice. Riprova.', 'gate.needinvite': 'Kaya è solo su invito per ora. <a href="/#invite">Richiedi un invito →</a>', 'gate.texted': 'Codice inviato via SMS al tuo telefono.', 'gate.codesent': 'Codice inviato a {email}.', 'gate.smsunavail': 'Nessun telefono salvato sul tuo account, quindi abbiamo inviato il codice a {email}. Aggiungi un telefono nelle Impostazioni per riceverlo via SMS la prossima volta.', 'gate.signin': 'Accedi', 'gate.badcode': 'Quel codice non ha funzionato.', 'gate.totp': 'Un altro passo: inserisci il codice di 6 cifre della tua app di autenticazione (o un codice di recupero).', 'gate.verify': 'Verifica', 'gate.code.head.email': 'Ti abbiamo inviato un codice via email', 'gate.code.head.sms': 'Inserisci il codice che ti abbiamo inviato via SMS', 'gate.code.hint.email': 'Un codice di 6 cifre è in arrivo a {email}. Scrivilo qui sotto - non devi inventarlo, e non è una password. Può metterci un minuto ad arrivare e scade tra 30 minuti.', 'gate.code.hint.sms': 'Un codice di 6 cifre è in arrivo sul tuo telefono. Scade tra 10 minuti.', 'gate.totp.badge': '✓ Codice di accesso accettato', 'gate.totp.head': "🔐 Ora il codice dell'app di autenticazione", 'gate.totp.hint': "Questo codice è <b>diverso</b> - non è quello che ti abbiamo appena inviato. Apri la tua app di autenticazione (Google Authenticator, Authy, 1Password…) e inserisci il codice di 6 cifre che mostra, o uno dei tuoi codici di recupero.",
+  'gate.sub': 'Nuovo qui o di ritorno? Inserisci la tua email e ti invieremo un codice di accesso.', 'gate.tag': 'Per una vita vissuta bene', 'gate.email.ph': 'tu@esempio.com', 'gate.code.ph': 'Codice di 6 cifre', 'gate.emailme': 'Inviami un codice', 'gate.textme': 'Inviami un SMS', 'gate.smslink': 'Preferisci un SMS? <b>Invia il codice al mio telefono</b>', 'gate.enteremail': 'Inserisci prima la tua email.', 'gate.sendfail': 'Impossibile inviare il codice. Riprova.', 'gate.needinvite': 'Kaya è solo su invito per ora. <a href="/#invite">Richiedi un invito →</a>', 'gate.texted': 'Codice inviato via SMS al tuo telefono.', 'gate.codesent': 'Codice inviato a {email}.', 'gate.smsunavail': 'Nessun telefono salvato sul tuo account, quindi abbiamo inviato il codice a {email}. Aggiungi un telefono nelle Impostazioni per riceverlo via SMS la prossima volta.', 'gate.signin': 'Accedi', 'gate.badcode': 'Quel codice non ha funzionato.', 'gate.totp': 'Un altro passo: inserisci il codice di 6 cifre della tua app di autenticazione (o un codice di recupero).', 'gate.verify': 'Verifica', 'gate.code.head.email': 'Ti abbiamo inviato un codice via email', 'gate.code.head.sms': 'Inserisci il codice che ti abbiamo inviato via SMS', 'gate.code.hint.email': 'Un codice di 6 cifre è in arrivo a {email}. Scrivilo qui sotto - non devi inventarlo, e non è una password. Può metterci un minuto ad arrivare e scade tra 30 minuti.', 'gate.code.hint.sms': 'Un codice di 6 cifre è in arrivo sul tuo telefono. Scade tra 10 minuti.', 'gate.totp.badge': '✓ Codice di accesso accettato', 'gate.totp.head': "🔐 Ora il codice dell'app di autenticazione", 'gate.totp.hint': "Questo codice è <b>diverso</b> - non è quello che ti abbiamo appena inviato. Apri la tua app di autenticazione (Google Authenticator, Authy, 1Password…) e inserisci il codice di 6 cifre che mostra, o uno dei tuoi codici di recupero.",
   'signup.welcome': 'Benvenuto - prepariamo il tuo Kaya.', 'signup.accepted': 'Come dobbiamo chiamarti?', 'signup.name': 'Il tuo nome', 'signup.username': 'Scegli un nome utente', 'signup.livesat': 'Il tuo Kaya vivrà su', 'signup.create': 'Crea il mio Kaya', 'signup.invitecode': 'Codice di invito', 'signup.invitecode.ph': 'Dal tuo invito', 'signup.invitecode.note': 'Se qualcuno ti ha dato un codice, inseriscilo qui.', 'signup.byinvite': 'Per ora Kaya è solo su invito.', 'signup.noinvite': 'Non hai ancora un invito? Chiedine uno.', 'signup.createfail': 'Impossibile creare il tuo account.', 'signup.signedinas': 'Accesso come {email}', 'signup.signout': 'esci',
   'goals.title': 'Obiettivi', 'saved.title': 'Libreria', 'title.tables': 'Tabelle', 'title.practices': 'Routine', 'title.mailaccounts': 'Account',
   'btn.newarea': '+ Nuovo Space', 'btn.newtable': '+ Nuova tabella', 'btn.compose': '+ Scrivi', 'btn.mailaccounts': 'Account', 'btn.addmailbox': '+ Aggiungi casella', 'btn.add': '+ Aggiungi', 'btn.newgoal': '+ Nuovo obiettivo', 'btn.newreview': '+ Nuovo bilancio',
@@ -5653,7 +5653,7 @@ const KNAV_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI
 // never drift. `pick` adds data-knav-pick (which closes the Menu overlay on tap);
 // Today's copy leaves it off since there's no overlay to close. (Robin, 2026-12-09.)
 function mobilePrimDefs() {
-  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
+  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes']].filter(([l, a, views, m]) => modOn(m));
 }
 function mobilePrimsHtml(curType, pick) {
   return mobilePrimDefs().map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
@@ -5948,8 +5948,8 @@ function navGroupsHtml(v) {
   // ── mobile bottom bar: Contents · gold + · Find ──
   const bottom = `<div class="knav-bottom">
       <button class="knav-b-contents${kn.contents ? ' on' : ''}" data-knav-contents>Menu</button>
-      <button class="knav-b-set" data-newmenu-toggle title="New" aria-haspopup="dialog">New</button>
       <button class="knav-b-find${kn.find ? ' on' : ''}" data-knav-find>Search${knavFindBadge() ? '<span class="knav-g-b">·</span>' : ''}</button>
+      <button class="knav-b-set" data-newmenu-toggle title="New" aria-haspopup="dialog">New</button>
     </div>`;
   return `${header}${sheet}${find}${contents}${bottom}`;
 }
@@ -34982,8 +34982,17 @@ function showGate(sub) {
       <input class="gate2-input" id="gate-email" type="email" placeholder="${t('gate.email.ph')}" autocomplete="email" required>
       <div class="gate2-codehead" id="gate-codehead" hidden></div>
       <input class="gate2-input gate2-code" id="gate-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="${t('gate.code.ph')}" hidden>
-      <button class="gate2-btn" id="gate-btn" type="submit">${t('gate.emailme')}</button>
-      <button class="gate2-smslink" id="gate-sms" type="button" title="Get your sign-in code by text instead of email (needs a phone saved on your account)">${t('gate.smslink')}</button>
+      <div class="gate2-choices" id="gate-choices">
+        <button class="gate2-choice" id="gate-email-btn" type="submit">
+          <svg class="gate2-choice-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5.5h18v13H3z"/><path d="M3.6 6.3 12 12.5 20.4 6.3"/></svg>
+          <span class="gate2-choice-l">${t('gate.emailme')}</span>
+        </button>
+        <button class="gate2-choice" id="gate-sms" type="button" title="Get your code by text instead of email (needs a phone saved on your account)">
+          <svg class="gate2-choice-ic" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5h18v10.5H9.6L5.5 19v-3.5H3z"/></svg>
+          <span class="gate2-choice-l">${t('gate.textme')}</span>
+        </button>
+      </div>
+      <button class="gate2-btn" id="gate-btn" type="submit" hidden>${t('gate.signin')}</button>
       <p class="gate2-err" id="gate-err" hidden></p>
     </form></div>`);
   $('#gate-email').focus();
@@ -34992,6 +35001,11 @@ function showGate(sub) {
   // which is why it "took a few goes"; a direct click is reliable. gateBusy stops
   // the click and the form-submit both firing a second request.
   const gb = $('#gate-btn'); if (gb) gb.addEventListener('click', (ev) => { ev.preventDefault(); gateSubmit(ev); });
+  // The two side-by-side choices (Robin, 2026-12-21): Email is a submit button
+  // (so Enter in the email field still sends an email code); bind its click too
+  // for the same iOS reliability as the primary button. SMS is wired through the
+  // document-level click delegation below.
+  const geb = $('#gate-email-btn'); if (geb) geb.addEventListener('click', (ev) => { ev.preventDefault(); gateSend('email'); });
 }
 // Onboarding gate: a signed-in email with no account yet claims its space here
 // (name + subdomain + invite). Only reached on the multi-tenant build, where
@@ -35024,7 +35038,10 @@ async function loadInviteWelcome() {
   card.classList.add('gw-card');
   const box = document.createElement('div'); box.className = 'gw'; box.innerHTML = gwHtml(i); sub.replaceWith(box);
   const em = document.getElementById('gate-email'); if (em && i.email && !em.value) em.value = i.email;
-  const btn = document.getElementById('gate-btn'); if (btn) { btn.textContent = 'Accept and send my code →'; btn.insertAdjacentHTML('afterend', '<p class="gw-hint">No password. Just a six-digit code.</p>'); }
+  // An invited newcomer has no phone on file yet and their code goes to the email
+  // they were invited at, so this path is single-button (email), not the two tiles.
+  const choices = document.getElementById('gate-choices'); if (choices) choices.hidden = true;
+  const btn = document.getElementById('gate-btn'); if (btn) { btn.hidden = false; btn.textContent = 'Accept and send my code →'; btn.insertAdjacentHTML('afterend', '<p class="gw-hint">No password. Just a six-digit code.</p>'); }
 }
 function inviteInfoSaved() { try { return JSON.parse(sessionStorage.getItem('life.invite.info') || 'null'); } catch { return null; } }
 function showSignup(email, inviteRequired, invited, notice) {
@@ -35098,18 +35115,18 @@ async function signupSubmit(e) {
 // Ask for a code by email (default) or SMS. SMS is the way in once the mailbox
 // you would fetch the email from lives behind this very gate.
 async function gateSend(channel) {
-  const err = $('#gate-err'), btn = $('#gate-btn'), sms = $('#gate-sms');
+  const err = $('#gate-err'), btn = $('#gate-btn'), sms = $('#gate-sms'), eb = $('#gate-email-btn'), choices = $('#gate-choices');
   gateEmail = $('#gate-email').value.trim();
   if (!gateEmail) { err.textContent = t('gate.enteremail'); err.hidden = false; return; }
   if (gateBusy) return; gateBusy = true;
-  err.hidden = true; btn.disabled = true; if (sms) sms.disabled = true;
+  err.hidden = true; btn.disabled = true; if (sms) sms.disabled = true; if (eb) eb.disabled = true;
   try {
     const r = await fetch('/auth/request-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: gateEmail, channel, invite: storedInvite() }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(t('gate.sendfail'));
     // Invite-only: this email holds no invitation, so don't pretend a code is on
     // its way - point them at the apply form instead. (Robin, 2026-11-09.)
-    if (d.needInvite) { err.innerHTML = t('gate.needinvite'); err.hidden = false; btn.disabled = false; if (sms) sms.disabled = false; gateBusy = false; return; }
+    if (d.needInvite) { err.innerHTML = t('gate.needinvite'); err.hidden = false; btn.disabled = false; if (sms) sms.disabled = false; if (eb) eb.disabled = false; gateBusy = false; return; }
     gateStep = 'code';
     // Spell out exactly which code, and where it went - so the code step and the
     // authenticator step that may follow are never mistaken for each other.
@@ -35121,11 +35138,12 @@ async function gateSend(channel) {
     if (ch) { ch.className = 'gate2-codehead'; ch.innerHTML = `<span class="gch-title">${title}</span><span class="gch-hint">${hint}</span>`; ch.hidden = false; }
     const subEl = $('#gate-sub'); if (subEl) subEl.hidden = true;
     $('#gate-email').hidden = true; if (sms) sms.hidden = true;
-    { const or = $('.gate2-or'); if (or) or.hidden = true; }
+    if (choices) choices.hidden = true;   // the two side-by-side choices step aside for the code
+    btn.hidden = false;                   // and the Sign in button takes their place
     const codeEl = $('#gate-code'); codeEl.placeholder = '123456'; codeEl.hidden = false; codeEl.focus();
     btn.textContent = t('gate.signin');
   } catch (e2) { err.textContent = e2.message; err.hidden = false; }
-  btn.disabled = false; if (sms) sms.disabled = false; gateBusy = false;
+  btn.disabled = false; if (sms) sms.disabled = false; if (eb) eb.disabled = false; gateBusy = false;
 }
 async function gateSubmit(e) {
   e.preventDefault();
@@ -35752,7 +35770,7 @@ function showRequired2fa() {
     // choose email OR text. Don't auto-send: auto-emailing hid the "Text me the
     // code" link, so signing in by text from the marketing/mobile entry was
     // impossible - the one case (mailbox lives inside Kaya) it exists for.
-    if (preEmail) { const el = $('#gate-email'); if (el) el.value = preEmail; if (preChannel === 'sms') gateSend('sms'); else { const b = $('#gate-btn'); if (b) b.focus(); } }
+    if (preEmail) { const el = $('#gate-email'); if (el) el.value = preEmail; if (preChannel === 'sms') gateSend('sms'); else { const b = $('#gate-email-btn'); if (b) b.focus(); } }
     return;
   }
   // Multi-tenant only: a signed-in email with no account yet must claim one
