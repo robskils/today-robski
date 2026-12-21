@@ -9492,7 +9492,12 @@ function homeNotesAsideHtml() {
     const isTable = (n.kind || 'note') === 'table';
     return `<button class="home-sa-box" data-open-${isTable ? 'table' : 'note'}="${n.id}">${esc(n.title || 'Untitled')}</button>`;
   }).join('');
-  const allLine = all.length > 6 ? `<button class="home-sa-allrow" data-open-notes><span class="home-sa-alltxt">See all →</span></button>` : '';
+  // Two "see all" links underneath - one to Notes, one to Tables - each shown when
+  // that kind is present. (Robin, 2026-12-21: "two links - See all Notes and See all Tables".)
+  const allLinks = [];
+  if (notes.length) allLinks.push(`<button class="home-sa-all2" data-open-notes><span class="home-sa-alltxt">See all Notes →</span></button>`);
+  if (tables.length) allLinks.push(`<button class="home-sa-all2" data-open-tables><span class="home-sa-alltxt">See all Tables →</span></button>`);
+  const allLine = allLinks.length ? `<div class="home-sa-allrow2">${allLinks.join('')}</div>` : '';
   return `<div class="home-sa-head home-sa-head-nav" data-open-notes role="button" tabindex="0"><span class="home-sa-title">Your Notes &amp; Tables</span><span class="home-sa-sign" aria-hidden="true">→</span></div><div class="home-sa-bodywrap"><div class="home-sa-boxes">${boxes}</div>${allLine}</div>`;
 }
 // Today's two-up band: Your Spaces (left) and Your Notes (right), half a row each, up

@@ -12585,6 +12585,10 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-sa-allrow { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; width:100%; text-align:left; background:none; border:0; cursor:pointer; padding:16px 0 0; }
 .home-sa-alltxt { font-family:var(--k-sans); font-weight:500; font-size:13px; color:var(--k-goldt); white-space:nowrap; }
 .home-sa-allrow:hover .home-sa-alltxt { color:var(--k-ink); }
+/* Two see-all links (Notes, Tables) side by side underneath the boxes. */
+.home-sa-allrow2 { display:flex; flex-wrap:wrap; gap:8px 26px; padding:16px 0 0; }
+.home-sa-all2 { background:none; border:0; cursor:pointer; padding:0; text-align:left; }
+.home-sa-all2:hover .home-sa-alltxt { color:var(--k-ink); }
 .home-sa-quiet { font-family:var(--k-sans); font-size:12px; color:var(--k-mute); }
 .home-sa-sp { border-bottom:1px solid var(--k-line); }
 .home-sa-h { display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:4px 12px; align-items:baseline; padding:14px 0; cursor:pointer; }
