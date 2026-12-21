@@ -5653,7 +5653,7 @@ const KNAV_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI
 // never drift. `pick` adds data-knav-pick (which closes the Menu overlay on tap);
 // Today's copy leaves it off since there's no overlay to close. (Robin, 2026-12-09.)
 function mobilePrimDefs() {
-  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes']].filter(([l, a, views, m]) => modOn(m));
+  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
 }
 function mobilePrimsHtml(curType, pick) {
   return mobilePrimDefs().map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
@@ -5930,7 +5930,7 @@ function navGroupsHtml(v) {
     const cols = mobGroups.map((g, i) => `<div class="knav-c-group">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
       ${g.id === 'keep' ? `<div class="knav-c-prims knav-tools-prims">${cPrims}</div>` : ''}
-      <div class="knav-c-tools">${g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
+      <div class="knav-c-tools">${(g.id === 'keep' ? `<button class="knav-c-tool" data-open-tables data-knav-pick>Tables</button>` : '') + g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
     </div>`).join('');
     contents = `<div class="knav-contents">
       <div class="knav-c-head"><span class="eyebrow">Menu</span><span class="knav-c-hint">${PK('⌘/')} · type to search</span><button class="knav-c-x" data-knav-contents aria-label="Close" title="Close">Close</button></div>
