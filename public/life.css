@@ -11071,7 +11071,7 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   .knav-p .knav-mail-n, .knav-g .knav-g-b{ margin-left:auto; }
   .knav-p:hover, .knav-g:hover{ color:var(--k-goldt); }
   .knav-p.here, .knav-g.here, .knav-g.open{
-    color:var(--k-goldt); background:var(--glass); border-color:var(--glass-edge);
+    color:var(--k-goldt); background:var(--k-mine); border-color:transparent;
     border-bottom:0;
   }
   /* a single hairline sets the group menus apart from the daily surfaces */
@@ -11079,7 +11079,7 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   .knav-sep{ display:none !important; }
   /* the utilities drop to the foot of the rail, stacked and quiet */
   .knav-right{
-    flex-direction:column; align-items:stretch; margin:auto 0 0; gap:0;
+    flex-direction:column; align-items:stretch; margin:14px 0 0; gap:0;
     padding-top:12px; border-top:1px solid var(--k-line); flex:none;
   }
   .knav-right > *{ justify-content:flex-start; padding:9px 12px !important; font-size:15px; }
@@ -12524,12 +12524,14 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-main { min-width:0; }
 /* Robin: Calendar · On your radar · Mail as a tabbed band. The active tab is
    gold-underlined (the top-nav / mail-pile pattern); its content sits below. */
-.home-ltabs { display:flex; flex-wrap:wrap; gap:clamp(20px,2.8vw,38px); align-items:flex-end; border-bottom:1px solid var(--k-line); }
-/* Robin: the tab labels match the Messages/Readings headers - Cormorant 500, 26-30. */
-.home-ltab { background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:4px 0 12px; font-family:var(--k-serif); font-weight:500; font-size:clamp(26px,2.2vw,30px); line-height:1.05; color:var(--k-mute); cursor:pointer; display:inline-flex; align-items:baseline; gap:9px; transition:color .16s; }
-.home-ltab:hover { color:var(--k-goldt); }
-.home-ltab.on { color:var(--k-ink); border-bottom-color:var(--k-gold); }
-.home-ltab-n { font-family:var(--k-sans); font-weight:600; font-size:13px; font-style:normal; color:var(--k-mute); }
+/* Robin, 2026-12-21: the Today tabs read as a grid of filled buttons, like the
+   mailbox piles - not big underlined serif labels. */
+.home-ltabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:8px; align-items:stretch; }
+.home-ltab { background:var(--k-soft); border:1px solid transparent; padding:13px 16px; font-family:var(--k-sans); font-weight:500; font-size:16px; line-height:1.1; color:var(--k-mute); cursor:pointer; display:inline-flex; align-items:center; gap:8px; min-width:0; transition:color .16s, background .16s, border-color .16s; text-align:left; }
+.home-ltab:hover { color:var(--k-goldt); background:var(--k-mine); }
+.home-ltab.on { color:var(--k-ink); background:var(--k-mine); border-color:var(--glass-edge); }
+.home-ltab.on .home-ltab-n { color:var(--k-goldt); }
+.home-ltab-n { font-family:var(--k-sans); font-weight:600; font-size:13px; font-style:normal; color:var(--k-mute); margin-left:auto; flex:none; }
 .home-ltab-n.hot { color:var(--k-goldt); }
 .home-ltab-body { padding:18px 0 4px; animation:kfade .35s cubic-bezier(.2,.7,.2,1); }
 .home-ltab-body .rdr-grp { margin-top:8px; }
@@ -12569,7 +12571,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
   /* the band fills the right column, rising to sit level with the greeting, stacked */
   .home-flow.home-twocol > .home-sn-band{
     grid-column:2; align-self:start;
-    grid-template-columns:1fr; gap:clamp(30px,2.6vw,44px); margin-top:46px;
+    grid-template-columns:1fr; gap:clamp(30px,2.6vw,44px); margin-top:12px;
   }
   /* The brandtab stays in two-column mode now that it carries the Mail / Messages
      dots - it sits at the top-right of the greeting, clear of the band. (2026-12-21.) */
