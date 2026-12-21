@@ -21729,7 +21729,11 @@ function renderMail(loading) {
   const emptyHtml = !threads.length ? (loading ? '<div class="mail-empty2">Loading…</div>'
     : isSort ? '<div class="mail-empty2"><div class="mail-empty2-t">Nothing left to sort.</div><div class="mail-empty2-s">Start with Urgent – it’s waiting for you.</div></div>'
     : '<div class="mail-empty2"><div class="mail-empty2-t">Nothing here.</div><div class="mail-empty2-s">Try another word, or another account.</div></div>') : '';
-  const err = m.error ? `<div class="cal-warn">${esc(m.error)}</div>` : '';
+  const err = m.error
+    ? (mailNeedsSignIn(m.error)
+        ? `<button type="button" class="mail-err-reconnect" data-open-mailaccounts title="${esc(m.error)}">This account needs reconnecting. Update its password.<span class="mer-go">Reconnect →</span></button>`
+        : `<div class="cal-warn">${esc(m.error)}</div>`)
+    : '';
   // The breadcrumb is just "Today · Mail"; the menubar ← closes an open email
   // (navBack) and leaves Mail.
   // Reading a message: "Mail" becomes a clickable crumb that drops back to the inbox,
