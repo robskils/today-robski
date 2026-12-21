@@ -1602,6 +1602,11 @@ function newTabBtnHtml() { return `<button class="crumb-newtab" data-tab-new tit
 // in a box like +Tab".) Same data-newmenu-toggle handler as the old + icon, so it still opens
 // the New menu.
 function newBtnHtml() { return `<button class="crumb-newtab" data-newmenu-toggle aria-haspopup="dialog" title="New" aria-label="New"><span class="crumb-newtab-i" aria-hidden="true">+</span>New</button>`; }
+// The breadcrumb's right-hand cluster: the icon row, + New, + Tab and the Kaya seal,
+// in one tight group that matches Today's brandtab (gap:6px, inner margins zeroed) so
+// every page's row reads the same. (Robin, 2026-12-21: "make it like the today page …
+// apply this to all relevant pages.") Desktop only - its parts already hide ≤820px.
+function crumbToolsHtml() { return `<div class="crumb-tools">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>`; }
 // Two quiet line-glyph buttons that sit just left of +Tab, on every page: Mail and
 // Messages, each wearing a small gold dot only when something new has arrived. They
 // replace the old full-width arrival banners - a received email or message now shows
@@ -1662,7 +1667,7 @@ function crumbNav(trail, areaId, backAttr, opts = {}) {
   // Task page's Star · Share · Assign · Delete), so there's no second header row
   // to overlap. The crumb stays a direct #pane child, so its §70 alignment holds.
   const back = (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : '';
-  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}</div>`;
+  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${crumbToolsHtml()}</div>`;
 }
 // A quick-capture menu that rides in the breadcrumb row on every page: one "+ New"
 // button opening a small submenu of the things you make. Same quickAdd verbs the
@@ -14837,7 +14842,7 @@ function renderAreaV4() {
   const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span>`;
 
   $('#pane').innerHTML = `
-    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}</div>
+    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${crumbToolsHtml()}</div>
     <div class="kwrap kpage kpage-area av3 av4">
       <div class="av3-head">
         <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(num)}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>
