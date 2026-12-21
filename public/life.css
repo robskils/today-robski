@@ -7456,6 +7456,18 @@ button.pal-smart-btn:hover { background:color-mix(in srgb,var(--accent) 16%,var(
 .crumb-newtab:hover { border-color:var(--k-gold); color:var(--k-goldt); }
 .crumb-newtab-i { color:var(--k-gold); font-size:17px; line-height:1; margin-top:-1px; }
 @media (max-width:820px){ .crumb-newtab { display:none; } }
+/* §21b Mail + Messages glyphs, just left of +Tab on every page. Quiet line icons that
+   wear a small gold dot when a new email / message has arrived - they stand in for the
+   old full-width arrival banners. (Robin, 2026-12-21.) */
+.knotes { display:inline-flex; align-items:center; gap:2px; margin-left:auto; flex:0 0 auto; }
+.knotes + .crumb-newtab { margin-left:10px; }
+.home-brandtab .knotes { margin-left:0; }
+.knote { position:relative; display:inline-flex; align-items:center; justify-content:center; width:34px; height:30px; padding:0; background:none; border:0; cursor:pointer; color:var(--k-mute); transition:color .16s; }
+.knote:hover { color:var(--k-goldt); }
+.knote.has { color:var(--k-ink); }
+.knote-g { width:20px; height:20px; display:block; }
+.knote-dot { position:absolute; top:2px; right:5px; width:7px; height:7px; border-radius:50%; background:var(--k-gold); }
+@media (max-width:820px){ .knotes { display:none; } }
 .tabstrip-legacy { position:sticky; top:0; z-index:25; display:flex; align-items:center; gap:4px; height:44px; box-sizing:border-box; padding:6px 14px; background:color-mix(in srgb,var(--paper) 90%,transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); overflow:visible; }
 .tabstrip::-webkit-scrollbar { display:none; }
 .tabstrip .tab { display:inline-flex; align-items:center; gap:7px; max-width:190px; min-width:0; padding:6px 11px 6px 12px; border-radius:0; border:1px solid var(--line); background:color-mix(in srgb,var(--card) 45%,transparent); color:var(--ink-3); font-size:14px; white-space:nowrap; flex:0 1 auto; transition:background .12s,color .12s,border-color .12s,box-shadow .12s; }
@@ -12545,9 +12557,8 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
     grid-column:2; align-self:start;
     grid-template-columns:1fr; gap:clamp(30px,2.6vw,44px); margin-top:46px;
   }
-  /* the greeting's seal + New-tab would clash with the band in the top-right; the
-     left rail already carries the brand seal and New, so drop it here */
-  .home-flow.home-twocol .home-brandtab{ display:none; }
+  /* The brandtab stays in two-column mode now that it carries the Mail / Messages
+     dots - it sits at the top-right of the greeting, clear of the band. (2026-12-21.) */
 }
 .home-sa-head { display:flex; align-items:baseline; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--k-ink); }
 .home-sa-title { font-family:var(--k-serif); font-weight:500; font-size:clamp(26px,2.2vw,30px); line-height:1.05; color:var(--k-ink); white-space:nowrap; }

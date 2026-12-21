@@ -1597,6 +1597,26 @@ function areaLinkHtml(areaId) {
 // so it's hidden on phones. One source, used by crumbNav and the Space crumb. See
 // CLAUDE.md §21. (Robin, 2026-11-06: "be consistent… put it in the design system".)
 function newTabBtnHtml() { return `<button class="crumb-newtab" data-tab-new title="New tab (${PK('⌥⌘T')})" aria-label="New tab"><span class="crumb-newtab-i" aria-hidden="true">+</span>Tab</button>`; }
+// Two quiet line-glyph buttons that sit just left of +Tab, on every page: Mail and
+// Messages, each wearing a small gold dot only when something new has arrived. They
+// replace the old full-width arrival banners - a received email or message now shows
+// as a dot here instead of a bar across the top. (Robin, 2026-12-21.)
+const KNOTE_MAIL_G = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="16" height="12"/><path d="M3.5 6 11 12l7.5-6"/></svg>';
+const KNOTE_MSG_G = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h16v10H9l-4 4v-4H3z"/></svg>';
+function mailMsgIconsHtml() {
+  const onMail = state.view && (state.view.type === 'mail' || state.view.type === 'mailaccounts');
+  const onMsg = state.view && state.view.type === 'messages';
+  const bits = [];
+  if (modOn('mail')) {
+    let n = 0; try { n = onMail ? 0 : mailNewItems().filter((m) => mailMsgTs(m) > mailLookedTs()).length; } catch {}
+    bits.push(`<button class="knote${n ? ' has' : ''}" data-open-mail title="${n ? `${n} new ${n === 1 ? 'email' : 'emails'} · open Mail` : 'Mail'}" aria-label="${n ? `${n} new mail, open Mail` : 'Open Mail'}">${KNOTE_MAIL_G}${n ? '<span class="knote-dot" aria-hidden="true"></span>' : ''}</button>`);
+  }
+  if (modOn('contacts')) {
+    const n = onMsg ? 0 : unreadMsgs();
+    bits.push(`<button class="knote${n ? ' has' : ''}" data-open-messages title="${n ? `${n} new message${n === 1 ? '' : 's'} · open Messages` : 'Messages'}" aria-label="${n ? `${n} new messages, open Messages` : 'Open Messages'}">${KNOTE_MSG_G}${n ? '<span class="knote-dot" aria-hidden="true"></span>' : ''}</button>`);
+  }
+  return bits.length ? `<span class="knotes" aria-hidden="false">${bits.join('')}</span>` : '';
+}
 function crumbNav(trail, areaId, backAttr, opts = {}) {
   // THE one breadcrumb for the whole app (Robin, 2026-11-03: make them consistent -
   // same place, same style, on every page but Today). An unboxed, static Jost line
@@ -1625,7 +1645,7 @@ function crumbNav(trail, areaId, backAttr, opts = {}) {
   // Task page's Star · Share · Assign · Delete), so there's no second header row
   // to overlap. The crumb stays a direct #pane child, so its §70 alignment holds.
   const back = (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : '';
-  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${newTabBtnHtml()}</div>`;
+  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${mailMsgIconsHtml()}${newTabBtnHtml()}</div>`;
 }
 // A quick-capture menu that rides in the breadcrumb row on every page: one "+ New"
 // button opening a small submenu of the things you make. Same quickAdd verbs the
@@ -5845,8 +5865,8 @@ function navGroupsHtml(v) {
   const wordmark = `<button type="button" class="knav-brand" data-view-home title="Today" aria-label="Today"><span class="knav-seal" aria-hidden="true"></span><em class="brand-word">Kaya</em></button>`;
   // §71: the four daily tools, one click each in the bar (desktop). Each lights up
   // on its own page; Mail carries its to-sort count. (Robin, 2026-11-05.)
-  const PRIMS = [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];   // Messages now lives on the right, between New and Notepad (Robin, 2026-11-27)
-  const primTabs = PRIMS.filter(([l, a, views, mod]) => modOn(mod)).map(([label, attr, views]) => {
+  const PRIMS = [['Today', 'data-view-home', ['home'], null], ['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];   // Today leads the rail -> Home (Robin, 2026-12-21). Messages lives on the right, between New and Notepad (Robin, 2026-11-27)
+  const primTabs = PRIMS.filter(([l, a, views, mod]) => mod == null || modOn(mod)).map(([label, attr, views]) => {
     const here = views.includes((v && v.type) || '');
     const n = label === 'Mail' ? mailHeaderCount() : (label === 'Messages' && typeof navUnread === 'function') ? navUnread() : 0;
     return `<button class="knav-p${here ? ' here' : ''}" ${attr}><span class="knav-p-l">${esc(label)}</span>${n ? `<i class="knav-mail-n">${n}</i>` : ''}</button>`;
@@ -10535,8 +10555,6 @@ function renderHome() {
   $('#pane').innerHTML = `
     <div class="kwrap kpage kpage-home">
     <div class="home home-v3">
-      ${homeArrivalHtml()}
-      ${homeMsgArrivalHtml()}
       ${alerts ? `<div class="home-alerts">${alerts}</div>` : ''}
       <div id="qt-wrap"></div>
       <div class="home-flow home-twocol">
@@ -10548,7 +10566,7 @@ function renderHome() {
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
-          <div class="home-brandtab">${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
+          <div class="home-brandtab">${mailMsgIconsHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today">
@@ -14796,7 +14814,7 @@ function renderAreaV4() {
   const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span>`;
 
   $('#pane').innerHTML = `
-    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${newTabBtnHtml()}</div>
+    <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${mailMsgIconsHtml()}${newTabBtnHtml()}</div>
     <div class="kwrap kpage kpage-area av3 av4">
       <div class="av3-head">
         <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(num)}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>
@@ -19425,7 +19443,10 @@ function renderMailArrival() {
   // On Today the arrival line is rendered inline (homeArrivalHtml, left-aligned),
   // so suppress this global floating one there to avoid a duplicate. (Robin.)
   const onHome = state.view && state.view.type === 'home';
-  const html = onHome ? '' : `${(modOn('mail') && !state.mailSheet) ? mailArrivalLine() : ''}${msgArrivalLine()}`;
+  // The full-width arrival banners are retired: a new email or message now shows as a
+  // small gold dot on the Mail / Messages glyphs by +Tab (mailMsgIconsHtml). Keep this
+  // mount tidy by rendering nothing. (Robin, 2026-12-21.)
+  const html = '';
   if (!html) { if (el) el.remove(); return; }
   // Mount it at the TOP of the content column, in normal flow, so it PUSHES the page
   // down rather than floating over the breadcrumb - and it scrolls away under the
