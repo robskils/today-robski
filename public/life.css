@@ -10447,13 +10447,18 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
 .mail-tb-write { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.24em; text-transform:uppercase; padding:14px 22px; cursor:pointer; white-space:nowrap; }
 .mail-tb-write:hover { background:color-mix(in oklab,var(--accent),var(--ink) 16%); }
 
-.mail-piles { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 40px; margin-top:36px; border-bottom:1px solid var(--line); }
-.mail-piles-row { display:flex; flex-wrap:wrap; gap:0 clamp(22px,3vw,44px); }
-.mail-pile { display:flex; align-items:baseline; gap:7px; background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:0 0 12px; cursor:pointer; text-align:left; color:var(--ink-2); transition:color .18s; white-space:nowrap; }
+/* The folder/pile selector. A tidy aligned grid rather than a ragged wrapping row -
+   the columns line up, each pile a small cell with its count, the open one filled in
+   quiet gold. Adapts the column count to the pane so a label never clips. (Robin,
+   2026-12-21: "the inbox, important, urgent buttons need to look much better.") */
+.mail-piles { display:block; margin-top:36px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.mail-piles-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:2px 6px; }
+.mail-pile { display:flex; align-items:baseline; gap:7px; min-width:0; background:none; border:0; padding:8px 11px; cursor:pointer; text-align:left; color:var(--ink-2); transition:color .18s, background .18s; white-space:nowrap; }
 .mail-pile:hover { color:var(--k-goldt); }
-.mail-pile.on { color:var(--ink); border-bottom-color:var(--accent); }
-.mail-pile-l { font-family:var(--msans); font-weight:500; font-size:16px; }
-.mail-pile-c { font-family:var(--msans); font-weight:600; font-size:13px; color:var(--ink-3); }
+.mail-pile.on { color:var(--ink); background:var(--glass); }
+.mail-pile.on .mail-pile-l { color:var(--k-goldt); }
+.mail-pile-l { font-family:var(--msans); font-weight:500; font-size:16px; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.mail-pile-c { font-family:var(--msans); font-weight:600; font-size:13px; color:var(--ink-3); flex:none; }
 .mail-pile-c.hot { color:var(--k-goldt); }
 .mail-folds { margin-left:auto; display:flex; gap:22px; padding-bottom:18px; }
 .mail-foldlink { background:none; border:0; font-family:var(--msans); font-size:14px; color:var(--ink-2); cursor:pointer; white-space:nowrap; }
@@ -14057,15 +14062,17 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   .mail-twopane .tool-foot { flex:0 0 auto; margin-top:0; }
 
-  /* Right column: the header (From/To, subject, action bar) stays put, only the message
-     BODY scrolls. A plain flex child, never position:sticky, so it cannot drift. */
+  /* Right column: the WHOLE reader scrolls as one - From/To, subject, the action bar and
+     the message body move together, rather than a fixed header over a scrolling body.
+     So the reader column itself is the scroller and nothing inside it scrolls on its own.
+     (Robin, 2026-12-21: "when I scroll an email I'd like it all to scroll, not just the
+     content, but the menu and the title above too.") */
   /* The reading pane is a query container (named mailrc), so the action bar can collapse
      to stacked dropdowns when the pane itself is slim - see @container in daylight.css.
      Safe here because the bar is position:static in the two-pane (no sticky). (Robin.) */
-  .mail-twopane .mail-readercol { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:2px 0 0 clamp(22px,2.4vw,40px); container-type:inline-size; container-name:mailrc; }
-  .mail-twopane .mail-reader-card { display:flex; flex-direction:column; min-height:0; flex:1 1 auto; }
-  .mail-twopane .mail-ar-panel { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:24px; }
-  .mail-twopane .mail-ar-below { flex:0 0 auto; }
+  .mail-twopane .mail-readercol { min-width:0; display:block; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:2px 0 32px clamp(22px,2.4vw,40px); container-type:inline-size; container-name:mailrc; }
+  .mail-twopane .mail-reader-card { display:block; }
+  .mail-twopane .mail-ar-panel { overflow:visible; }
   .mail-twopane .mail-reader-back { display:none; }
   .mail-twopane .mail-ar-triage { position:static; }
   .mail-twopane .mail-ar-bar { position:static; }
