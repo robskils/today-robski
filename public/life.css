@@ -14092,7 +14092,7 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-left:16px; padding-right:20px; border-right:1px solid var(--k-line); }
   .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow { flex:0 0 auto; }
   .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow { display:none; }
-  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:12px; padding-bottom:14px; background:var(--k-bg); }
+  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding-top:22px; padding-bottom:24px; background:var(--k-bg); }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the
      whole pane and left the message LIST a sliver (Robin, 2026-12-21: "only the tiny bit
@@ -14106,7 +14106,7 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-searchrow.nx-searchrow { margin-bottom:8px; }
   .mail-twopane .mail-searchrow .cvx-search { font-size:clamp(24px,2.4vw,30px); }
   .mail-twopane .mail-pile { padding:6px 14px; }
-  .mail-twopane .mail-piles-row { gap:5px; }
+  .mail-twopane .mail-piles-row { gap:10px; }
   .mail-twopane .mail-main-top { padding:8px 0 6px; }
   .mail-twopane .mail-main-top:empty { padding:0; }
   .mail-twopane .tool-foot { flex:0 0 auto; margin-top:0; }
