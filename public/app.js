@@ -19529,7 +19529,7 @@ async function openMail(openKey, opts = {}) {
   // staleness reset throw the key away. (Robin: open-in-mail opened only the tool.)
   if (openKey && opts.row) { state.mail.snapMsgs = state.mail.snapMsgs || {}; state.mail.snapMsgs[openKey] = opts.row; }
   if (mailReopenStale() && !state.mail.composing && !opts.explicit) { state.mail.open = null; openKey = null; state.mail.account = 'all'; }
-  if (!openKey && !state.mail.composing) state.mail.open = null;   // a conscious entry into Mail lands on the inbox with everything closed - don't reopen the last message (Robin, 2026-11-13)
+  if (!openKey && !state.mail.composing) { state.mail.open = null; state.mail._autoOpenFirst = true; }   // a conscious entry into Mail lands on the inbox with everything closed - don't reopen the LAST message (Robin, 2026-11-13); instead open the FIRST one once the list is in, so you land reading, not on "Select a message" (Robin, 2026-12-21)
   state.view = openKey ? { type: 'mail', open: openKey } : { type: 'mail' };
   // Fresh entry into Mail: no box history yet, so the first Back leaves Mail.
   if (!openKey) state.mail.boxStack = [];
@@ -21724,6 +21724,23 @@ function renderMail(loading) {
     return;
   }
   const threads = mailVisibleThreads();
+  // Opening the inbox lands you reading the first email rather than on an empty
+  // "Select a message". One-shot, set by a fresh entry in openMail: the desktop
+  // two-pane only, the inbox only, never over a message you're already reading or
+  // a draft, and cleared the moment it fires so closing that email won't reopen
+  // it. The "first" is the top row as drawn - newest first, matching
+  // mailDayGroupsHtml's sort. (Robin, 2026-12-21: "when I open the inbox, open
+  // the first one by default".)
+  if (m._autoOpenFirst && !m.open && !m.composing) {
+    const twoPane = typeof matchMedia === 'function' && matchMedia('(min-width:821px)').matches;
+    const onInbox = (m.folder || 'inbox') === 'inbox';
+    if (twoPane && onInbox && threads.length) {
+      const top = threads.slice().sort((a, b) => (new Date(b.latest.date) - new Date(a.latest.date)) || 0)[0];
+      const firstKey = top && top.latest ? top.latest._key : null;
+      if (firstKey) { m._autoOpenFirst = false; openMessage(firstKey); return; }
+    }
+    if (!twoPane || !onInbox) m._autoOpenFirst = false;   // mobile single-pane, or moved off the inbox: no auto-open
+  }
   const isSort = mailSelectedPile() === 'sort';
   // The search box says what it will search: just this folder when you're in Sent/
   // Archive/Spam/Bin, or all your mail from the inbox and triage piles.
