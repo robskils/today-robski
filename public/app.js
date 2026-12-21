@@ -5869,7 +5869,7 @@ function navGroupsHtml(v) {
   // so the nav is a complete, stable map you can reach anything from (Robin, 2026-12-21:
   // "show them all, even if not being used currently"). Today leads -> Home; Messages
   // sits beside Mail. On the desktop rail they lay out two-up (see .knav-prims grid).
-  const PRIMS = [['Today', 'data-view-home', ['home'], null], ['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Messages', 'data-open-messages', ['messages'], 'contacts'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];
+  const PRIMS = [['Today', 'data-view-home', ['home'], null], ['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Messages', 'data-open-messages', ['messages'], 'contacts'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard', 'connect', 'friends', 'daybookpeople', 'shared'], 'contacts']];
   const primTabs = PRIMS.map(([label, attr, views]) => {
     const here = views.includes((v && v.type) || '');
     const n = label === 'Mail' ? mailHeaderCount() : (label === 'Messages' && typeof navUnread === 'function') ? navUnread() : 0;
