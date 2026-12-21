@@ -11015,6 +11015,8 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
    (<768) keep their own bars, untouched. setNavH() sets --navh to 0 here,
    so sticky breadcrumbs/toolbars pin at the very top of the content.
    ─────────────────────────────────────────────────────────────────────── */
+/* the rail foot's settings grid; only the rail (>=1101px) shows it */
+.knav-foot { display:none; }
 @media (min-width:1101px){
   :root{ --rail-w:248px; }
   .app-shell{ padding-left:var(--rail-w); }
@@ -11066,6 +11068,22 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   .app-shell .knav-scrim{ top:0; left:var(--rail-w); right:0; }
   /* the capture bar centres on the content area, not the whole viewport */
   .cap-bar{ left:calc(50% + (var(--rail-w) / 2)); }
+  /* the old content-foot row (theme · Settings · Admin · Guide) now sits in the
+     rail foot as a quiet 2-up grid; hide the full-width footer at rail width */
+  .app-foot{ display:none; }
+  .knav-foot{
+    display:grid; grid-template-columns:1fr 1fr; gap:1px;
+    margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); flex:none;
+  }
+  .knav-f{
+    background:none; border:1px solid transparent; cursor:pointer;
+    font-family:'Jost',system-ui,sans-serif; font-size:13.5px; color:var(--k-mute);
+    padding:9px 10px; text-align:center;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:color .14s, border-color .14s, background .14s;
+  }
+  .knav-f:hover{ color:var(--k-goldt); }
+  .knav-f.here{ color:var(--k-goldt); background:var(--glass); border-color:var(--glass-edge); }
 }
 .knav-find-btn, .knav-contents-btn { background:none; border:0; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:14px; color:var(--ink-2); white-space:nowrap; display:inline-flex; align-items:center; gap:6px; padding:6px 0; }
 .knav-find-btn kbd { font:inherit; font-size:11px; letter-spacing:.08em; color:var(--ink-3); }

@@ -5860,6 +5860,15 @@ function navGroupsHtml(v) {
   // back and Esc still work. The header's inner content sits in the same container
   // as the page (max-width + gutter), so the logo, the breadcrumb and the page
   // title all share one left edge. (Robin, 2026-11-03.)
+  // The rail (>=1101px) folds the quiet footer row - theme · Settings · Admin ·
+  // Guide - into its foot as a 2-up grid, reusing the same data-* hooks so the
+  // existing handlers fire; .app-foot is hidden at rail width. (Robin, 2026-12-21.)
+  const footMeta = `<div class="knav-foot" aria-label="Settings">`
+    + (themeLocked() ? '' : `<button class="knav-f" data-theme-toggle title="Theme">${esc(themeLabel())}</button>`)
+    + `<button class="knav-f${v && v.type === 'settings' ? ' here' : ''}" data-open-settings>${t('nav.settings')}</button>`
+    + (state.me && state.me.id === 1 ? `<button class="knav-f${v && v.type === 'admin' ? ' here' : ''}" data-open-admin>${t('nav.admin')}</button>` : '')
+    + `<button class="knav-f" data-open-guide>${t('nav.guide')}</button>`
+    + `</div>`;
   const header = `<div class="knav-bar"><div class="knav-inner">
       ${mobileBackHtml()}
       ${wordmark}
@@ -5876,6 +5885,7 @@ function navGroupsHtml(v) {
         <button class="knav-help-btn" data-guide-help aria-haspopup="dialog">Help</button>
         <button class="knav-contents-btn${kn.contents ? ' on' : ''}" data-knav-contents>${kn.contents ? 'Close' : 'Menu'}</button>
       </div>
+      ${footMeta}
     </div></div>`;
   // ── fold-down sheet (desktop), when a group is open ──
   let sheet = '';
