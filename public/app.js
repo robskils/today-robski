@@ -1603,10 +1603,22 @@ function newTabBtnHtml() { return `<button class="crumb-newtab" data-tab-new tit
 // as a dot here instead of a bar across the top. (Robin, 2026-12-21.)
 const KNOTE_MAIL_G = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="16" height="12"/><path d="M3.5 6 11 12l7.5-6"/></svg>';
 const KNOTE_MSG_G = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h16v10H9l-4 4v-4H3z"/></svg>';
+// Global-tool glyphs (line icons, same weight as the mail/message marks). They sit in
+// the breadcrumb/brand cluster now, moved out of the rail. (Robin, 2026-12-21.)
+const KICON_NEW = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M11 5.5v11M5.5 11h11"/></svg>';
+const KICON_NOTE = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="12" height="15"/><path d="M8 8h6M8 11h6M8 14h4" stroke-linecap="round"/></svg>';
+const KICON_SEARCH = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5"/><path d="M14 14l4 4"/></svg>';
+const KICON_HELP = '<svg class="knote-g" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="M9 9a2 2 0 1 1 2.6 1.9c-.6.2-.9.6-.9 1.3"/><path d="M11 15.2v.1"/></svg>';
 function mailMsgIconsHtml() {
   const onMail = state.view && (state.view.type === 'mail' || state.view.type === 'mailaccounts');
   const onMsg = state.view && state.view.type === 'messages';
   const bits = [];
+  // New, Notepad, Search, Help - the rail's old tools, now icons to the left of the
+  // mail/message marks. Clicks run the same delegated handlers, so they work here.
+  bits.push(`<button class="knote knote-tool" data-newmenu-toggle aria-haspopup="dialog" title="New" aria-label="New">${KICON_NEW}</button>`);
+  bits.push(`<button class="knote knote-tool" data-notepad-open title="Notepad (${PK('⌘J')})" aria-label="Notepad">${KICON_NOTE}</button>`);
+  bits.push(`<button class="knote knote-tool" data-knav-find title="Search (${PK('⌘K')})" aria-label="Search">${KICON_SEARCH}</button>`);
+  bits.push(`<button class="knote knote-tool" data-open-guide aria-haspopup="dialog" title="Help and guide" aria-label="Help">${KICON_HELP}</button>`);
   if (modOn('mail')) {
     let n = 0; try { n = onMail ? 0 : mailNewItems().filter((m) => mailMsgTs(m) > mailLookedTs()).length; } catch {}
     bits.push(`<button class="knote${n ? ' has' : ''}" data-open-mail title="${n ? `${n} new ${n === 1 ? 'email' : 'emails'} · open Mail` : 'Mail'}" aria-label="${n ? `${n} new mail, open Mail` : 'Open Mail'}">${KNOTE_MAIL_G}${n ? '<span class="knote-dot" aria-hidden="true"></span>' : ''}</button>`);
@@ -5902,10 +5914,6 @@ function navGroupsHtml(v) {
       <div class="knav-groups">${groupTabs}</div>
       <span class="knav-sep" aria-hidden="true"></span>
       <div class="knav-right">
-        <button class="knav-new-btn${(state.home && state.home.newMenu) ? ' on' : ''}" data-newmenu-toggle aria-haspopup="dialog" title="Add to Kaya">New</button>
-        <button class="knav-np-btn${(state.notepad && state.notepad.open) ? ' on' : ''}" data-notepad-open title="Notepad (${PK('⌘J')})">Notepad</button>
-        <button class="knav-find-btn${kn.find ? ' on' : ''}" data-knav-find>Search <kbd>${PK('⌘K')}</kbd>${knavFindBadge() ? `<span class="knav-g-b">${knavFindBadge()}</span>` : ''}</button>
-        <button class="knav-help-btn" data-guide-help aria-haspopup="dialog">Help</button>
         <button class="knav-contents-btn${kn.contents ? ' on' : ''}" data-knav-contents>${kn.contents ? 'Close' : 'Menu'}</button>
       </div>
       ${footMeta}
