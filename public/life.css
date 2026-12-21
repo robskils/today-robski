@@ -11060,10 +11060,10 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
     flex-direction:column; align-items:stretch; height:auto; gap:1px; min-width:0;
     margin:0;
   }
-  /* The eight daily surfaces lay out two-up in the rail - a compact grid of buttons,
-     not one tall list (Robin, 2026-12-21: "two columns"). */
+  /* The eight daily surfaces as one tall list, one per line (Robin, 2026-12-21:
+     "one item per line" - reverted from the brief two-up grid). */
   .knav-prims{
-    display:grid; grid-template-columns:1fr 1fr; align-items:stretch; height:auto;
+    display:grid; grid-template-columns:1fr; align-items:stretch; height:auto;
     gap:3px; min-width:0; margin:0;
   }
   .knav-prims .knav-p{ padding:10px 11px; }
@@ -11097,16 +11097,16 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   /* the capture bar centres on the content area, not the whole viewport */
   .cap-bar{ left:calc(50% + (var(--rail-w) / 2)); }
   /* the old content-foot row (theme · Settings · Admin · Guide) now sits in the
-     rail foot as a quiet 2-up grid; hide the full-width footer at rail width */
+     rail foot as a quiet single-column list; hide the full-width footer at rail width */
   .app-foot{ display:none; }
   .knav-foot{
-    display:grid; grid-template-columns:1fr 1fr; gap:1px;
+    display:grid; grid-template-columns:1fr; gap:1px;
     margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); flex:none;
   }
   .knav-f{
     background:none; border:1px solid transparent; cursor:pointer;
     font-family:'Jost',system-ui,sans-serif; font-size:13.5px; color:var(--k-mute);
-    padding:9px 10px; text-align:center;
+    padding:9px 12px; text-align:left;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
     transition:color .14s, border-color .14s, background .14s;
   }
