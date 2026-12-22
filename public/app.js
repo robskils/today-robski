@@ -1667,7 +1667,7 @@ function crumbNav(trail, areaId, backAttr, opts = {}) {
   // Task page's Star · Share · Assign · Delete), so there's no second header row
   // to overlap. The crumb stays a direct #pane child, so its §70 alignment holds.
   const back = (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : '';
-  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${crumbToolsHtml()}</div>`;
+  return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${crumbPinHtml()}${crumbToolsHtml()}</div>`;
 }
 // A quick-capture menu that rides in the breadcrumb row on every page: one "+ New"
 // button opening a small submenu of the things you make. Same quickAdd verbs the
@@ -9598,18 +9598,51 @@ function pinShell(openAttr, title, accent, glimpse, meta, k, id) {
 // The tools you can pin as a shortcut on the Today shelf (Robin, 2026-12-22: "pin
 // an app there i.e. Routines - a link to the routines tool"). Each is gated by its
 // module and opens the tool when the pin card is tapped.
+// Every tool you can pin to Today. `match(view)` says when you're on that tool's page,
+// so the breadcrumb can offer "Pin to Today" there (Robin, 2026-12-22: "when I'm on an
+// app page I can pin it from there ... pin Tarot or whatever, not just Insight"). `go`
+// reopens it from a shelf card. Horoscope is a modal overlay with no breadcrumb, so it
+// isn't here.
 const TOOL_PINS = {
-  routines: { label: 'Routines', avail: () => modOn('today'),     go: () => openTracker() },
-  calendar: { label: 'Calendar', avail: () => modOn('calendar'),  go: () => openCalendar() },
-  tasks:    { label: 'Tasks',    avail: () => modOn('tasks'),     go: () => openTasks() },
-  mail:     { label: 'Mail',     avail: () => modOn('mail'),      go: () => openMail() },
-  notes:    { label: 'Notes',    avail: () => modOn('notes'),     go: () => openNotesList() },
-  contacts: { label: 'Contacts', avail: () => modOn('contacts'),  go: () => openContacts() },
-  insight:  { label: 'Insight',  avail: () => reflectOn(),        go: () => openWellbeing() },
-  money:    { label: 'Money',    avail: () => modOn('financial'), go: () => openMoney() },
-  reviews:  { label: 'Reviews',  avail: () => modOn('reviews'),   go: () => openReviews() },
+  routines: { label: 'Routines',      avail: () => modOn('today'),     go: () => openTracker(),          match: (v) => v.type === 'tracker' },
+  calendar: { label: 'Calendar',      avail: () => modOn('calendar'),  go: () => openCalendar(),         match: (v) => v.type === 'calendar' },
+  tasks:    { label: 'Tasks',         avail: () => modOn('tasks'),     go: () => openTasks(),            match: (v) => v.type === 'tasks' },
+  spaces:   { label: 'Spaces',        avail: () => true,               go: () => openAreasList(),        match: (v) => v.type === 'areas' },
+  mail:     { label: 'Mail',          avail: () => modOn('mail'),      go: () => openMail(),             match: (v) => v.type === 'mail' },
+  notes:    { label: 'Notes',         avail: () => modOn('notes'),     go: () => openNotesList(),        match: (v) => v.type === 'notes' },
+  tables:   { label: 'Tables',        avail: () => modOn('notes'),     go: () => openNotesList(),        match: (v) => v.type === 'tables' },
+  contacts: { label: 'Contacts',      avail: () => modOn('contacts'),  go: () => openContacts(),         match: (v) => v.type === 'contacts' },
+  journal:  { label: 'Journal',       avail: () => modOn('journal'),   go: () => openJournal(),          match: (v) => v.type === 'journal' && !v.mode },
+  dreams:   { label: 'Dream analyser', avail: () => modOn('dreams'),   go: () => openJournal('dreams'),  match: (v) => v.type === 'journal' && v.mode === 'dreams' },
+  coaching: { label: 'Coaching',      avail: () => modOn('coaching'),  go: () => openJournal('coaching'), match: (v) => v.type === 'journal' && v.mode === 'coaching' },
+  insight:  { label: 'Insight',       avail: () => reflectOn(),        go: () => openWellbeing(),        match: (v) => v.type === 'wellbeing' },
+  insights: { label: 'Insights',      avail: () => modOn('insights'),  go: () => openInsights(),         match: (v) => v.type === 'insights' },
+  tarot:    { label: 'Tarot',         avail: () => modOn('tarot'),     go: () => openTarot(),            match: (v) => v.type === 'tarot' },
+  iching:   { label: 'I Ching',       avail: () => modOn('iching'),    go: () => openIChing(),           match: (v) => v.type === 'iching' },
+  spirit:   { label: 'Spirit Cards',  avail: () => modOn('spirit'),    go: () => openSpiritCards(),      match: (v) => v.type === 'spirit' },
+  compass:  { label: 'Compass',       avail: () => modOn('compass'),   go: () => openCompass(),          match: (v) => v.type === 'compass' },
+  goals:    { label: 'Goals',         avail: () => modOn('goals'),     go: () => openGoals('goals'),     match: (v) => v.type === 'goals' },
+  wheel:    { label: 'Wheel of Life', avail: () => modOn('goals'),     go: () => openWheel(),            match: (v) => v.type === 'wheel' },
+  vision:   { label: 'Vision board',  avail: () => modOn('goals'),     go: () => openVisionWall(),       match: (v) => v.type === 'visionwall' },
+  reviews:  { label: 'Reviews',       avail: () => modOn('reviews'),   go: () => openReviews(),          match: (v) => v.type === 'reviews' },
+  money:    { label: 'Money',         avail: () => modOn('financial'), go: () => openMoney(),            match: (v) => v.type === 'money' || v.type === 'financial' },
+  library:  { label: 'Library',       avail: () => modOn('saved'),     go: () => openReadwatch(),        match: (v) => v.type === 'readwatch' },
+  events:   { label: 'Local Events',  avail: () => modOn('discover'),  go: () => openDiscover(),         match: (v) => v.type === 'discover' },
+  toolbox:  { label: 'Toolbox',       avail: () => modOn('timer'),     go: () => openToolbox(),          match: (v) => v.type === 'toolbox' },
 };
 function toolPinAvail(k) { const tp = TOOL_PINS[k]; try { return !!(tp && tp.avail()); } catch { return false; } }
+// Which pinnable tool (if any) the current page IS, so the breadcrumb can offer to pin it.
+function currentToolPin() {
+  const v = state.view; if (!v || !v.type) return null;
+  for (const key in TOOL_PINS) { const tp = TOOL_PINS[key]; try { if (tp.match && tp.match(v) && (!tp.avail || tp.avail())) return { key, label: tp.label }; } catch {} }
+  return null;
+}
+// The "Pin to Today" control that rides in the breadcrumb on a tool page.
+function crumbPinHtml() {
+  const tp = currentToolPin(); if (!tp) return '';
+  const on = isPinned('tool', tp.key);
+  return `<button class="crumb-pin${on ? ' on' : ''}" type="button" data-pin-toggle="tool:${esc(tp.key)}" aria-pressed="${on}" title="${on ? `${esc(tp.label)} is pinned to Today` : `Pin ${esc(tp.label)} to Today`}"><span class="crumb-pin-i" aria-hidden="true">${on ? '✓' : '+'}</span>${on ? 'Pinned' : 'Pin'}</button>`;
+}
 function pinCardHtml(e) {
   if (!e || !e.id || !e.k) return '';
   if (e.k === 'space') {
@@ -9673,13 +9706,11 @@ function homePinboardHtml() {
   const body = shelf
     ? `<div class="pb-shelf">${shelf}</div>`
     : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
-  // The shortcut picker: pin a tool (Routines, Mail, Money…) straight onto the shelf.
-  const menuOpen = !!(state.home && state.home.toolMenu);
-  const avail = Object.keys(TOOL_PINS).filter((k) => toolPinAvail(k) && !pinnedHas('tool', k));
-  const addBtn = `<button class="pb-add" type="button" data-toolpin-toggle aria-expanded="${menuOpen}">${menuOpen ? 'Close' : '+ Shortcut'}</button>`;
-  const menu = menuOpen ? `<div class="pb-toolmenu">${avail.length ? avail.map((k) => `<button class="pb-tooltile" type="button" data-pin-tool="${k}">${esc(TOOL_PINS[k].label)}</button>`).join('') : '<span class="pb-toolnone">Every tool is already on the shelf.</span>'}</div>` : '';
-  const foot = `<div class="pb-foot">Pin anything you want to keep close - a Space, note, table, task, person or tool.</div>`;
-  return `<section class="home-pinboard"><div class="pb-head"><div class="pb-head-t"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${addBtn}</div>${menu}${body}${foot}</section>`;
+  // Tools are pinned from their own page now (the breadcrumb's "Pin to Today"), so the
+  // shelf has no picker (Robin, 2026-12-22: "get rid of that ... when I'm on an app page
+  // I can pin it from there").
+  const foot = `<div class="pb-foot">Pin anything you want to keep close - a Space, note, table, task, person, tool or a card you draw. Open a tool and use "Pin to Today" in its breadcrumb.</div>`;
+  return `<section class="home-pinboard"><div class="pb-head"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${body}${foot}</section>`;
 }
 document.addEventListener('click', (ev) => {
   const x = ev.target.closest && ev.target.closest('[data-unpin]');
@@ -9719,13 +9750,6 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const k = b.getAttribute('data-open-tool'); const tp = TOOL_PINS[k];
   if (tp && toolPinAvail(k)) { try { tp.go(); } catch {} }
-});
-// The Pinned shelf's "+ Shortcut" picker: open the menu, then pin a tool from it.
-document.addEventListener('click', (ev) => {
-  const tgl = ev.target.closest && ev.target.closest('[data-toolpin-toggle]');
-  if (tgl) { ev.preventDefault(); ev.stopPropagation(); state.home = state.home || {}; state.home.toolMenu = !state.home.toolMenu; if (state.view && state.view.type === 'home') renderHome(); return; }
-  const add = ev.target.closest && ev.target.closest('[data-pin-tool]');
-  if (add) { ev.preventDefault(); ev.stopPropagation(); state.home = state.home || {}; state.home.toolMenu = false; togglePin('tool', add.getAttribute('data-pin-tool')); return; }
 });
 // Opening any card drops it on the Today shelf for a day. Capture phase, so it
 // still runs when the open handler stops the event; it only reads the id and never
@@ -10072,18 +10096,11 @@ function homeRadarBodyHtml() {
     });
     if (flow.length) {
       const live = flow.filter((o) => !g(o.id)).length;
-      // Today shows a handful so the Pinned shelf stays within reach; "See all" opens
-      // the rest in place (Robin, 2026-12-22: "limit the size of in view ... i have to
-      // scroll so much to get to the pinned area underneath").
-      const FEED_CAP = 4;
-      const showAll = !!fs.feedAll;
-      const shown = showAll ? flow : flow.slice(0, FEED_CAP);
-      const hidden = flow.length - shown.length;
-      const cards = shown.map(feedCard).join('');
-      const moreLink = hidden > 0
-        ? `<div style="display:flex;justify-content:center;padding-top:6px"><span data-feed-all="1" role="button" tabindex="0" style="font:500 14px Jost;color:var(--k-goldt);cursor:pointer">See all ${flow.length} in view →</span></div>`
-        : (showAll && flow.length > FEED_CAP ? `<div style="display:flex;justify-content:center;padding-top:6px"><span data-feed-all="0" role="button" tabindex="0" style="font:500 14px Jost;color:var(--k-mute);cursor:pointer">Show fewer</span></div>` : '');
-      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div style="display:flex;flex-direction:column;gap:10px">${cards}</div>${moreLink}</div>`);
+      // Every item shows; the In View column keeps a fixed height and scrolls within it,
+      // so a long feed never buries the Pinned shelf (Robin, 2026-12-22: "keep the size
+      // of the in view section but allow scrolling within it").
+      const cards = flow.map(feedCard).join('');
+      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div style="display:flex;flex-direction:column;gap:10px">${cards}</div></div>`);
     }
   }
 
@@ -10830,7 +10847,7 @@ function renderHome() {
           </div>
           <div class="home-tcol home-tcol-feed">
             <div class="home-tcol-eyebrow">In View</div>
-            ${homeRadarBodyHtml()}
+            <div class="home-feed-scroll">${homeRadarBodyHtml()}</div>
           </div>
         </div>
         <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
@@ -31180,7 +31197,6 @@ document.addEventListener('click', (e) => {
   // ── V38 feed actions. Each clears to a muted "{what} · Undo" line (state.home.feed.gone)
   // and, where it can, does the real thing (tick the task, reset the kit counter). ──
   { const feedS = () => { state.home = state.home || {}; return (state.home.feed = state.home.feed || { gone: feedGoneLoad(), snz: null, doneReal: {}, worthAll: false }); };
-    const fal = t.closest('[data-feed-all]'); if (fal) { e.preventDefault(); const fs = feedS(); fs.feedAll = fal.dataset.feedAll === '1'; renderHome(); return; }
     const fu = t.closest('[data-feed-undo]'); if (fu) { e.preventDefault(); const id = fu.dataset.feedUndo; const fs = feedS(); delete fs.gone[id]; if (fs.doneReal && fs.doneReal[id]) { try { toggleTask(fs.doneReal[id]); } catch {} delete fs.doneReal[id]; } renderHome(); return; }
     const fd = t.closest('[data-feed-done]'); if (fd) { e.preventDefault(); const id = fd.dataset.feedDone; const tid = id.split(':').slice(1).join(':'); const fs = feedS(); fs.doneReal = fs.doneReal || {}; try { toggleTask(tid); } catch {} fs.doneReal[id] = tid; fs.gone[id] = 'Done'; fs.snz = null; renderHome(); return; }
     const fsn = t.closest('[data-feed-snooze]'); if (fsn) { e.preventDefault(); const id = fsn.dataset.feedSnooze; const fs = feedS(); fs.snz = fs.snz === id ? null : id; renderHome(); return; }
