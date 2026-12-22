@@ -716,6 +716,40 @@ async function lightFetchMessage(im, uid) {
   };
 }
 
+// Turn a lightFetchMessage() result into the client-facing message object, signing
+// each attachment URL through `sign` (an async spec->url). The SAME function runs on
+// the live fetch and on a cache hit, so a re-opened message is byte-identical to its
+// first open - with FRESH attachment URLs (signed URLs are time-bound). This is what
+// lets a heavy, attachment-bearing message be cached and re-served instantly: the body
+// (immutable) is stored once, the attachment links are re-minted on every serve.
+export async function assembleLightMessage(light, uid, sign) {
+  let html = light.html || null;
+  const signed = await Promise.all((light.attachments || []).map(async (a) => ({
+    filename: a.filename, size: a.size, type: a.type, cid: a.cid, part: a.part, encoding: a.encoding,
+    url: await sign({ part: a.part, enc: a.encoding, type: a.type, name: a.filename }),
+  })));
+  // A big inline image (cid:) referenced in the body points at its signed URL, loads on
+  // demand, and drops out of the attachment chips - exactly as the live light path did.
+  const embedded = new Set();
+  if (html) for (const a of signed) { if (a.cid && html.includes(`cid:${a.cid}`)) { html = html.split(`cid:${a.cid}`).join(a.url); embedded.add(a); } }
+  const attachments = signed.filter((a) => !embedded.has(a)).map((a) => ({ filename: a.filename, size: a.size, type: a.type, url: a.url }));
+  return { uid, subject: light.subject, from: light.from, to: light.to, cc: light.cc, date: light.date, messageId: light.messageId, html, text: light.text, invite: light.invite, attachments, unsub: light.unsub };
+}
+
+// Write a parsed body to the cache, keyed by Message-ID. Capped so one long HTML
+// thread can't bloat a D1 value; raised from the old 300KB now that light-cached
+// payloads hold no file bytes (only body text + re-signable refs), so long threads
+// actually fit. Best-effort - a failure never affects the reply. (Robin, 2026-12-22.)
+const BODY_CACHE_CAP = 800000;
+export async function cacheBodyPayload(env, account, mid, obj) {
+  if (!mid) return false;
+  const payload = JSON.stringify(obj);
+  if (payload.length >= BODY_CACHE_CAP) return false;
+  await env.DB.prepare('INSERT OR REPLACE INTO mail_body_cache (user_id,account,message_id,payload,bytes,cached_at) VALUES (?,?,?,?,?,?)')
+    .bind(env.uid, account, mid, payload, payload.length, Date.now()).run();
+  return true;
+}
+
 // ── per-account activity, so warming scales ────────────────────────────
 // Warming EVERY account every minute doesn't scale: at hundreds of users a cron
 // tick can't open that many IMAP connections or finish in its window. So we track
@@ -1312,7 +1346,17 @@ export async function handleMail(request, env, url, json, err) {
       if (mid) {
         try {
           const hit = await env.DB.prepare('SELECT payload FROM mail_body_cache WHERE user_id=? AND account=? AND message_id=?').bind(env.uid, acct.id, mid).first();
-          if (hit && hit.payload) return json(JSON.parse(hit.payload), request);
+          if (hit && hit.payload) {
+            const obj = JSON.parse(hit.payload);
+            // A light-cached body stores re-signable attachment refs, not baked URLs:
+            // re-mint the (time-bound) links now, so even an attachment-heavy thread
+            // re-opens instantly. A legacy/full-parse payload serves straight through.
+            if (obj && obj._lc) {
+              const sign = (spec) => signedAttUrl(env, url, acct.id, obj.mailbox, obj.uid, spec);
+              return json(await assembleLightMessage(obj.light, obj.uid, sign), request);
+            }
+            return json(obj, request);
+          }
         } catch {}
       }
       const im = await imapOpen(env, acct);
@@ -1342,18 +1386,15 @@ export async function handleMail(request, env, url, json, err) {
         // Falls back to a full parse on anything unusual, so display never breaks.
         let light = null; try { light = await lightFetchMessage(im, uid); } catch { light = null; }
         if (light) {
-          let lhtml = light.html || null;
-          const signed = await Promise.all(light.attachments.map(async (a) => ({
-            filename: a.filename, size: a.size, type: a.type, cid: a.cid,
-            url: await signedAttUrl(env, url, acct.id, mailbox, uid, { part: a.part, enc: a.encoding, type: a.type, name: a.filename }),
-          })));
-          // A big inline photo referenced by cid: point the body at its signed URL, so it
-          // shows inline but loads on demand, and drop it from the attachment chips (the
-          // same trick the full parse uses with data URLs, minus the eager download).
-          const embedded = new Set();
-          if (lhtml) for (const a of signed) { if (a.cid && lhtml.includes(`cid:${a.cid}`)) { lhtml = lhtml.split(`cid:${a.cid}`).join(a.url); embedded.add(a); } }
-          const attachments = signed.filter((a) => !embedded.has(a)).map((a) => ({ filename: a.filename, size: a.size, type: a.type, url: a.url }));
-          return json({ uid, subject: light.subject, from: light.from, to: light.to, cc: light.cc, date: light.date, messageId: light.messageId, html: lhtml, text: light.text, invite: light.invite, attachments, unsub: light.unsub }, request);
+          const sign = (spec) => signedAttUrl(env, url, acct.id, mailbox, uid, spec);
+          const out = await assembleLightMessage(light, uid, sign);
+          // Cache the light body for instant re-opens - including attachment-heavy mail,
+          // the case the old cache skipped. We store the raw light result (small: body
+          // text + re-signable attachment refs, no file bytes) with its mailbox/uid, so
+          // the read path re-mints fresh attachment URLs. This is the headline fix: heavy
+          // threads used to re-fetch live on every open. (Robin, 2026-12-22.)
+          if (mid) { try { await cacheBodyPayload(env, acct.id, mid, { _lc: 1, mailbox, uid, light }); } catch {} }
+          return json(out, request);
         }
         const raw = await im.fetchRaw(uid); if (!raw) return err('message not found', request, 404);
         const p = await PostalMime.parse(raw);
@@ -1389,15 +1430,11 @@ export async function handleMail(request, env, url, json, err) {
         };
         // Can Kaya unsubscribe from this one? (A newsletter header, or a body link.)
         try { const ht = new TextDecoder('utf-8', { fatal: false }).decode(raw.slice(0, 65536)); out.unsub = unsubscribeOptions(ht, out.html || '').has; } catch {}
-        // Store the body for instant re-opens. Only attachment-free messages (their
-        // URLs are signed and time-bound), keyed by the Message-ID the client asked
-        // with, capped in size. Best-effort - a failure never affects the reply.
-        if (mid && attachments.length === 0) {
-          try {
-            const payload = JSON.stringify(out);
-            if (payload.length < 300000) await env.DB.prepare('INSERT OR REPLACE INTO mail_body_cache (user_id,account,message_id,payload,bytes,cached_at) VALUES (?,?,?,?,?,?)').bind(env.uid, acct.id, mid, payload, payload.length, Date.now()).run();
-          } catch {}
-        }
+        // Store the body for instant re-opens. The full-parse path bakes attachment
+        // URLs (signed, time-bound) into `out`, so only attachment-free messages are
+        // cached here; attachment-bearing mail is cached on the light path above, which
+        // keeps re-signable refs. Best-effort - a failure never affects the reply.
+        if (mid && attachments.length === 0) { try { await cacheBodyPayload(env, acct.id, mid, out); } catch {} }
         return json(out, request);
       } finally { await im.logout(); }
     }
