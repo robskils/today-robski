@@ -69,7 +69,7 @@ const T_EN = {
   'goals.title': 'Goals', 'saved.title': 'Library', 'title.tables': 'Tables', 'title.practices': 'Routines', 'title.mailaccounts': 'Accounts',
   'btn.newarea': '+ New Space', 'btn.newtable': '+ New table', 'btn.compose': '+ Compose', 'btn.mailaccounts': 'Accounts', 'btn.addmailbox': '+ Add mailbox', 'btn.add': '+ Add', 'btn.newgoal': '+ New goal', 'btn.newreview': '+ New review',
   'field.area': 'Space', 'field.priority': 'Priority', 'field.duration': 'Duration', 'field.notes': 'Notes', 'field.repeat': 'Repeat',
-  'task.search': 'Search tasks…', 'task.add': '+ Add task', 'task.whatneeds': 'What needs doing?', 'task.surfaceon': 'Surface on', 'task.notesph': 'Any details, context or links…', 'task.addtask': 'Add task', 'task.done': 'Done', 'task.showcompleted': 'Show completed', 'task.empty.filters': 'No tasks match these filters.', 'task.empty.open': 'No open tasks here.', 'task.empty.here': 'No tasks here yet.', 'task.nextdue': 'Next one is due', 'task.onschedule': 'On its schedule', 'task.aftertick': 'After I tick it off',
+  'task.search': 'Search tasks…', 'task.add': '+ Add task', 'task.whatneeds': 'What needs doing?', 'task.surfaceon': 'Hide until', 'task.notesph': 'Any details, context or links…', 'task.addtask': 'Add task', 'task.done': 'Done', 'task.showcompleted': 'Show completed', 'task.empty.filters': 'No tasks match these filters.', 'task.empty.open': 'No open tasks here.', 'task.empty.here': 'No tasks here yet.', 'task.nextdue': 'Next one is due', 'task.onschedule': 'On its schedule', 'task.aftertick': 'After I tick it off',
   'goal.titleph': 'What do you want to achieve?', 'goal.update': 'Update', 'goal.achieved': '✓ Achieved', 'goal.markachieved': 'Mark as achieved', 'goal.nicelydone': 'Nicely done.', 'goal.tickwhen': 'Tick it off when you get there.', 'goal.why': 'Why this matters', 'goal.whyph': 'The reason that carries it through the hard weeks…', 'goal.how': "How I'll get there", 'goal.howph': 'The plan, the approach, the first steps…', 'goal.timing': '⚙ Timing & settings', 'goal.tasks': 'Tasks', 'goal.connectednotes': 'Connected notes', 'goal.connectedcontacts': 'Connected contacts', 'goal.noteswall': 'Notes wall', 'goal.type': 'Type', 'goal.horizon': 'Horizon', 'goal.status': 'Status', 'goal.bywhen': 'By when', 'field.email': 'Email', 'field.phone': 'Phone', 'ct.search': 'Search your contacts…', 'ct.add': '+ Add', 'ct.import': '⤓ Import', 'ct.friends': 'Kaya friends', 'ct.self.show': 'Show your Kaya card', 'ct.self.sub': 'Your window on Kaya', 'ct.selfcard.tag': 'Kaya card ›', 'ct.name': 'Name', 'ct.birthday': 'Birthday', 'ct.street': 'Street', 'ct.city': 'City', 'ct.postcode': 'Postcode', 'ct.country': 'Country', 'ct.addcontact': 'Add contact', 'ct.done': 'Done', 'review.weekly': 'Weekly', 'review.monthly': 'Monthly', 'review.quarterly': 'Quarterly', 'review.yearly': 'Yearly', 'review.weekly.sub': 'The glance', 'review.monthly.sub': 'The check-in', 'review.quarterly.sub': 'The cycle', 'review.yearly.sub': 'The wide view', 'notes.search': 'Search notes…', 'notes.newnote': '+ New note', 'filter.allareas': 'All Spaces', 'notes.type.all': 'All', 'notes.type.note': 'Notes', 'notes.type.table': 'Tables', 'notes.sort.newest': 'Newest first', 'notes.sort.recent': 'Most recent', 'notes.sort.oldest': 'Oldest first', 'notes.sort.az': 'Name A-Z', 'notes.sort.za': 'Name Z-A', 'notes.sort.area': 'Space', 'palette.search': 'Search notes, tables, tasks - or type a command…',
 };
 const T_PT = {
@@ -91,7 +91,7 @@ const T_PT = {
   'goals.title': 'Objetivos', 'saved.title': 'Biblioteca', 'title.tables': 'Tabelas', 'title.practices': 'Rotinas', 'title.mailaccounts': 'Contas',
   'btn.newarea': '+ Novo Space', 'btn.newtable': '+ Nova tabela', 'btn.compose': '+ Escrever', 'btn.mailaccounts': 'Contas', 'btn.addmailbox': '+ Adicionar caixa de correio', 'btn.add': '+ Adicionar', 'btn.newgoal': '+ Novo objetivo', 'btn.newreview': '+ Novo balanço',
   'field.area': 'Space', 'field.priority': 'Prioridade', 'field.duration': 'Duração', 'field.notes': 'Notas', 'field.repeat': 'Repetir',
-  'task.search': 'Pesquisar tarefas…', 'task.add': '+ Adicionar tarefa', 'task.whatneeds': 'O que há para fazer?', 'task.surfaceon': 'Aparecer em', 'task.notesph': 'Detalhes, contexto ou ligações…', 'task.addtask': 'Adicionar tarefa', 'task.done': 'Concluído', 'task.showcompleted': 'Mostrar concluídas', 'task.empty.filters': 'Nenhuma tarefa corresponde a estes filtros.', 'task.empty.open': 'Sem tarefas em aberto aqui.', 'task.empty.here': 'Ainda não há tarefas aqui.', 'task.nextdue': 'A próxima é devida', 'task.onschedule': 'Na data prevista', 'task.aftertick': 'Depois de a marcar',
+  'task.search': 'Pesquisar tarefas…', 'task.add': '+ Adicionar tarefa', 'task.whatneeds': 'O que há para fazer?', 'task.surfaceon': 'Ocultar até', 'task.notesph': 'Detalhes, contexto ou ligações…', 'task.addtask': 'Adicionar tarefa', 'task.done': 'Concluído', 'task.showcompleted': 'Mostrar concluídas', 'task.empty.filters': 'Nenhuma tarefa corresponde a estes filtros.', 'task.empty.open': 'Sem tarefas em aberto aqui.', 'task.empty.here': 'Ainda não há tarefas aqui.', 'task.nextdue': 'A próxima é devida', 'task.onschedule': 'Na data prevista', 'task.aftertick': 'Depois de a marcar',
   'goal.titleph': 'O que queres alcançar?', 'goal.update': 'Atualizar', 'goal.achieved': '✓ Alcançado', 'goal.markachieved': 'Marcar como alcançado', 'goal.nicelydone': 'Muito bem.', 'goal.tickwhen': 'Marca quando lá chegares.', 'goal.why': 'Porque é importante', 'goal.whyph': 'A razão que te leva através das semanas difíceis…', 'goal.how': 'Como lá vou chegar', 'goal.howph': 'O plano, a abordagem, os primeiros passos…', 'goal.timing': '⚙ Prazos e definições', 'goal.tasks': 'Tarefas', 'goal.connectednotes': 'Notas ligadas', 'goal.connectedcontacts': 'Contactos ligados', 'goal.noteswall': 'Mural de notas', 'goal.type': 'Tipo', 'goal.horizon': 'Horizonte', 'goal.status': 'Estado', 'goal.bywhen': 'Até quando', 'field.email': 'Email', 'field.phone': 'Telemóvel', 'ct.search': 'Pesquisar os teus contactos…', 'ct.add': '+ Adicionar', 'ct.import': '⤓ Importar', 'ct.friends': 'Amigos no Kaya', 'ct.self.show': 'Mostrar o meu cartão Kaya', 'ct.self.sub': 'A tua janela no Kaya', 'ct.selfcard.tag': 'Cartão Kaya ›', 'ct.name': 'Nome', 'ct.birthday': 'Aniversário', 'ct.street': 'Rua', 'ct.city': 'Cidade', 'ct.postcode': 'Código postal', 'ct.country': 'País', 'ct.addcontact': 'Adicionar contacto', 'ct.done': 'Concluído', 'review.weekly': 'Semanal', 'review.monthly': 'Mensal', 'review.quarterly': 'Trimestral', 'review.yearly': 'Anual', 'review.weekly.sub': 'O relance', 'review.monthly.sub': 'O ponto de situação', 'review.quarterly.sub': 'O ciclo', 'review.yearly.sub': 'A visão ampla', 'notes.search': 'Pesquisar notas…', 'notes.newnote': '+ Nova nota', 'filter.allareas': 'Todos os Spaces', 'notes.type.all': 'Todas', 'notes.type.note': 'Notas', 'notes.type.table': 'Tabelas', 'notes.sort.newest': 'Mais recentes', 'notes.sort.recent': 'Editadas há pouco', 'notes.sort.oldest': 'Mais antigas', 'notes.sort.az': 'Nome A-Z', 'notes.sort.za': 'Nome Z-A', 'notes.sort.area': 'Space', 'palette.search': 'Pesquisar notas, tabelas, tarefas - ou escrever um comando…',
 };
 const T_IT = {
@@ -113,7 +113,7 @@ const T_IT = {
   'goals.title': 'Obiettivi', 'saved.title': 'Libreria', 'title.tables': 'Tabelle', 'title.practices': 'Routine', 'title.mailaccounts': 'Account',
   'btn.newarea': '+ Nuovo Space', 'btn.newtable': '+ Nuova tabella', 'btn.compose': '+ Scrivi', 'btn.mailaccounts': 'Account', 'btn.addmailbox': '+ Aggiungi casella', 'btn.add': '+ Aggiungi', 'btn.newgoal': '+ Nuovo obiettivo', 'btn.newreview': '+ Nuovo bilancio',
   'field.area': 'Space', 'field.priority': 'Priorità', 'field.duration': 'Durata', 'field.notes': 'Note', 'field.repeat': 'Ripeti',
-  'task.search': 'Cerca attività…', 'task.add': '+ Aggiungi attività', 'task.whatneeds': "Cosa c'è da fare?", 'task.surfaceon': 'Riappare il', 'task.notesph': 'Dettagli, contesto o link…', 'task.addtask': 'Aggiungi attività', 'task.done': 'Fatto', 'task.showcompleted': 'Mostra completate', 'task.empty.filters': 'Nessuna attività corrisponde a questi filtri.', 'task.empty.open': 'Nessuna attività aperta qui.', 'task.empty.here': 'Ancora nessuna attività qui.', 'task.nextdue': 'La prossima scade', 'task.onschedule': 'Secondo programma', 'task.aftertick': 'Dopo averla segnata',
+  'task.search': 'Cerca attività…', 'task.add': '+ Aggiungi attività', 'task.whatneeds': "Cosa c'è da fare?", 'task.surfaceon': 'Nascondi fino a', 'task.notesph': 'Dettagli, contesto o link…', 'task.addtask': 'Aggiungi attività', 'task.done': 'Fatto', 'task.showcompleted': 'Mostra completate', 'task.empty.filters': 'Nessuna attività corrisponde a questi filtri.', 'task.empty.open': 'Nessuna attività aperta qui.', 'task.empty.here': 'Ancora nessuna attività qui.', 'task.nextdue': 'La prossima scade', 'task.onschedule': 'Secondo programma', 'task.aftertick': 'Dopo averla segnata',
   'goal.titleph': 'Cosa vuoi raggiungere?', 'goal.update': 'Aggiorna', 'goal.achieved': '✓ Raggiunto', 'goal.markachieved': 'Segna come raggiunto', 'goal.nicelydone': 'Ben fatto.', 'goal.tickwhen': 'Segnalo quando ci arrivi.', 'goal.why': 'Perché è importante', 'goal.whyph': 'Il motivo che ti sostiene nelle settimane difficili…', 'goal.how': 'Come ci arriverò', 'goal.howph': "Il piano, l'approccio, i primi passi…", 'goal.timing': '⚙ Tempi e impostazioni', 'goal.tasks': 'Attività', 'goal.connectednotes': 'Note collegate', 'goal.connectedcontacts': 'Contatti collegati', 'goal.noteswall': 'Bacheca delle note', 'goal.type': 'Tipo', 'goal.horizon': 'Orizzonte', 'goal.status': 'Stato', 'goal.bywhen': 'Entro quando', 'field.email': 'Email', 'field.phone': 'Telefono', 'ct.search': 'Cerca i tuoi contatti…', 'ct.add': '+ Aggiungi', 'ct.import': '⤓ Importa', 'ct.friends': 'Amici su Kaya', 'ct.self.show': 'Mostra la mia scheda Kaya', 'ct.self.sub': 'La tua finestra su Kaya', 'ct.selfcard.tag': 'Scheda Kaya ›', 'ct.name': 'Nome', 'ct.birthday': 'Compleanno', 'ct.street': 'Via', 'ct.city': 'Città', 'ct.postcode': 'CAP', 'ct.country': 'Paese', 'ct.addcontact': 'Aggiungi contatto', 'ct.done': 'Fatto', 'review.weekly': 'Settimanale', 'review.monthly': 'Mensile', 'review.quarterly': 'Trimestrale', 'review.yearly': 'Annuale', 'review.weekly.sub': 'Lo sguardo', 'review.monthly.sub': 'Il punto', 'review.quarterly.sub': 'Il ciclo', 'review.yearly.sub': 'La visione ampia', 'notes.search': 'Cerca note…', 'notes.newnote': '+ Nuova nota', 'filter.allareas': 'Tutti i Spaces', 'notes.type.all': 'Tutte', 'notes.type.note': 'Note', 'notes.type.table': 'Tabelle', 'notes.sort.newest': 'Più recenti', 'notes.sort.recent': 'Modificate di recente', 'notes.sort.oldest': 'Più vecchie', 'notes.sort.az': 'Nome A-Z', 'notes.sort.za': 'Nome Z-A', 'notes.sort.area': 'Space', 'palette.search': 'Cerca note, tabelle, attività - o scrivi un comando…',
 };
 function locale() {
@@ -8191,12 +8191,12 @@ function lifebookFeedInner() {
           <span class="lb-b"><span class="lb-t">Turn on two-factor authentication</span><span class="lb-m">A second lock for your Kaya - ${when}. It takes about a minute.</span></span></div>` });
     }
   }
-  // Tasks back from snooze - tick to complete, × to clear.
+  // Tasks back from hiding - tick to complete, × to clear.
   (alerts.surfaced || []).forEach((tk) => {
     items.push({ ts: Date.now() + 5000, html:
       `<div class="lb-item lb-click" data-open-task="${tk.id}" role="button" tabindex="0" title="Open this task">
         <span class="lb-ic"><button class="lb-check" data-home-task-tick="${tk.id}" title="Mark done" aria-label="Mark done">✓</button></span>
-        <span class="lb-b"><span class="lb-t">${esc(tk.title || 'A task')} is back</span><span class="lb-m">back from snooze</span></span>
+        <span class="lb-b"><span class="lb-t">${esc(tk.title || 'A task')} is back</span><span class="lb-m">no longer hidden</span></span>
         <button class="lb-x" data-home-task-dismiss="${tk.id}" title="Clear (keeps the task)" aria-label="Clear">×</button></div>` });
   });
   // Gentle keep-in-touch nudges.
@@ -22226,7 +22226,7 @@ function quickTaskFormHtml() {
       <label class="atf"><span>Space</span><select id="qt-area" class="sel">${opts}</select></label>
       <label class="atf"><span>Priority</span><select id="qt-prio" class="sel"><option value="">—</option><option value="P1">First</option><option value="P2">Soon</option><option value="P3" selected>Whenever</option></select></label>
       <label class="atf"><span>Duration</span><select id="qt-dur" class="sel">${DURATION_OPTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
-      <label class="atf"><span>Surface on</span>${dateFieldHtml('qt-snooze', '')}</label>
+      <label class="atf"><span>Hide until</span>${dateFieldHtml('qt-snooze', '')}</label>
       <label class="atf atf-rep"><span>Repeat</span><select id="qt-repeat" class="sel">${REPEATS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
       <label class="atf" id="qt-repeatfrom-wrap" hidden><span>Next one is due</span><select id="qt-repeatfrom" class="sel"><option value="due">On its schedule</option><option value="done">After I tick it off</option></select></label>
     </div>
@@ -22470,9 +22470,9 @@ function mailTaskMenuHtml() {
 async function homeAddTask(o) {
   const props = { area: o.area || null, priority: o.priority || null, done: false };
   if (o.duration) props.duration = Number(o.duration);
-  // "Surface on" means HIDE it until that date, then surface it - so set hideUntil
-  // alongside the date. Without it the task stayed in every list and merely fired a
-  // notification on the day, the opposite of what the label promises. (Robin, 2026-12-22.)
+  // "Hide until <date>" hides the task until that date, then it comes back - so set
+  // hideUntil alongside the date. Without it the task stayed in every list and merely
+  // fired a notification on the day, the opposite of what the label promises. (Robin, 2026-12-22.)
   if (o.snooze) { props.snooze = o.snooze; props.hideUntil = true; }
   if (o.repeat) props.repeat = o.repeat;
   if (o.repeat && o.repeatFrom === 'done') props.repeatFrom = 'done';
@@ -23082,12 +23082,11 @@ function renderTasksLegacy() {
   const inFilter = (t) => taskMatchesFilters(t) && quickMatch(t);
   const tq = (state.taskQuery || '').trim().toLowerCase();
   const matchesQ = (t) => !tq || (t.title || '').toLowerCase().includes(tq);
-  // "Surface on" is a reminder date, not a hide - surface-dated tasks stay in the list.
-  // A "surface on" task stays visible by default; but if you asked to hide it
-  // until then (props.hideUntil), it drops out of the list until its date arrives.
+  // "Hide until <date>" drops a task out of the list until its date arrives (props.hideUntil
+  // + a future snooze date), then it comes back on its own. They're gathered in a Hidden fold.
   const hiddenUntil = state.tasks.filter((t) => !t.props.done && t.props.hideUntil && isSnoozed(t));
   const open = state.tasks.filter((t) => !t.props.done && inFilter(t) && matchesQ(t) && !(t.props.hideUntil && isSnoozed(t)));
-  const snoozedSection = hiddenUntil.length ? `<details class="rv-det tf-hidden-det"><summary>Hidden until they surface · ${hiddenUntil.length}</summary><ul>${hiddenUntil.slice(0, 50).map((t) => `<li><button class="linkish" data-open-task="${t.id}">${esc(t.title || 'Untitled')}</button> <span class="muted">→ ${esc(dpLabel(t.props.snooze))}</span></li>`).join('')}</ul></details>` : '';
+  const snoozedSection = hiddenUntil.length ? `<details class="rv-det tf-hidden-det"><summary>Hidden · ${hiddenUntil.length}</summary><ul>${hiddenUntil.slice(0, 50).map((t) => `<li><button class="linkish" data-open-task="${t.id}">${esc(t.title || 'Untitled')}</button> <span class="muted">→ ${esc(dpLabel(t.props.snooze))}</span></li>`).join('')}</ul></details>` : '';
   const completed = state.tasks.filter((t) => t.props.done && inFilter(t));
   const cq = (state.completedQuery || '').trim().toLowerCase();
   const completedShown = completed.filter((t) => !cq || (t.title || '').toLowerCase().includes(cq));
@@ -33813,10 +33812,10 @@ function renderTaskCard() {
   const assignW = (t.sharedBy || !((state.friends && (state.friends.friends || []).length) || t.assignedCount)) ? '' : `<span class="tcx-act" data-assign-open="${id}" data-assign-title="${esc(t.title || '')}" role="button" tabindex="0">Assign${t.assignedCount ? ` · ${t.assignedCount}` : ''}</span>`;
   const delW = t.sharedBy ? '' : `<span class="tcx-act tcx-mute" data-del-task-cur role="button" tabindex="0">Delete</span>`;
   const pinW = `<span class="tcx-act" data-pin-toggle="task:${id}" role="button" tabindex="0" style="color:${isPinned('task', id) ? 'var(--k-goldt)' : 'var(--k-ink)'}" title="${isPinned('task', id) ? 'Pinned to Today' : 'Pin to Today'}">${isPinned('task', id) ? 'Pinned' : 'Pin'}</span>`;
-  // Summary line under the title. A future surface date reads as "hidden until…" (it
-  // drops out of lists till then) or "surfaces…" (kept visible, just a nudge).
+  // Summary line under the title. A task hidden until a future date reads
+  // "hidden until <date>" - it drops out of lists till then, then comes back.
   const surfIso = (p.snooze && p.snooze > today) ? p.snooze : '';
-  const surfTxt = surfIso ? (p.hideUntil ? `hidden until ${sd(surfIso)}` : `surfaces ${sd(surfIso)}`) : '';
+  const surfTxt = (surfIso && p.hideUntil) ? `hidden until ${sd(surfIso)}` : '';
   const whenTxt = !due ? (surfTxt ? '' : 'no date') : (due < today ? `due ${sd(due)} - overdue` : due === today ? 'today' : due === tom ? 'tomorrow' : `due ${sd(due)}`);
   const summary = [prioLabel(p.priority), whenTxt, surfTxt, p.duration ? `about ${durLabel(Number(p.duration))}` : ''].filter(Boolean).join(' · ');
   // The button rows of the details card. Each option: a keyline chip, filled gold when chosen.
@@ -33839,9 +33838,9 @@ function renderTaskCard() {
     + (showRepSel ? `<span class="tcd-date"><select class="sel" data-repeat-task="${id}">${REPEATS.map(([v, l]) => `<option value="${v}" ${rep === v ? 'selected' : ''}>${l}</option>`).join('')}</select></span>` : '');
   const rd = p.remindDays;
   const remRow = [opt('Off', rd == null, `data-task-remind="${id}:off"`), opt('Morning of', rd === 0, `data-task-remind="${id}:0"`), opt('A day before', rd === 1, `data-task-remind="${id}:1"`), opt('A week before', rd === 7, `data-task-remind="${id}:7"`)].join('');
-  // Surface on: hide the task until a date you pick, then it comes back on its own -
-  // and surfaces on Home. Pick the date right here (no due date needed), or clear it to
-  // keep the task visible. (Robin, 2026-12-22: "hide something until it surfaces".)
+  // Hide until: hide the task until a date you pick, then it comes back on its own -
+  // and shows on Home. Pick the date right here (no due date needed), or clear it to
+  // keep the task visible. (Robin, 2026-12-22: "Hide this task until x date. simple.".)
   const surfDate = (p.snooze && p.snooze > today) ? p.snooze : '';
   const surfPickOn = !!p.hideUntil || !!(state.task_open && state.task_open.surfPick);
   const surfaceRow = [
@@ -33853,7 +33852,7 @@ function renderTaskCard() {
     <div class="tcd-card">
       <div class="tcd-row tcd-row-first"><span class="tcd-lbl">Priority</span><div class="tcd-opts">${prioRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">When</span><div class="tcd-opts">${whenRow}</div></div>
-      <div class="tcd-row"><span class="tcd-lbl">Surface on</span><div class="tcd-opts">${surfaceRow}</div></div>
+      <div class="tcd-row"><span class="tcd-lbl">Hide until</span><div class="tcd-opts">${surfaceRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">How long</span><div class="tcd-opts">${durRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">Status</span><div class="tcd-opts">${statusRow}</div></div>
       ${schedOpen ? `<div class="tcd-row"><span class="tcd-lbl">Repeat</span><div class="tcd-opts">${repRow}</div></div>
@@ -33861,7 +33860,7 @@ function renderTaskCard() {
       <div class="tcd-more" data-task-sched role="button" tabindex="0">${schedOpen ? 'Fewer options' : 'Repeat and reminders'}</div>
     </div>` : (summary ? '' : '');
   // Notes fold (prose). Keep the email + source sections when present - real data, not clutter.
-  const notesFold = notesSection(t.body, 'task', id, !canEdit);
+  const notesFold = notesSection(t.body, 'task', id, !canEdit, '', true);
   // ── right column ──
   const goalIds = taskGoalIds(t); const goals = state.goals || [];
   const g = goalIds.map((gid) => goals.find((x) => String(x.id) === String(gid))).filter(Boolean)[0];
@@ -33926,7 +33925,11 @@ function taskEmailHtml(t) {
 }
 // A prose Notes section, reused by the task card and the row card. Backed by
 // the block's `body`, edited inline via the shared rich-text editor.
-function notesSection(body, key, id, readOnly, title) {
+function notesSection(body, key, id, readOnly, title, alwaysOpen) {
+  // alwaysOpen: a plain, non-folding Notes section that stays open - a static label,
+  // no chevron, the editor always visible. Used on the task card so the notes can't be
+  // hidden away. (Robin, 2026-12-22: "doesn't need to be able to hide it, just keep it open".)
+  if (alwaysOpen) return `<section class="focus-notes"><div class="fn-h">${esc(title || 'Notes')}</div>${proseEditor(body, key, id, readOnly)}</section>`;
   const open = tfCardOpen('notes');
   return `<section class="focus-notes ${open ? '' : 'folded'}"><button type="button" class="fn-h tfs-fold" data-tf-fold="notes"><span>${esc(title || 'Notes')}</span><span class="tfs-chev">${open ? '▾' : '▸'}</span></button>${open ? `${proseEditor(body, key, id, readOnly)}` : ''}</section>`;
 }

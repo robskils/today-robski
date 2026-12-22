@@ -3006,8 +3006,8 @@ async function runAlertsForUser(env, user) {
 }
 
 // ── surface alerts ────────────────────────────────────────────────────
-// "Surface on <date>" doesn't hide a task - it brings it back onto Home's
-// Today that morning. If the user wants, we also *tell* them it surfaced, by
+// When a "Hide until <date>" task reaches its date it comes back onto Home's
+// Today that morning. If the user wants, we also *tell* them it's back, by
 // email and/or text, once. This is the dispatch: it runs off the same
 // every-minute cron, self-gates to a single pass a day per member (the same
 // morning window as the brief), and marks each task so a surfacing never
