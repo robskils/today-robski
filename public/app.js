@@ -21531,14 +21531,15 @@ function mailPilesRowHtml() {
     const cnt = n == null ? '' : `<span class="mail-pile-c${hot ? ' hot' : ''}">${n}</span>`;
     return `<button class="mail-pile${sel === k ? ' on' : ''}" ${attr}><span class="mail-pile-l">${label}</span>${cnt}</button>`;
   };
-  // Three grouped rows (Robin, 2026-12-22): Inbox + Archive, then the three priorities,
-  // then the four folders. The folder row drops its counts so the four fit the narrow mail
-  // column ("if we have to let go of the numbers for some rows to squeeze them in, so be it").
+  // Three grouped rows (Robin, 2026-12-22): Inbox + First on top (the two live piles,
+  // both with a gold count), then Soon + Whenever + Archive, then the four folders. The
+  // folder row drops its counts so the four fit the narrow mail column ("if we have to let
+  // go of the numbers for some rows to squeeze them in, so be it").
   const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', true)
+    + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', true);
+  const row2 = pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
+    + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false)
     + pile('archive', 'Archive', null, 'data-mail-quad-archive', false);
-  const row2 = pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', true)
-    + pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
-    + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false);
   const FOLDS = [['drafts', 'Drafts'], ['sent', 'Sent'], ['spam', 'Spam'], ['trash', 'Bin']];
   const row3 = FOLDS.map(([k, l]) => pile(k, l, null, `data-mail-folder="${k}"`, false)).join('');
   return `<div class="mail-piles"><div class="mail-piles-row mpr-2">${row1}</div><div class="mail-piles-row mpr-3">${row2}</div><div class="mail-piles-row mpr-4">${row3}</div></div>`;
