@@ -9646,6 +9646,15 @@ function pinCardHtml(e) {
   }
   return '';
 }
+// Today's drawn insight cards (I Ching, Tarot, Spirit, Horoscope, Compass) ride at
+// the head of the shelf now the Cards tab is gone (Robin, 2026-12-22: "where are my
+// insight cards? they should now be pinned"). Live from the day's draws, so they
+// clear overnight; the ✕ puts one away for the day rather than unpinning.
+function readingPinCardHtml(r) {
+  const glimpse = r.line ? `<span class="pin-glimpse">${esc(r.line)}</span>` : '';
+  const x = `<button class="pin-x" type="button" data-refl-away="${esc(r.key)}" title="Put away" aria-label="Put away">✕</button>`;
+  return `<div class="pin pin-reading"><button class="pin-open" type="button" ${r.open}><span class="pin-head"><span class="pin-title">${esc(r.title)}</span></span>${glimpse}<span class="pin-meta">${esc(r.kind)}</span></button>${x}</div>`;
+}
 function homePinboardHtml() {
   loadPinnedOnce();
   pruneAutoPins();
@@ -9655,11 +9664,14 @@ function homePinboardHtml() {
   if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   // People resolve on the shelf too, so a pinned contact can draw its name.
   if (state.contacts === undefined && !state._homeContactsFetched) { state._homeContactsFetched = true; api('/api/blocks?kind=contact').then((r) => { if (Array.isArray(r)) state.contacts = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
-  // Kept pins first (what you hold close), then the day's recently-opened cards.
+  // Today's drawn insight cards lead, then kept pins (what you hold close), then the
+  // day's recently-opened cards.
+  const readings = (typeof reflectOn === 'function' && reflectOn()) ? homeReadingItems().map(readingPinCardHtml).join('') : '';
   const ordered = pinnedList().filter((e) => !e.auto).concat(pinnedList().filter((e) => e.auto));
   const cards = ordered.map(pinCardHtml).filter(Boolean).join('');
-  const body = cards
-    ? `<div class="pb-shelf">${cards}</div>`
+  const shelf = readings + cards;
+  const body = shelf
+    ? `<div class="pb-shelf">${shelf}</div>`
     : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
   // The shortcut picker: pin a tool (Routines, Mail, Money…) straight onto the shelf.
   const menuOpen = !!(state.home && state.home.toolMenu);
@@ -10063,7 +10075,7 @@ function homeRadarBodyHtml() {
       // Today shows a handful so the Pinned shelf stays within reach; "See all" opens
       // the rest in place (Robin, 2026-12-22: "limit the size of in view ... i have to
       // scroll so much to get to the pinned area underneath").
-      const FEED_CAP = 5;
+      const FEED_CAP = 4;
       const showAll = !!fs.feedAll;
       const shown = showAll ? flow : flow.slice(0, FEED_CAP);
       const hidden = flow.length - shown.length;
