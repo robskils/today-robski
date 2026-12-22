@@ -9684,9 +9684,13 @@ function pinCardHtml(e) {
 // insight cards? they should now be pinned"). Live from the day's draws, so they
 // clear overnight; the ✕ puts one away for the day rather than unpinning.
 function readingPinCardHtml(r) {
-  const glimpse = r.line ? `<span class="pin-glimpse">${esc(r.line)}</span>` : '';
+  // The actual drawn card - its real art (the tarot picture, the gold spirit tile, the
+  // hexagram) beside its kind/title/line, exactly like Insight's "Today's cards" band
+  // (Robin, 2026-12-22: "I want to see the actual cards ... not the weird lame shite").
+  // The card art carries the open; the put-away ✕ is a SIBLING of it, so a click on ✕
+  // never also opens the reading (the open handler matches only the .rf-rdcard).
   const x = `<button class="pin-x" type="button" data-refl-away="${esc(r.key)}" title="Put away" aria-label="Put away">✕</button>`;
-  return `<div class="pin pin-reading"><button class="pin-open" type="button" ${r.open}><span class="pin-head"><span class="pin-title">${esc(r.title)}</span></span>${glimpse}<span class="pin-meta">${esc(r.kind)}</span></button>${x}</div>`;
+  return `<div class="pb-rdwrap"><div class="rf-rdcard" data-home-read-open="${esc(r.key)}" role="button" tabindex="0" title="Open this reading">${homeReadCardHtml(r)}<span class="rf-rdcard-tx"><span class="rf-rdcard-kind">${esc(r.kind)}</span><span class="rf-rdcard-t">${esc(r.title)}</span>${r.line ? `<span class="rf-rdcard-l">${esc(r.line)}</span>` : ''}</span></div>${x}</div>`;
 }
 function homePinboardHtml() {
   loadPinnedOnce();
@@ -9697,14 +9701,15 @@ function homePinboardHtml() {
   if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   // People resolve on the shelf too, so a pinned contact can draw its name.
   if (state.contacts === undefined && !state._homeContactsFetched) { state._homeContactsFetched = true; api('/api/blocks?kind=contact').then((r) => { if (Array.isArray(r)) state.contacts = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
-  // Today's drawn insight cards lead, then kept pins (what you hold close), then the
-  // day's recently-opened cards.
-  const readings = (typeof reflectOn === 'function' && reflectOn()) ? homeReadingItems().map(readingPinCardHtml).join('') : '';
+  // Today's drawn insight cards lead as a band of actual cards (art + reading), then the
+  // kept pins (what you hold close) as the keyline masonry below.
+  const readingItems = (typeof reflectOn === 'function' && reflectOn()) ? homeReadingItems() : [];
+  const readingsBand = readingItems.length ? `<div class="pb-cards">${readingItems.map(readingPinCardHtml).join('')}</div>` : '';
   const ordered = pinnedList().filter((e) => !e.auto).concat(pinnedList().filter((e) => e.auto));
   const cards = ordered.map(pinCardHtml).filter(Boolean).join('');
-  const shelf = readings + cards;
-  const body = shelf
-    ? `<div class="pb-shelf">${shelf}</div>`
+  const shelf = cards ? `<div class="pb-shelf">${cards}</div>` : '';
+  const body = (readingsBand || shelf)
+    ? `${readingsBand}${shelf}`
     : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
   // Tools are pinned from their own page now (the breadcrumb's "Pin to Today"), so the
   // shelf has no picker (Robin, 2026-12-22: "get rid of that ... when I'm on an app page
@@ -9999,7 +10004,10 @@ function homeRadarBodyHtml() {
   feedGoneSave(fs.gone);   // persist what you've dealt with, so it stays gone across navigation
   const g = (id) => fs.gone[id];
   const cid = (id) => String(id).split(':').slice(1).join(':');   // 'b:42' -> '42'
-  const goneLine = (id) => `<div style="display:flex;gap:16px;align-items:baseline;padding:13px 20px;background:var(--glass-face);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);font:400 14.5px Jost;color:var(--k-mute);animation:kfade .3s ease"><span>${esc(g(id))}</span><span data-feed-undo="${esc(id)}" role="button" tabindex="0" style="font:500 14.5px Jost;color:var(--k-goldt);cursor:pointer">Undo</span></div>`;
+  // A dealt-with item just vanishes from the feed now - no muted "… · Undo" ghost row
+  // left sitting in In View (Robin, 2026-12-22: that line is "about as useful as a
+  // chocolate teapot"). The Undo rides a short toast fired when you act, instead.
+  const goneLine = () => '';
   const head = (label, col, right) => `<div style="display:flex;align-items:center;gap:12px;padding-bottom:10px"><span style="font:600 11px Jost;letter-spacing:.16em;text-transform:uppercase;color:${col};white-space:nowrap">${esc(label)}</span><span style="flex:1"></span>${right || ''}</div>`;
   const A = (label, attr, gold) => `<span ${attr || ''} role="button" tabindex="0" style="font:${gold ? '500' : '400'} 14.5px Jost;color:${gold ? 'var(--k-goldt)' : 'var(--k-mute)'};cursor:pointer;white-space:nowrap">${esc(label)}</span>`;
   const dnum = (n) => { const d = new Date(Date.parse(todayISO() + 'T00:00') + (n || 0) * 86400000); return { num: String(d.getDate()), day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] }; };
@@ -31197,11 +31205,15 @@ document.addEventListener('click', (e) => {
   // ── V38 feed actions. Each clears to a muted "{what} · Undo" line (state.home.feed.gone)
   // and, where it can, does the real thing (tick the task, reset the kit counter). ──
   { const feedS = () => { state.home = state.home || {}; return (state.home.feed = state.home.feed || { gone: feedGoneLoad(), snz: null, doneReal: {}, worthAll: false }); };
-    const fu = t.closest('[data-feed-undo]'); if (fu) { e.preventDefault(); const id = fu.dataset.feedUndo; const fs = feedS(); delete fs.gone[id]; if (fs.doneReal && fs.doneReal[id]) { try { toggleTask(fs.doneReal[id]); } catch {} delete fs.doneReal[id]; } renderHome(); return; }
-    const fd = t.closest('[data-feed-done]'); if (fd) { e.preventDefault(); const id = fd.dataset.feedDone; const tid = id.split(':').slice(1).join(':'); const fs = feedS(); fs.doneReal = fs.doneReal || {}; try { toggleTask(tid); } catch {} fs.doneReal[id] = tid; fs.gone[id] = 'Done'; fs.snz = null; renderHome(); return; }
+    // A dealt-with item vanishes; its Undo rides a short toast now, not a ghost row
+    // (Robin, 2026-12-22). The undo also reverses the real action (un-ticks a done task).
+    const feedUndo = (fs, id) => { delete fs.gone[id]; if (fs.doneReal && fs.doneReal[id]) { try { toggleTask(fs.doneReal[id]); } catch {} delete fs.doneReal[id]; } renderHome(); };
+    const feedClear = (fs, id, msg) => { renderHome(); toast(msg || 'Cleared', () => feedUndo(fs, id)); };
+    const fu = t.closest('[data-feed-undo]'); if (fu) { e.preventDefault(); const id = fu.dataset.feedUndo; const fs = feedS(); feedUndo(fs, id); return; }
+    const fd = t.closest('[data-feed-done]'); if (fd) { e.preventDefault(); const id = fd.dataset.feedDone; const tid = id.split(':').slice(1).join(':'); const fs = feedS(); fs.doneReal = fs.doneReal || {}; try { toggleTask(tid); } catch {} fs.doneReal[id] = tid; fs.gone[id] = 'Done'; fs.snz = null; feedClear(fs, id, 'Done'); return; }
     const fsn = t.closest('[data-feed-snooze]'); if (fsn) { e.preventDefault(); const id = fsn.dataset.feedSnooze; const fs = feedS(); fs.snz = fs.snz === id ? null : id; renderHome(); return; }
-    const fz = t.closest('[data-feed-snz]'); if (fz) { e.preventDefault(); const [id, msg] = fz.dataset.feedSnz.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Snoozed'; fs.snz = null; renderHome(); return; }
-    const fg = t.closest('[data-feed-gone]'); if (fg) { e.preventDefault(); const [id, msg] = fg.dataset.feedGone.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Done'; fs.snz = null; renderHome(); return; }
+    const fz = t.closest('[data-feed-snz]'); if (fz) { e.preventDefault(); const [id, msg] = fz.dataset.feedSnz.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Snoozed'; fs.snz = null; feedClear(fs, id, msg || 'Snoozed'); return; }
+    const fg = t.closest('[data-feed-gone]'); if (fg) { e.preventDefault(); const [id, msg] = fg.dataset.feedGone.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Done'; fs.snz = null; feedClear(fs, id, msg || 'Done'); return; }
     const fke = t.closest('[data-feed-kitedit]'); if (fke) { e.preventDefault(); const id = fke.dataset.feedKitedit; try { cvKitFoldSet(id, true); } catch {} openContactCard(id).then(() => { requestAnimationFrame(() => { const el = document.querySelector('[data-cv-kitfold]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }).catch(() => {}); return; }
     const fj = t.closest('[data-feed-join]'); if (fj) { e.preventDefault(); const aid = fj.dataset.feedJoin; const arr = state.sharesDismissed = (state.sharesDismissed || []); if (aid && !arr.map(String).includes(String(aid))) { arr.push(aid); api('/api/shared/dismiss', { method: 'POST', body: JSON.stringify({ id: aid }) }).catch(() => {}); } if (aid) openArea(aid).catch((x) => toast(x.message)); else renderHome(); return; }
     const fse = t.closest('[data-feed-seen]'); if (fse) { e.preventDefault(); const id = fse.dataset.feedSeen; const fs = feedS(); fs.justSeen = fs.justSeen || {}; fs.justSeen[id] = 1; feedSeenMark([id]); renderHome(); return; }
