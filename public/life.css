@@ -10456,14 +10456,15 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
 .mail-mood { font-family:var(--mserif); font-style:italic; font-weight:300; font-size:clamp(21px,2.2vw,27px); line-height:1.3; color:var(--ink-2); margin-top:14px; text-wrap:pretty; }
 /* The account selector, the search and Write share ONE row (Robin, 2026-12-22:
    "Account selector dropdown, Write button and search, should all be in one row").
-   The account and the search share the row's width equally (both flex:1 1 0), with Write
-   content-sized at the right; align-items:flex-end lines up the two underlines and the
-   button's foot. (Robin, 2026-12-22: "all accounts and search should be the same size".) */
+   The account and the search share the row, the search a touch wider (flex 2 vs 3), with
+   Write content-sized at the right; align-items:flex-end lines up the two underlines and the
+   button's foot. (Robin, 2026-12-22: same row, then "all accounts a bit narrower, search a
+   little bit wider".) */
 .mail-tb-act { display:flex; align-items:flex-end; gap:10px; flex-wrap:nowrap; padding-bottom:6px; }
-.mail-tb-acctsel { border:0; border-bottom:1px solid var(--line); background:none; padding:8px 12px 8px 12px; font-family:var(--msans); font-size:15px; color:var(--ink); cursor:pointer; max-width:none; flex:1 1 0; min-width:0; }
+.mail-tb-acctsel { border:0; border-bottom:1px solid var(--line); background:none; padding:8px 12px 8px 12px; font-family:var(--msans); font-size:15px; color:var(--ink); cursor:pointer; max-width:none; flex:2 1 0; min-width:0; }
 /* The search keeps the Cormorant-underline style (Rule 20); it just lives in the row now,
    and shrinks to whatever the row leaves it so the three controls stay on one line. */
-.mail-tb-search { flex:1 1 0; min-width:0; border-bottom:1px solid var(--line); }
+.mail-tb-search { flex:3 1 0; min-width:0; border-bottom:1px solid var(--line); }
 .mail-tb-search .cvx-search { width:100%; padding:4px 0 9px; font-size:18px; }
 .mail-tb-guide { background:none; border:0; font-family:var(--msans); font-size:14px; color:var(--ink-2); cursor:pointer; white-space:nowrap; }
 .mail-tb-guide:hover { color:var(--k-goldt); }
