@@ -12091,7 +12091,6 @@ async function openJournal(mode) {
 async function openWellbeing() {
   state.view = { type: 'wellbeing' };
   renderNav();
-  if (!dayQuote()) api('/api/day').then((d) => { if (d && d.quote) { state.dayQuote = d.quote; if (state.view && state.view.type === 'wellbeing') renderWellbeing(); } }).catch(() => {});
   try {
     const entries = await fetchJournalEntries();
     state.journal = Object.assign({}, state.journal, { entries, picking: false });
@@ -12315,7 +12314,6 @@ function renderWellbeing() {
       <div class="rf-full">
         <div class="nx-eyebrow">Room for the rest of you</div>
         <h1 class="nx-h1">${t('nav.reflect')}</h1>
-        ${quoteOfDayHtml()}
         <div class="nx-lead">${esc(lead)}</div>
         ${todayCards}
         ${toolsGrid}
