@@ -9630,6 +9630,35 @@ const TOOL_PINS = {
   events:   { label: 'Local Events',  avail: () => modOn('discover'),  go: () => openDiscover(),         match: (v) => v.type === 'discover' },
   toolbox:  { label: 'Toolbox',       avail: () => modOn('timer'),     go: () => openToolbox(),          match: (v) => v.type === 'toolbox' },
 };
+// A calm one-line description for each tool, shown on its pin card (Robin, 2026-12-22:
+// "when pinning a tool, we can have a sentence description of that tool on the card").
+const TOOL_DESC = {
+  routines: 'The practices you return to each day, held gently.',
+  calendar: 'Your days and what fills them, at a glance.',
+  tasks:    'Everything to do, ordered by what matters first.',
+  spaces:   'The areas of your life, each with a page of its own.',
+  mail:     'Your inbox, sorted into what needs you and what can wait.',
+  notes:    'Somewhere to set down a thought and keep it close.',
+  tables:   'Simple tables for anything you like to track in rows.',
+  contacts: 'The people in your life, and when to be in touch.',
+  journal:  'A private page for the day, with a prompt if you want one.',
+  dreams:   'Write a dream down and read it back for what it holds.',
+  coaching: 'A guided conversation to think something through.',
+  insight:  'A quiet corner for reflection and the inner life.',
+  insights: 'Patterns drawn from what you write and track over time.',
+  tarot:    'Draw a card and sit with what it asks of you.',
+  iching:   'Cast a hexagram and read its counsel for today.',
+  spirit:   'Draw a card for a gentle word to carry with you.',
+  compass:  'Weigh a decision and find your bearing.',
+  goals:    'What you are working towards, from vision to the next step.',
+  wheel:    'A quick read on how balanced your life feels right now.',
+  vision:   'A wall of images for the life you are growing towards.',
+  reviews:  'Look back and take stock, by the week or by the year.',
+  money:    'What comes in, what goes out, and where it stands.',
+  library:  'Things to read and watch, saved for later.',
+  events:   'What is on near you, worth leaving the house for.',
+  toolbox:  'Small tools for the moment - a timer, a breath, a pause.',
+};
 function toolPinAvail(k) { const tp = TOOL_PINS[k]; try { return !!(tp && tp.avail()); } catch { return false; } }
 // Which pinnable tool (if any) the current page IS, so the breadcrumb can offer to pin it.
 function currentToolPin() {
@@ -9684,7 +9713,8 @@ function pinCardHtml(e) {
   }
   if (e.k === 'tool') {
     const tp = TOOL_PINS[e.id]; if (!tp || !toolPinAvail(e.id)) return '';
-    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', '', toolPinMeta(e.id), 'tool', e.id);
+    const d = TOOL_DESC[e.id];
+    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', d ? `<span class="pin-glimpse">${esc(d)}</span>` : '', toolPinMeta(e.id), 'tool', e.id);
   }
   return '';
 }
