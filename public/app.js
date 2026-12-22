@@ -22470,7 +22470,10 @@ function mailTaskMenuHtml() {
 async function homeAddTask(o) {
   const props = { area: o.area || null, priority: o.priority || null, done: false };
   if (o.duration) props.duration = Number(o.duration);
-  if (o.snooze) props.snooze = o.snooze;
+  // "Surface on" means HIDE it until that date, then surface it - so set hideUntil
+  // alongside the date. Without it the task stayed in every list and merely fired a
+  // notification on the day, the opposite of what the label promises. (Robin, 2026-12-22.)
+  if (o.snooze) { props.snooze = o.snooze; props.hideUntil = true; }
   if (o.repeat) props.repeat = o.repeat;
   if (o.repeat && o.repeatFrom === 'done') props.repeatFrom = 'done';
   const body = textToProse(o.notes);
@@ -31580,6 +31583,9 @@ document.addEventListener('click', (e) => {
   { const trm = t.closest('[data-task-remind]'); if (trm) { const [tid, v] = trm.dataset.taskRemind.split(':'); const c = taskCopies(tid)[0]; const due = c && c.props && c.props.due; if (v === 'off') patchTaskProps(tid, { remindDays: null, snooze: null, hideUntil: false }); else { const n = Number(v); patchTaskProps(tid, { remindDays: n, snooze: due ? addDaysStr(due, -n) : null }); } return; } }
   { const tsz = t.closest('[data-task-snooze]'); if (tsz) { const [tid, v] = tsz.dataset.taskSnooze.split(':'); const c = taskCopies(tid)[0]; const pr = (c && c.props) || {}; if (v === 'on') { const rd = Number(pr.remindDays) || 0; patchTaskProps(tid, { hideUntil: true, snooze: pr.due ? addDaysStr(pr.due, -rd) : (pr.snooze || null) }); } else patchTaskProps(tid, { hideUntil: false }); return; } }
   { const tus = t.closest('[data-task-unsnooze]'); if (tus) { patchTaskProps(tus.dataset.taskUnsnooze, { hideUntil: false }); return; } }
+  // Surface on: "Not hidden" clears the date and the hide; "Hide until a date…" reveals
+  // the picker, and choosing a date (handled on change) hides the task until then.
+  { const tsf = t.closest('[data-task-surface]'); if (tsf) { const [tid, v] = tsf.dataset.taskSurface.split(':'); if (v === 'off') { if (state.task_open) state.task_open.surfPick = false; patchTaskProps(tid, { hideUntil: false, snooze: null }); } else if (state.task_open) { state.task_open.surfPick = true; renderTaskCard(); setTimeout(() => openDatePicker('taskcard-surface'), 30); } return; } }
   { const tsc = t.closest('[data-task-sched]'); if (tsc) { if (state.task_open) { state.task_open.schedOpen = !state.task_open.schedOpen; renderTaskCard(); } return; } }
   { const tgp = t.closest('[data-task-goalpick]'); if (tgp) { if (state.task_open) { state.task_open.goalPick = !state.task_open.goalPick; renderTaskCard(); } return; } }
   const ogl = t.closest('[data-open-goal]'); if (ogl) { openGoalCard(ogl.dataset.openGoal).catch((x) => toast(x.message)); return; }
@@ -32516,6 +32522,8 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('[data-note-sort]')) { if (state.area_open) { state.area_open.noteSort = e.target.value; renderArea(); } return; }
   if (e.target.matches('[data-note-group]')) { spSetNoteGroup(e.target.dataset.noteGroup, e.target.value); return; }
   if (e.target.id === 'taskcard-due' && state.task_open) { const tk = state.task_open.task; const due = e.target.value || null; const rd = tk.props.remindDays; patchTaskProps(tk.id, { due, snooze: (due && rd != null) ? addDaysStr(due, -Math.max(0, Number(rd) || 0)) : null }); }
+  // A picked "Surface on" date hides the task until then; clearing it stops hiding.
+  if (e.target.id === 'taskcard-surface' && state.task_open) { const tk = state.task_open.task; const v = e.target.value || null; patchTaskProps(tk.id, v ? { snooze: v, hideUntil: true } : { snooze: null, hideUntil: false }); }
   if (e.target.matches('[data-remind-toggle]')) { const id = e.target.dataset.remindToggle; const tk = taskCopies(id)[0]; const due = tk && tk.props.due; if (e.target.checked) { const days = (tk && tk.props.remindDays != null) ? tk.props.remindDays : 1; patchTaskProps(id, { remindDays: days, snooze: due ? addDaysStr(due, -Number(days)) : null }); } else { patchTaskProps(id, { remindDays: null, snooze: null, hideUntil: false }); } return; }
   if (e.target.matches('[data-remind-days]')) { const id = e.target.dataset.remindDays; const tk = taskCopies(id)[0]; const due = tk && tk.props.due; const days = Math.max(0, Math.min(365, Math.round(Number(e.target.value) || 0))); patchTaskProps(id, { remindDays: days, snooze: due ? addDaysStr(due, -days) : null }); }
   if (e.target.matches('[data-surface-hide]')) { patchTaskProps(e.target.dataset.surfaceHide, { hideUntil: e.target.checked }); if (state.view.type === 'tasks') renderTasks(); }
@@ -33805,9 +33813,12 @@ function renderTaskCard() {
   const assignW = (t.sharedBy || !((state.friends && (state.friends.friends || []).length) || t.assignedCount)) ? '' : `<span class="tcx-act" data-assign-open="${id}" data-assign-title="${esc(t.title || '')}" role="button" tabindex="0">Assign${t.assignedCount ? ` · ${t.assignedCount}` : ''}</span>`;
   const delW = t.sharedBy ? '' : `<span class="tcx-act tcx-mute" data-del-task-cur role="button" tabindex="0">Delete</span>`;
   const pinW = `<span class="tcx-act" data-pin-toggle="task:${id}" role="button" tabindex="0" style="color:${isPinned('task', id) ? 'var(--k-goldt)' : 'var(--k-ink)'}" title="${isPinned('task', id) ? 'Pinned to Today' : 'Pin to Today'}">${isPinned('task', id) ? 'Pinned' : 'Pin'}</span>`;
-  // Summary line under the title.
-  const whenTxt = !due ? 'no date' : (due < today ? `due ${sd(due)} - overdue` : due === today ? 'today' : due === tom ? 'tomorrow' : `due ${sd(due)}`);
-  const summary = [prioLabel(p.priority), whenTxt, p.duration ? `about ${durLabel(Number(p.duration))}` : ''].filter(Boolean).join(' · ');
+  // Summary line under the title. A future surface date reads as "hidden until…" (it
+  // drops out of lists till then) or "surfaces…" (kept visible, just a nudge).
+  const surfIso = (p.snooze && p.snooze > today) ? p.snooze : '';
+  const surfTxt = surfIso ? (p.hideUntil ? `hidden until ${sd(surfIso)}` : `surfaces ${sd(surfIso)}`) : '';
+  const whenTxt = !due ? (surfTxt ? '' : 'no date') : (due < today ? `due ${sd(due)} - overdue` : due === today ? 'today' : due === tom ? 'tomorrow' : `due ${sd(due)}`);
+  const summary = [prioLabel(p.priority), whenTxt, surfTxt, p.duration ? `about ${durLabel(Number(p.duration))}` : ''].filter(Boolean).join(' · ');
   // The button rows of the details card. Each option: a keyline chip, filled gold when chosen.
   const opt = (label, on, attr) => `<span class="tcd-opt${on ? ' on' : ''}" ${attr} role="button" tabindex="0">${esc(label)}</span>`;
   const prioRow = [['First', 'P1'], ['Soon', 'P2'], ['Whenever', 'P3']].map(([l, v]) => opt(l, p.priority === v || (v === 'P3' && p.priority === 'P4'), `data-task-prio="${id}:${v}"`)).join('');
@@ -33828,22 +33839,25 @@ function renderTaskCard() {
     + (showRepSel ? `<span class="tcd-date"><select class="sel" data-repeat-task="${id}">${REPEATS.map(([v, l]) => `<option value="${v}" ${rep === v ? 'selected' : ''}>${l}</option>`).join('')}</select></span>` : '');
   const rd = p.remindDays;
   const remRow = [opt('Off', rd == null, `data-task-remind="${id}:off"`), opt('Morning of', rd === 0, `data-task-remind="${id}:0"`), opt('A day before', rd === 1, `data-task-remind="${id}:1"`), opt('A week before', rd === 7, `data-task-remind="${id}:7"`)].join('');
-  // Snooze: hide the task until its reminder date (due minus the reminder lead), then
-  // it comes back on its own - and surfaces on Home. Needs a due date + a reminder. (Robin, 2026-11-09.)
-  const snzDate = (due && rd != null) ? addDaysStr(due, -Math.max(0, Number(rd) || 0)) : (p.snooze || '');
-  const snoozeRow = snzDate
-    ? [opt('Visible', !p.hideUntil, `data-task-snooze="${id}:off"`), opt(`Hidden till ${sd(snzDate)}`, !!p.hideUntil, `data-task-snooze="${id}:on"`)].join('')
-    : '<span class="tcd-hint">Give it a due date and a reminder before it, then you can snooze it till then.</span>';
+  // Surface on: hide the task until a date you pick, then it comes back on its own -
+  // and surfaces on Home. Pick the date right here (no due date needed), or clear it to
+  // keep the task visible. (Robin, 2026-12-22: "hide something until it surfaces".)
+  const surfDate = (p.snooze && p.snooze > today) ? p.snooze : '';
+  const surfPickOn = !!p.hideUntil || !!(state.task_open && state.task_open.surfPick);
+  const surfaceRow = [
+    opt('Not hidden', !p.hideUntil, `data-task-surface="${id}:off"`),
+    opt(surfDate ? `Hidden till ${sd(surfDate)}` : 'Hide until a date…', surfPickOn, `data-task-surface="${id}:pick"`),
+  ].join('') + (surfPickOn ? `<span class="tcd-date">${dateFieldHtml('taskcard-surface', surfDate)}</span>` : '');
   const schedOpen = !!(state.task_open && state.task_open.schedOpen) || repCustomOn || rd != null || (!!rep && rep !== '');
   const detailRows = canEdit ? `
     <div class="tcd-card">
       <div class="tcd-row tcd-row-first"><span class="tcd-lbl">Priority</span><div class="tcd-opts">${prioRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">When</span><div class="tcd-opts">${whenRow}</div></div>
+      <div class="tcd-row"><span class="tcd-lbl">Surface on</span><div class="tcd-opts">${surfaceRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">How long</span><div class="tcd-opts">${durRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">Status</span><div class="tcd-opts">${statusRow}</div></div>
       ${schedOpen ? `<div class="tcd-row"><span class="tcd-lbl">Repeat</span><div class="tcd-opts">${repRow}</div></div>
-      <div class="tcd-row"><span class="tcd-lbl">Remind me</span><div class="tcd-opts">${remRow}</div></div>
-      <div class="tcd-row"><span class="tcd-lbl">Snooze</span><div class="tcd-opts">${snoozeRow}</div></div>` : ''}
+      <div class="tcd-row"><span class="tcd-lbl">Remind me</span><div class="tcd-opts">${remRow}</div></div>` : ''}
       <div class="tcd-more" data-task-sched role="button" tabindex="0">${schedOpen ? 'Fewer options' : 'Repeat and reminders'}</div>
     </div>` : (summary ? '' : '');
   // Notes fold (prose). Keep the email + source sections when present - real data, not clutter.
