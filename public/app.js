@@ -10060,8 +10060,18 @@ function homeRadarBodyHtml() {
     });
     if (flow.length) {
       const live = flow.filter((o) => !g(o.id)).length;
-      const cards = flow.map(feedCard).join('');
-      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div style="display:flex;flex-direction:column;gap:10px">${cards}</div></div>`);
+      // Today shows a handful so the Pinned shelf stays within reach; "See all" opens
+      // the rest in place (Robin, 2026-12-22: "limit the size of in view ... i have to
+      // scroll so much to get to the pinned area underneath").
+      const FEED_CAP = 5;
+      const showAll = !!fs.feedAll;
+      const shown = showAll ? flow : flow.slice(0, FEED_CAP);
+      const hidden = flow.length - shown.length;
+      const cards = shown.map(feedCard).join('');
+      const moreLink = hidden > 0
+        ? `<div style="display:flex;justify-content:center;padding-top:6px"><span data-feed-all="1" role="button" tabindex="0" style="font:500 14px Jost;color:var(--k-goldt);cursor:pointer">See all ${flow.length} in view →</span></div>`
+        : (showAll && flow.length > FEED_CAP ? `<div style="display:flex;justify-content:center;padding-top:6px"><span data-feed-all="0" role="button" tabindex="0" style="font:500 14px Jost;color:var(--k-mute);cursor:pointer">Show fewer</span></div>` : '');
+      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div style="display:flex;flex-direction:column;gap:10px">${cards}</div>${moreLink}</div>`);
     }
   }
 
@@ -31158,6 +31168,7 @@ document.addEventListener('click', (e) => {
   // ── V38 feed actions. Each clears to a muted "{what} · Undo" line (state.home.feed.gone)
   // and, where it can, does the real thing (tick the task, reset the kit counter). ──
   { const feedS = () => { state.home = state.home || {}; return (state.home.feed = state.home.feed || { gone: feedGoneLoad(), snz: null, doneReal: {}, worthAll: false }); };
+    const fal = t.closest('[data-feed-all]'); if (fal) { e.preventDefault(); const fs = feedS(); fs.feedAll = fal.dataset.feedAll === '1'; renderHome(); return; }
     const fu = t.closest('[data-feed-undo]'); if (fu) { e.preventDefault(); const id = fu.dataset.feedUndo; const fs = feedS(); delete fs.gone[id]; if (fs.doneReal && fs.doneReal[id]) { try { toggleTask(fs.doneReal[id]); } catch {} delete fs.doneReal[id]; } renderHome(); return; }
     const fd = t.closest('[data-feed-done]'); if (fd) { e.preventDefault(); const id = fd.dataset.feedDone; const tid = id.split(':').slice(1).join(':'); const fs = feedS(); fs.doneReal = fs.doneReal || {}; try { toggleTask(tid); } catch {} fs.doneReal[id] = tid; fs.gone[id] = 'Done'; fs.snz = null; renderHome(); return; }
     const fsn = t.closest('[data-feed-snooze]'); if (fsn) { e.preventDefault(); const id = fsn.dataset.feedSnooze; const fs = feedS(); fs.snz = fs.snz === id ? null : id; renderHome(); return; }
