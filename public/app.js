@@ -14732,7 +14732,7 @@ document.addEventListener('change', (e) => {
   const gt = e.target.closest && e.target.closest('[data-av4-goal-title]'); if (gt) { const id = gt.dataset.av4GoalTitle; const v = gt.value.trim(); const b = ((state.area_open && state.area_open.blocks) || []).find((x) => x.id === id); if (b) b.title = v; const gg = (state.goals || []).find((x) => x.id === id); if (gg) gg.title = v; api(`/api/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ title: v }) }).catch(() => {}); renderArea(); return; }
 });
 // ── §65 Space v4: the tabbed Space ───────────────────────────────────────────
-const AV4_TABS = [['overview', 'Latest'], ['vision', 'Vision & goals'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['tables', 'Tables'], ['mail', 'Mail'], ['calendar', 'Calendar']];
+const AV4_TABS = [['overview', 'Latest'], ['vision', 'Vision & goals'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['tables', 'Tables'], ['mail', 'Mail'], ['calendar', 'Calendar'], ['contacts', 'Contacts']];
 // On mobile the tab row becomes a dropdown (see .av4-tabsel). Switching it changes
 // the Space section, exactly like tapping a tab. (Robin, 2026-11-27.)
 document.addEventListener('change', (e) => {
@@ -14925,10 +14925,17 @@ function renderAreaV4() {
       <div class="av4-vis-block"><div class="av4-lbl gold">Vision</div><p class="av4-vis-text${vision ? '' : ' empty'}">${vision ? esc(vision) : 'No vision set yet.'}</p>${canEdit ? `<span class="av4-vis-edit" data-open-vision="${area.id}">Edit the vision</span>` : ''}</div>
       <div class="av4-goals-hd"><span class="av4-lbl gold">Goals</span><span class="av4-goals-n">${goals.length}</span>${canEdit ? '<span class="av4-goals-add" data-area-add-goal>+ Add a goal</span>' : ''}</div>
       ${goals.length ? `<div class="av4-goalgrid">${goals.map(goalCard).join('')}</div>` : '<div class="av3-empty">No goals in this Space yet.</div>'}</div>`;
+  } else if (st.tab === 'contacts') {
+    const contactCard = (c) => {
+      const p = c.props || {};
+      const sub = (p.role || p.org || p.email || p.phone || '').trim();
+      return `<div class="av3-ncard" data-open-contact="${c.id}" role="button" tabindex="0"><div class="av3-nc-top"><span class="av3-nc-tag">Person</span></div><div class="av3-nc-title">${esc(c.title || 'Unnamed')}</div>${sub ? `<div class="av3-nc-ex">${esc(sub.slice(0, 120))}</div>` : ''}</div>`;
+    };
+    content = `<div class="av4-pane">${addBar('New contact', 'data-area-add-contact')}${contacts.length ? `<div class="av3-cards">${contacts.map(contactCard).join('')}</div>` : `<div class="av3-empty">No people in this Space yet.${canEdit ? ' <span class="av3-empty-add" data-area-add-contact>+ Contact</span>' : ''}</div>`}</div>`;
   }
 
   // Tabs row
-  const tabCount = { calendar: events.length, tasks: openTs.length, notes: notes.length, tables: tables.length, mail: emails.length };
+  const tabCount = { calendar: events.length, tasks: openTs.length, notes: notes.length, tables: tables.length, mail: emails.length, contacts: contacts.length };
   const tabsHtml = AV4_TABS.map(([k, label], i) => {
     const on = st.tab === k && !q; const n = tabCount[k];
     return `<div class="av4-tab${on ? ' on' : ''}" data-av4-tab="${k}"><span class="av4-tab-num">${kToRoman(i + 1)}</span><span class="av4-tab-l">${esc(label)}</span>${n ? `<span class="av4-tab-n">${n}</span>` : ''}</div>`;
