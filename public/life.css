@@ -2761,6 +2761,12 @@ tr:hover td.row-open .ro-ic { opacity:1; }
 .nfi-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; background:none; color:var(--ink-2); cursor:pointer; }
 .nfi-btn:hover { color:var(--accent); }
 .nfi-btn svg { width:18px; height:18px; display:block; }
+/* Table column/row controls - shown in the note float toolbar only while the caret is
+   in a table. (Robin, 2026-12-22.) */
+.nfi-tbl { display:flex; align-items:center; gap:2px; }
+.nfi-tbl[hidden] { display:none; }
+.nfi-sep { width:1px; align-self:stretch; background:var(--line-2); margin:3px 2px; }
+.nfi-txt { width:auto; padding:0 9px; font-family:var(--k-sans); font-size:12.5px; font-weight:600; white-space:nowrap; }
 .note-layout-side { display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,320px); gap:clamp(28px,3.5vw,52px); align-items:start; }
 .note-linkside { min-width:0; position:sticky; top:16px; }
 .note-linkside .nx-wrap { margin-top:0; }

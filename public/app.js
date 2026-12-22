@@ -23067,9 +23067,9 @@ function renderTasks() {
       <div class="cvx-searchrow nx-searchrow"><input class="cvx-search" data-task-q type="search" placeholder="${esc(t('task.search'))}" value="${esc(state.taskQuery || '')}" autocomplete="off" spellcheck="false"></div>
       <div class="tx-piles-row">${piles}</div>
       <div class="tx-toolbar">
-        <button class="tx-addbtn" data-task-new>${t('task.add')}</button>
+        ${mobile ? `<button class="tx-addbtn" data-task-new>${t('task.add')}</button>` : tasksViewToggle('tasks')}
         ${mobile ? spaceSelect : ''}
-        <div class="tx-toolbar-c">${board && selPile !== 'snoozed' ? '' : orders}${mobile ? '' : tasksViewToggle('tasks')}</div>
+        <div class="tx-toolbar-c">${board && selPile !== 'snoozed' ? '' : orders}${mobile ? '' : `<button class="tx-addbtn" data-task-new>${t('task.add')}</button>`}</div>
       </div>
       <div class="tx-groups">${board && selPile !== 'snoozed' ? taskKanbanHtml((state.tasks || []).filter((t) => t && t.props && matchQ(t) && !(t.props.hideUntil && isSnoozed(t) && !t.props.done) && (selPile === 'all' || selPile === 'done' || 'p' + txPriBucket(t) === selPile))) : groupsHtml}</div>
     </div>
@@ -29471,7 +29471,7 @@ function renderNote() {
   const nLock = (n.sharedBy || !noteInSharedArea(n)) ? '' : `<button class="note-lock ghost note-hide-mobile ${n.props && n.props.private ? 'on' : ''}" data-block-private-btn="note:${n.id}" data-tip="${n.props && n.props.private ? 'Private to you' : 'Keep private to you'}" aria-label="${n.props && n.props.private ? 'Private to you - hidden from the Space\'s members' : 'Keep private to you'}">${n.props && n.props.private ? '🔒' : '🔓'}</button>`;
   const nDel = n.sharedBy ? '' : `<button class="note-del note-del-ic ghost" data-del-note data-tip="Delete this note" aria-label="Delete this note">${MAIL_ICO.trash}</button>`;
   const nMore = (n.sharedBy && !n.canEdit) ? '' : `<details class="mail-dd note-more"><summary class="note-more-sum" title="More" aria-label="More actions">⋯</summary><div class="mail-dd-menu note-more-menu"><button class="mail-dd-item" data-pin-toggle="note:${n.id}">${isPinned('note', n.id) ? 'Unpin from Today' : 'Pin to Today'}</button>${n.sharedBy ? '' : `<button class="mail-dd-item" data-share-open="${n.id}" data-share-kind="note" data-share-title="${esc(n.title || '')}">Share or publish…</button><button class="mail-dd-item" data-exchange-share="${n.id}" data-exchange-share-title="${esc(n.title || '')}">Share to The Exchange</button>`}<button class="mail-dd-item note-more-desktop" data-note-to-table>▦ Turn into a table</button><button class="mail-dd-item" data-note-tidy>↻ Tidy up formatting</button><button class="mail-dd-item" data-note-print>Print</button><button class="mail-dd-item" data-note-pdf>Export as PDF</button>${n.sharedBy ? '' : noteAliasSection(n, 'note')}</div></details>`;
-  const nFloat = canEditNote ? `<div class="note-float-ins"><button class="nfi-btn" data-note-insert-image data-tip="Insert an image" aria-label="Insert an image">${MAIL_ICO.image}</button><button class="nfi-btn" data-note-insert-file data-tip="Insert a file (PDF, doc…)" aria-label="Insert a file">${MAIL_ICO.paperclip}</button><button class="nfi-btn" data-note-insert-table data-tip="Insert a table" aria-label="Insert a table"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11"/><path d="M2.5 7.5h13M2.5 11h13M7 3.5v11M11.5 3.5v11"/></svg></button></div>` : '';
+  const nFloat = canEditNote ? `<div class="note-float-ins"><button class="nfi-btn" data-note-insert-image data-tip="Insert an image" aria-label="Insert an image">${MAIL_ICO.image}</button><button class="nfi-btn" data-note-insert-file data-tip="Insert a file (PDF, doc…)" aria-label="Insert a file">${MAIL_ICO.paperclip}</button><button class="nfi-btn" data-note-insert-table data-tip="Insert a table" aria-label="Insert a table"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11"/><path d="M2.5 7.5h13M2.5 11h13M7 3.5v11M11.5 3.5v11"/></svg></button><span class="nfi-tbl" hidden><span class="nfi-sep"></span><button class="nfi-btn nfi-txt" data-ptbl="coladd" data-tip="Add a column" aria-label="Add a column">Col +</button><button class="nfi-btn nfi-txt" data-ptbl="coldel" data-tip="Remove this column" aria-label="Remove this column">Col −</button><button class="nfi-btn nfi-txt" data-ptbl="rowadd" data-tip="Add a row" aria-label="Add a row">Row +</button><button class="nfi-btn nfi-txt" data-ptbl="rowdel" data-tip="Remove this row" aria-label="Remove this row">Row −</button></span></div>` : '';
   $('#pane').innerHTML = `
     <div class="note-crumbs note-crumbs-split note-crumbs-slim">
       <div class="nc-top">${navHist.length ? '<button class="crumb-back" data-note-back title="Back" aria-label="Back">←</button>' : ''}<button class="crumb" data-view-home>Today</button>${sep}<button class="crumb" data-open-notes>Notes</button>${crumbs ? sep + crumbs : ''}</div>
@@ -30759,11 +30759,48 @@ document.addEventListener('input', (e) => {
 // Remember where the caret last sat inside an editable prose, so the "Insert
 // image" button can drop a picture there even after the menu took focus.
 let lastProseRange = null;
+// The table cell the caret sits in (null when it's not in a note table). The note's
+// float toolbar shows its column/row controls only while this is set. (Robin, 2026-12-22.)
+let ptblCell = null;
+function updateTableTools(el) {
+  const td = el && el.closest ? el.closest('td,th') : null;
+  ptblCell = (td && td.closest('.prose[contenteditable="true"]')) ? td : null;
+  document.querySelectorAll('.note-float-ins .nfi-tbl').forEach((g) => { g.hidden = !ptblCell; });
+}
+// Add or remove a column/row on the note table the caret is in, then keep the caret in
+// a sensible neighbouring cell so repeated clicks work. Never below one column/row.
+function tableToolOp(op) {
+  let td = (ptblCell && ptblCell.isConnected) ? ptblCell : null;
+  if (!td) { const s = window.getSelection(); const n = s && s.anchorNode; const el = n && (n.nodeType === 1 ? n : n.parentElement); td = el && el.closest ? el.closest('td,th') : null; }
+  if (!td || !td.isConnected) return;
+  const row = td.parentElement; const table = td.closest('table'); if (!table) return;
+  const prose = table.closest('.prose[contenteditable="true"]');
+  const rows = [...table.rows];
+  const colIdx = [...row.children].indexOf(td);
+  const place = (cell) => { if (!cell) { ptblCell = null; return; } const r = document.createRange(); r.selectNodeContents(cell); r.collapse(true); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); ptblCell = cell; };
+  if (op === 'coladd') {
+    rows.forEach((r) => { const base = r.children[colIdx]; const cell = document.createElement(base && base.tagName === 'TH' ? 'th' : 'td'); cell.innerHTML = '<br>'; r.insertBefore(cell, base ? base.nextSibling : null); });
+    place(row.children[colIdx + 1]);
+  } else if (op === 'coldel') {
+    if ((rows[0] ? rows[0].children.length : 0) <= 1) return;
+    rows.forEach((r) => { if (r.children[colIdx]) r.children[colIdx].remove(); });
+    place(row.children[Math.min(colIdx, row.children.length - 1)]);
+  } else if (op === 'rowadd') {
+    const nr = document.createElement('tr'); for (let i = row.children.length; i > 0; i--) { const c = document.createElement('td'); c.innerHTML = '<br>'; nr.appendChild(c); } row.parentNode.insertBefore(nr, row.nextSibling);
+    place(nr.children[colIdx] || nr.firstElementChild);
+  } else if (op === 'rowdel') {
+    if (rows.length <= 1) return;
+    const sib = row.nextElementSibling || row.previousElementSibling; row.remove();
+    place(sib ? (sib.children[colIdx] || sib.firstElementChild) : null);
+  }
+  if (prose) prose.dispatchEvent(new Event('input', { bubbles: true }));
+}
 document.addEventListener('selectionchange', () => {
   const s = window.getSelection(); if (!s || !s.rangeCount) return;
   const n = s.anchorNode; const el = n && (n.nodeType === 1 ? n : n.parentElement);
   const pr = el && el.closest && el.closest('.prose[contenteditable="true"]');
   if (pr) lastProseRange = s.getRangeAt(0).cloneRange();
+  updateTableTools(el);
 });
 // Click in a note's left margin (the sheet's padding, to the left of the text) and
 // the caret lands at the start of that line, instead of nothing happening - so a
@@ -32252,6 +32289,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-note-insert-image]')) { const dd = t.closest('details.note-more'); if (dd) dd.removeAttribute('open'); pickInlineImage(); return; }
   if (t.closest('[data-note-insert-file]')) { const dd = t.closest('details.note-more'); if (dd) dd.removeAttribute('open'); pickInlineFile(); return; }
   if (t.closest('[data-note-insert-table]')) { const dd = t.closest('details.note-more'); if (dd) dd.removeAttribute('open'); insertNoteTable(); return; }
+  { const pb = t.closest('[data-ptbl]'); if (pb) { tableToolOp(pb.dataset.ptbl); return; } }
   { const nc = t.closest('[data-note-cols]'); if (nc) { setNoteCols(Number(nc.dataset.noteCols) === 2 ? 2 : 1); return; } }
   if (t.closest('[data-note-to-table]')) { noteToTable(); return; }
   if (t.closest('[data-note-tidy]')) { const dd = t.closest('details.note-more'); if (dd) dd.removeAttribute('open'); tidyNoteFormat(); return; }
