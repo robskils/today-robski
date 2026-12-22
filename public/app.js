@@ -33946,8 +33946,8 @@ function renderTaskCard() {
     <div class="tcd-card">
       <div class="tcd-row tcd-row-first"><span class="tcd-lbl">Priority</span><div class="tcd-opts">${prioRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">When</span><div class="tcd-opts">${whenRow}</div></div>
-      <div class="tcd-row"><span class="tcd-lbl">Hide until</span><div class="tcd-opts">${surfaceRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">How long</span><div class="tcd-opts">${durRow}</div></div>
+      <div class="tcd-row"><span class="tcd-lbl">Hide until</span><div class="tcd-opts">${surfaceRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">Status</span><div class="tcd-opts">${statusRow}</div></div>
       ${schedOpen ? `<div class="tcd-row"><span class="tcd-lbl">Repeat</span><div class="tcd-opts">${repRow}</div></div>
       <div class="tcd-row"><span class="tcd-lbl">Remind me</span><div class="tcd-opts">${remRow}</div></div>` : ''}
