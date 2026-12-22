@@ -152,6 +152,16 @@
   .rf-today-row { grid-template-columns:minmax(0,1fr); }
   .rf-rdcard { flex-direction:row; }
 }
+/* A drawn card pinned to Today is COMPACT and boxed, level with the other pins - the
+   art tile beside its reading at a normal size, not the big stacked treatment the
+   Insight "Today's cards" band above uses. Scoped to .pb-rdwrap so only the shelf
+   card changes. (Robin, 2026-12-22: box it, integrate it with the pins.) */
+.pb-rdwrap .rf-rdcard { flex-direction:row; gap:14px; align-items:flex-start; }
+.pb-rdwrap .rf-rdcard .home-rd-card { zoom:1; width:72px; height:100px; }
+.pb-rdwrap .rf-rdcard-tx { padding-top:1px; }
+.pb-rdwrap .rf-rdcard-kind { font-size:11px; letter-spacing:.18em; margin-bottom:5px; color:var(--k-goldt); }
+.pb-rdwrap .rf-rdcard-t { font-size:18px; line-height:1.25; margin-bottom:3px; }
+.pb-rdwrap .rf-rdcard-l { font-size:14px; line-height:1.4; }
 
 /* Mail and Notepad had their own padding, which sat their words 2px above the rest. */
 .knav-mail-btn, .knav-np-btn { display:inline-flex; align-items:center; padding:6px 0 5px; }   /* 5px + their 1px underline = the 6px their neighbours have */

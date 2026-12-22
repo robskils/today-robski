@@ -12785,10 +12785,11 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pb-head { margin:0 0 20px; }
 .pb-eyebrow { display:block; font-family:var(--k-sans); font-weight:600; font-size:11px; line-height:1; letter-spacing:.28em; text-transform:uppercase; color:var(--k-goldt); }
 .pb-sub { display:block; margin-top:5px; font-family:var(--k-sans); font-weight:400; font-size:15px; line-height:1.5; color:var(--k-mute); }
-/* Today's drawn cards as REAL cards on the shelf - the art tile + its reading, like
-   Insight's "Today's cards" band (Robin, 2026-12-22). A put-away ✕ shows on hover. */
-.pb-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:22px 30px; margin:0 0 30px; }
-.pb-rdwrap { position:relative; }
+/* Today's drawn cards as REAL cards - the art tile + its reading. They ride IN the
+   pin masonry now, boxed exactly like a pin so they sit level with the other pinned
+   items instead of floating above them (Robin, 2026-12-22). A put-away ✕ on hover. */
+.pb-rdwrap { position:relative; break-inside:avoid; margin:0 0 16px; padding:16px 18px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); transition:border-color .15s; }
+.pb-rdwrap:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pb-rdwrap:hover .pin-x, .pb-rdwrap .pin-x:focus-visible { opacity:1; }
 .pb-shelf { column-width:300px; column-gap:16px; }
 .pin { break-inside:avoid; margin:0 0 16px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); position:relative; transition:border-color .15s; }

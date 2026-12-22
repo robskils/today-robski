@@ -9804,13 +9804,17 @@ function homePinboardHtml() {
   // Today's drawn insight cards lead as a band of actual cards (art + reading), then the
   // kept pins (what you hold close) as the keyline masonry below.
   const readingItems = (typeof reflectOn === 'function' && reflectOn()) ? homeReadingItems() : [];
-  const readingsBand = readingItems.length ? `<div class="pb-cards">${readingItems.map(readingPinCardHtml).join('')}</div>` : '';
+  const readingCards = readingItems.map(readingPinCardHtml).join('');
   const ordered = pinnedList().filter((e) => !e.auto).concat(pinnedList().filter((e) => e.auto));
   const cards = ordered.map(pinCardHtml).filter(Boolean).join('');
-  const shelf = cards ? `<div class="pb-shelf">${cards}</div>` : '';
-  const body = (readingsBand || shelf)
-    ? `${readingsBand}${shelf}`
-    : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
+  // The day's drawn cards now sit in the SAME shelf as the pins, boxed like them and
+  // flowing with the masonry, rather than a separate band floating above (Robin,
+  // 2026-12-22: "put the Tarot card in a box ... more integrated with the other Pinned
+  // items, not sitting above them").
+  const shelfInner = readingCards + cards;
+  const shelf = shelfInner ? `<div class="pb-shelf">${shelfInner}</div>` : '';
+  const body = shelf
+    || `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
   // Tools are pinned from their own page now (the breadcrumb's "Pin to Today"), so the
   // shelf has no picker (Robin, 2026-12-22: "get rid of that ... when I'm on an app page
   // I can pin it from there").
