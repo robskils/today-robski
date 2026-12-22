@@ -17967,6 +17967,37 @@ function uiPrompt(message, opts = {}) {
     setTimeout(() => { inp.focus(); inp.select(); }, 20);
   });
 }
+// A small "Insert a table" dialog: choose how many columns and rows (1-12 each),
+// then it builds that grid. Reuses the shared dialog shell. Resolves {cols, rows}
+// or null on cancel. (Robin, 2026-12-22: choose the size when you insert.)
+function uiTableSize() {
+  return new Promise((resolve) => {
+    const el = uiDialogHost();
+    let cols = 2, rows = 3;
+    const clamp = (n) => Math.max(1, Math.min(12, n));
+    el.innerHTML = `<div class="pal-bg"><div class="recur-dialog ui-dialog-box">
+      <div class="recur-h">Insert a table</div>
+      <div class="tsz-rows">
+        <div class="tsz-row"><span class="tsz-lbl">Columns</span><div class="tsz-step"><button class="tsz-b" data-tsz="cols:-1" aria-label="Fewer columns">−</button><span class="tsz-n" data-tsz-cols>${cols}</span><button class="tsz-b" data-tsz="cols:1" aria-label="More columns">+</button></div></div>
+        <div class="tsz-row"><span class="tsz-lbl">Rows</span><div class="tsz-step"><button class="tsz-b" data-tsz="rows:-1" aria-label="Fewer rows">−</button><span class="tsz-n" data-tsz-rows>${rows}</span><button class="tsz-b" data-tsz="rows:1" aria-label="More rows">+</button></div></div>
+      </div>
+      <div class="ui-dialog-btns">
+        <button class="ui-btn cancel" data-ud="0">Cancel</button>
+        <button class="ui-btn primary" data-ud="1">Insert</button>
+      </div></div></div>`;
+    const colN = el.querySelector('[data-tsz-cols]'), rowN = el.querySelector('[data-tsz-rows]');
+    const close = (v) => { el.innerHTML = ''; document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(null); } else if (e.key === 'Enter') { e.preventDefault(); close({ cols, rows }); } };
+    document.addEventListener('keydown', onKey, true);
+    el.querySelector('.pal-bg').addEventListener('click', (e) => { if (e.target.classList.contains('pal-bg')) close(null); });
+    el.querySelectorAll('[data-tsz]').forEach((b) => b.addEventListener('click', () => {
+      const [k, d] = b.dataset.tsz.split(':');
+      if (k === 'cols') { cols = clamp(cols + Number(d)); colN.textContent = cols; }
+      else { rows = clamp(rows + Number(d)); rowN.textContent = rows; }
+    }));
+    el.querySelectorAll('[data-ud]').forEach((b) => b.addEventListener('click', () => close(b.dataset.ud === '1' ? { cols, rows } : null)));
+  });
+}
 
 // A little feedback form opened from any Guide page. Submits to /api/feedback,
 // which the owner reviews under Admin > Feedback. (Robin, 2026-10-28.)
@@ -30428,6 +30459,27 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       const sel = window.getSelection();
       const node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+      // Inside a table cell, Tab walks to the next cell; past the last cell it adds a new
+      // row (same column count), so a note table grows as you type. Shift+Tab steps back.
+      const td = node && node.closest ? node.closest('td,th') : null;
+      if (td && ed.contains(td)) {
+        const place = (cell) => { const r = document.createRange(); r.selectNodeContents(cell); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); };
+        const row = td.parentElement;
+        if (e.shiftKey) {
+          const prev = td.previousElementSibling || (row.previousElementSibling && row.previousElementSibling.lastElementChild);
+          if (prev) place(prev);
+        } else {
+          let next = td.nextElementSibling;
+          if (!next) {
+            const nextRow = row.nextElementSibling;
+            if (nextRow) next = nextRow.firstElementChild;
+            else { const nr = document.createElement('tr'); for (let i = row.children.length; i > 0; i--) { const cc = document.createElement('td'); cc.innerHTML = '<br>'; nr.appendChild(cc); } row.parentElement.appendChild(nr); next = nr.firstElementChild; }
+          }
+          if (next) place(next);
+        }
+        ed.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       const li = node && node.closest ? node.closest('li') : null;
       if (li) {
         if (e.shiftKey) { document.execCommand('outdent'); }
@@ -34539,16 +34591,26 @@ async function insertInlineImage(prose, file, range) {
 }
 // A file picker for the "Insert image" button: insert each chosen image at the
 // last place the caret sat in the note's prose.
-// A simple table inside a note: insert a 2-column, 3-row grid at the cursor, ready to
-// type into. decorateProse wraps it for scrolling on the next render and sanitizeProse
-// keeps it. (Robin, 2026-11-05: a simple table function in notes.)
-function insertNoteTable() {
+// A simple table inside a note: ask how many columns and rows, then drop that grid at
+// the cursor, ready to type into. Tab from the last cell adds a row (see the Tab handler),
+// so it grows as you go. decorateProse wraps it for scrolling on the next render and
+// sanitizeProse keeps it. (Robin, 2026-11-05; sizing added 2026-12-22.)
+async function insertNoteTable() {
   let prose = document.activeElement;
   if (!(prose && prose.classList && prose.classList.contains('prose') && prose.isContentEditable)) prose = document.querySelector('#pane .prose[contenteditable="true"]');
   if (!prose) return;
+  // The chooser steals focus, so remember where the caret sat to drop the table there.
+  const sel0 = window.getSelection();
+  const saved = (sel0 && sel0.rangeCount && prose.contains(sel0.anchorNode)) ? sel0.getRangeAt(0).cloneRange()
+    : (lastProseRange && prose.contains(lastProseRange.startContainer)) ? lastProseRange.cloneRange() : null;
+  const size = await uiTableSize();
+  if (!size) return;
   prose.focus();
+  const sel = window.getSelection(); sel.removeAllRanges();
+  if (saved && prose.contains(saved.startContainer)) sel.addRange(saved);
+  else { const r = document.createRange(); r.selectNodeContents(prose); r.collapse(false); sel.addRange(r); }
   const c = '<td><br></td>';
-  const html = `<table><tbody><tr>${c}${c}</tr><tr>${c}${c}</tr><tr>${c}${c}</tr></tbody></table><p><br></p>`;
+  const html = `<table><tbody>${`<tr>${c.repeat(size.cols)}</tr>`.repeat(size.rows)}</tbody></table><p><br></p>`;
   try { document.execCommand('insertHTML', false, html); } catch {}
   try { prose.dispatchEvent(new Event('input', { bubbles: true })); } catch {}
 }

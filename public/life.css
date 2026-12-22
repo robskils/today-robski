@@ -7338,6 +7338,14 @@ textarea.fb-textarea { height:auto; min-height:120px; line-height:1.5; resize:ve
 .ui-btn.primary:hover { opacity:.9; }
 .ui-btn.danger { background:var(--danger,#c4412e); border-color:var(--danger,#c4412e); color:#fff; }
 .ui-btn.danger:hover { opacity:.9; }
+/* "Insert a table" size chooser: big legible column/row steppers. (Robin, 2026-12-22.) */
+.tsz-rows { display:flex; flex-direction:column; gap:14px; margin:18px 0 8px; }
+.tsz-row { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.tsz-lbl { font-family:var(--k-sans); font-size:16px; color:var(--ink); }
+.tsz-step { display:flex; align-items:center; }
+.tsz-b { width:44px; height:44px; border:1px solid var(--line-2); background:var(--paper-2); color:var(--ink); font-size:22px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:border-color .12s, color .12s; }
+.tsz-b:hover { border-color:var(--accent); color:var(--accent); }
+.tsz-n { min-width:58px; text-align:center; font-family:var(--k-sans); font-size:20px; font-weight:500; color:var(--ink); }
 /* Read & Watch "which one?" picker: choose the exact book/film among the matches. */
 .rwpick-box { width:min(460px,94vw); max-height:84vh; overflow-y:auto; background:var(--card); border:1px solid var(--line-2); border-radius:0; padding:20px; }
 .rwpick-h { font-family:var(--k-serif,var(--serif)); font-size:22px; font-weight:500; color:var(--ink); }
