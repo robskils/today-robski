@@ -20217,6 +20217,33 @@ function prefetchAround(key, ahead = 3) {
     }
   } catch {}
 }
+// Warm a whole thread's bodies in ONE server-side IMAP session, so stepping down a
+// long thread opens each message from cache instead of a cold per-message fetch (the
+// slow part against Gmail). Fire-and-forget, once per sibling, and only the ones we
+// don't already hold. (Robin, 2026-12-22.)
+function warmThread(key) {
+  try {
+    const keys = threadKeysFor(key);
+    if (!keys || keys.length < 2) return;
+    state.mail._warmed = state.mail._warmed || new Set();
+    state.mail.msgCache = state.mail.msgCache || {};
+    const byBox = {};
+    for (const k of keys) {
+      if (k === key) continue;                  // the opened one is already loading
+      if (state.mail.msgCache[k]) continue;      // body already in hand
+      if (state.mail._warmed.has(k)) continue;   // already asked the server for it
+      const row = mailRow(k);
+      if (!row || row.uid == null || !row.messageId) continue;
+      const bk = `${row._acct}|${row._mailbox}`;
+      (byBox[bk] = byBox[bk] || { account: row._acct, mailbox: row._mailbox, items: [] }).items.push({ uid: row.uid, messageId: row.messageId });
+      state.mail._warmed.add(k);
+    }
+    for (const bk of Object.keys(byBox)) {
+      const g = byBox[bk];
+      if (g.items.length) mailApi('/thread-warm', { method: 'POST', body: JSON.stringify({ account: g.account, mailbox: g.mailbox, items: g.items.slice(0, 12) }) }).catch(() => {});
+    }
+  } catch {}
+}
 // Warm the bodies of the top few messages so opening one (a tap, no hover to
 // prefetch on) is instant - especially on mobile. Gentle: only a handful, two
 // at a time, and it bails the moment you open/leave so it never competes.
@@ -20298,6 +20325,7 @@ async function openMessage(key) {
   mailScrollOpenIntoView();   // take the viewport to the email you just opened
   mailMarkReadLocal(mailReadKey(row));   // remember it read (by Message-ID or a stable fallback), so it never shows as new again
   if (!row.seen) { row.seen = true; bumpUnread(row._acct, -1); mailApi('/flag', { method: 'POST', body: JSON.stringify({ account: row._acct, mailbox: row._mailbox, uid: row.uid, seen: true }) }).catch(() => {}); }
+  warmThread(key);   // one IMAP session warms the rest of the thread, so siblings open instantly
   if (cached) { prefetchAround(key); return; }
   // The body load re-renders the whole list, which resets the scroll to the top - so
   // scroll to the open email AGAIN after it, or the first scroll is undone and you

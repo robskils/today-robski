@@ -741,13 +741,62 @@ export async function assembleLightMessage(light, uid, sign) {
 // payloads hold no file bytes (only body text + re-signable refs), so long threads
 // actually fit. Best-effort - a failure never affects the reply. (Robin, 2026-12-22.)
 const BODY_CACHE_CAP = 800000;
-export async function cacheBodyPayload(env, account, mid, obj) {
-  if (!mid) return false;
+export async function cacheBodyPayload(env, account, mid, obj, userId = env.uid) {
+  if (!mid || userId == null) return false;
   const payload = JSON.stringify(obj);
   if (payload.length >= BODY_CACHE_CAP) return false;
   await env.DB.prepare('INSERT OR REPLACE INTO mail_body_cache (user_id,account,message_id,payload,bytes,cached_at) VALUES (?,?,?,?,?,?)')
-    .bind(env.uid, account, mid, payload, payload.length, Date.now()).run();
+    .bind(userId, account, mid, payload, payload.length, Date.now()).run();
   return true;
+}
+
+// Produce the client-facing body object for ONE message on an already-open, logged-in
+// `im` positioned at (mailbox, uid), and cache it best-effort. Shared by the single
+// message route and the thread warmer so both cache identically - the light fast path
+// for heavy mail, a full parse otherwise. Returns the object, or null if the message
+// could not be fetched (e.g. a stale UID). (Robin, 2026-12-22.)
+async function produceBody(env, reqUrl, acct, im, mailbox, uid, mid, userId = env.uid) {
+  let light = null; try { light = await lightFetchMessage(im, uid); } catch { light = null; }
+  if (light) {
+    const sign = (spec) => signedAttUrl(env, reqUrl, acct.id, mailbox, uid, spec);
+    const out = await assembleLightMessage(light, uid, sign);
+    if (mid) { try { await cacheBodyPayload(env, acct.id, mid, { _lc: 1, mailbox, uid, light }, userId); } catch {} }
+    return out;
+  }
+  const raw = await im.fetchRaw(uid); if (!raw) return null;
+  const p = await PostalMime.parse(raw);
+  // A calendar invite arrives as a text/calendar part or an .ics attachment.
+  let invite = null;
+  const calPart = (p.attachments || []).find((a) => /calendar/i.test(a.mimeType || '') || /\.ics$/i.test(a.filename || ''));
+  if (calPart && calPart.content) { try { invite = parseIcs(typeof calPart.content === 'string' ? calPart.content : new TextDecoder().decode(calPart.content)); } catch {} }
+  // Inline images referenced by cid: embed them as data URLs and drop them from
+  // the attachment chips - they're part of the body, not files to download.
+  let html = p.html || null; const embedded = new Set();
+  if (html) {
+    for (let i = 0; i < (p.attachments || []).length; i++) {
+      const a = p.attachments[i]; const cid = String(a.contentId || '').replace(/^<|>$/g, '');
+      if (!cid || !a.content || !html.includes(`cid:${cid}`)) continue;
+      const bytes = a.content instanceof Uint8Array ? a.content : new Uint8Array(a.content);
+      if (bytes.byteLength > 2000000) continue;   // don't inline a huge image
+      let bin = ''; for (const x of bytes) bin += String.fromCharCode(x);
+      html = html.split(`cid:${cid}`).join(`data:${a.mimeType || 'image/png'};base64,${btoa(bin)}`);
+      embedded.add(i);
+    }
+  }
+  const attachments = (await Promise.all((p.attachments || []).map(async (a, i) => (embedded.has(i) ? null : {
+    idx: i, filename: a.filename, size: (a.content && a.content.byteLength) || 0, type: a.mimeType,
+    url: await signedAttUrl(env, reqUrl, acct.id, mailbox, uid, { idx: i }),
+  })))).filter(Boolean);
+  const out = {
+    uid, subject: p.subject || '(no subject)', from: p.from || null,
+    to: (p.to || []).map((a) => ({ name: a.name, address: a.address })),
+    cc: (p.cc || []).map((a) => ({ name: a.name, address: a.address })),
+    date: (p.date ? new Date(p.date).toISOString() : ''),
+    messageId: p.messageId || null, html: html || null, text: p.text || '', invite, attachments,
+  };
+  try { const ht = new TextDecoder('utf-8', { fatal: false }).decode(raw.slice(0, 65536)); out.unsub = unsubscribeOptions(ht, out.html || '').has; } catch {}
+  if (mid && attachments.length === 0) { try { await cacheBodyPayload(env, acct.id, mid, out, userId); } catch {} }
+  return out;
 }
 
 // ── per-account activity, so warming scales ────────────────────────────
@@ -964,6 +1013,20 @@ async function syncOneInbox(env, acct) {
       // The newest arrival's key, so a single-email push can open THAT email, not
       // just the inbox. Same shape the client uses: account:mailbox:uid. (Robin.)
       if (fresh) { newFrom = String((fresh.from && (fresh.from.name || fresh.from.address)) || '').replace(/\s+/g, ' ').trim().slice(0, 80); newSubject = String(fresh.subject || '').replace(/\s+/g, ' ').trim().slice(0, 120); newKey = `${acct.id}:INBOX:${fresh.uid}`; }
+      // Pre-warm the newest arrival's body on the session we already have open, so
+      // tapping its "New email from X" push opens instantly. Just the one newest
+      // unread, and only if we don't already hold it, so this writes at most one cache
+      // row per genuinely-new email and nothing on a quiet tick. The dummy origin is
+      // only used for the discarded return value - the cached payload holds no URLs,
+      // so it never bakes a wrong origin. Best-effort; never disturbs the sync. The
+      // cache row is keyed by the account's OWNER, which is who will read it back.
+      if (fresh && fresh.messageId) {
+        const owner = acct.user_id != null ? acct.user_id : env.uid;
+        try {
+          const have = await env.DB.prepare('SELECT 1 FROM mail_body_cache WHERE user_id=? AND account=? AND message_id=?').bind(owner, acct.id, fresh.messageId).first();
+          if (!have) await produceBody(env, new URL('https://kaya.so'), acct, im, 'INBOX', fresh.uid, fresh.messageId, owner);
+        } catch {}
+      }
     }
     return { account: acct.id, newUnread, unseen: effUnseen, newFrom, newSubject, newKey };
   } finally { try { await im.logout(); } catch {} }
@@ -1382,61 +1445,48 @@ export async function handleMail(request, env, url, json, err) {
         // read from ITS mailbox, not wherever the sweep stopped. selectCount also
         // rides out a flaky empty SELECT so the fetch sees the real message.
         await selectCount(im, mailbox);
-        // Fast path: for heavy messages, fetch only the body (see lightFetchMessage).
-        // Falls back to a full parse on anything unusual, so display never breaks.
-        let light = null; try { light = await lightFetchMessage(im, uid); } catch { light = null; }
-        if (light) {
-          const sign = (spec) => signedAttUrl(env, url, acct.id, mailbox, uid, spec);
-          const out = await assembleLightMessage(light, uid, sign);
-          // Cache the light body for instant re-opens - including attachment-heavy mail,
-          // the case the old cache skipped. We store the raw light result (small: body
-          // text + re-signable attachment refs, no file bytes) with its mailbox/uid, so
-          // the read path re-mints fresh attachment URLs. This is the headline fix: heavy
-          // threads used to re-fetch live on every open. (Robin, 2026-12-22.)
-          if (mid) { try { await cacheBodyPayload(env, acct.id, mid, { _lc: 1, mailbox, uid, light }); } catch {} }
-          return json(out, request);
-        }
-        const raw = await im.fetchRaw(uid); if (!raw) return err('message not found', request, 404);
-        const p = await PostalMime.parse(raw);
-        // A calendar invite arrives as a text/calendar part or an .ics attachment.
-        let invite = null;
-        const calPart = (p.attachments || []).find((a) => /calendar/i.test(a.mimeType || '') || /\.ics$/i.test(a.filename || ''));
-        if (calPart && calPart.content) { try { invite = parseIcs(typeof calPart.content === 'string' ? calPart.content : new TextDecoder().decode(calPart.content)); } catch {} }
-        // Inline images referenced by cid: embed them as data URLs (so the logo
-        // in a notification email actually shows), and drop them from the
-        // attachment chips - they're part of the body, not files to download.
-        let html = p.html || null; const embedded = new Set();
-        if (html) {
-          for (let i = 0; i < (p.attachments || []).length; i++) {
-            const a = p.attachments[i]; const cid = String(a.contentId || '').replace(/^<|>$/g, '');
-            if (!cid || !a.content || !html.includes(`cid:${cid}`)) continue;
-            const bytes = a.content instanceof Uint8Array ? a.content : new Uint8Array(a.content);
-            if (bytes.byteLength > 2000000) continue;   // don't inline a huge image
-            let bin = ''; for (const x of bytes) bin += String.fromCharCode(x);
-            html = html.split(`cid:${cid}`).join(`data:${a.mimeType || 'image/png'};base64,${btoa(bin)}`);
-            embedded.add(i);
-          }
-        }
-        const attachments = (await Promise.all((p.attachments || []).map(async (a, i) => (embedded.has(i) ? null : {
-          idx: i, filename: a.filename, size: (a.content && a.content.byteLength) || 0, type: a.mimeType,
-          url: await signedAttUrl(env, url, acct.id, mailbox, uid, { idx: i }),
-        })))).filter(Boolean);
-        const out = {
-          uid, subject: p.subject || '(no subject)', from: p.from || null,
-          to: (p.to || []).map((a) => ({ name: a.name, address: a.address })),
-          cc: (p.cc || []).map((a) => ({ name: a.name, address: a.address })),
-          date: (p.date ? new Date(p.date).toISOString() : ''),
-          messageId: p.messageId || null, html: html || null, text: p.text || '', invite, attachments,
-        };
-        // Can Kaya unsubscribe from this one? (A newsletter header, or a body link.)
-        try { const ht = new TextDecoder('utf-8', { fatal: false }).decode(raw.slice(0, 65536)); out.unsub = unsubscribeOptions(ht, out.html || '').has; } catch {}
-        // Store the body for instant re-opens. The full-parse path bakes attachment
-        // URLs (signed, time-bound) into `out`, so only attachment-free messages are
-        // cached here; attachment-bearing mail is cached on the light path above, which
-        // keeps re-signable refs. Best-effort - a failure never affects the reply.
-        if (mid && attachments.length === 0) { try { await cacheBodyPayload(env, acct.id, mid, out); } catch {} }
+        // Fast path for heavy messages, full parse otherwise, and cache either way -
+        // all in produceBody(), shared with the thread warmer so both cache identically.
+        const out = await produceBody(env, url, acct, im, mailbox, uid, mid);
+        if (!out) return err('message not found', request, 404);
         return json(out, request);
       } finally { await im.logout(); }
+    }
+
+    // Warm a whole thread's bodies in ONE IMAP session. Reading down a long thread
+    // used to cost a login/select per message - the dominant latency against Gmail
+    // from the edge - so every step after the first felt slow. Here we open once and
+    // cache each uncached message, so the siblings then open from cache instantly.
+    // Bounded (<=12) and best-effort; already-cached messages are skipped, so a
+    // re-open warms nothing. (Robin, 2026-12-22.)
+    if (sub === 'thread-warm' && method === 'POST') {
+      const b = await request.json().catch(() => ({}));
+      const items = Array.isArray(b.items) ? b.items.slice(0, 12) : [];   // {uid, messageId}
+      if (!items.length) return json({ warmed: 0 }, request);
+      let pending = items;
+      try {
+        const ids = items.map((it) => String(it.messageId || '')).filter(Boolean);
+        if (ids.length) {
+          const place = ids.map(() => '?').join(',');
+          const rows = await env.DB.prepare(`SELECT message_id FROM mail_body_cache WHERE user_id=? AND account=? AND message_id IN (${place})`).bind(env.uid, acct.id, ...ids).all();
+          const have = new Set((rows.results || []).map((r) => r.message_id));
+          pending = items.filter((it) => !have.has(String(it.messageId || '')));
+        }
+      } catch {}
+      if (!pending.length) return json({ warmed: 0 }, request);
+      const im = await imapOpen(env, acct);
+      let warmed = 0;
+      try {
+        await im.login();
+        const mailbox = await resolveMailbox(im, b.mailbox || 'INBOX');
+        await selectCount(im, mailbox);
+        for (const it of pending) {
+          const uid = Number(it.uid) || 0; const mid = String(it.messageId || '').trim();
+          if (!uid || !mid) continue;
+          try { if (await produceBody(env, url, acct, im, mailbox, uid, mid)) warmed++; } catch {}
+        }
+      } finally { await im.logout(); }
+      return json({ warmed }, request);
     }
 
     // Unsubscribe from a mailing list. Re-fetch the raw message (so the target is
