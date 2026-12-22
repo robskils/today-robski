@@ -9540,16 +9540,50 @@ function loadPinnedOnce() {
   api('/api/kv/pinned').then((r) => { try { state.pinned = JSON.parse((r && r.value) || '[]'); } catch { state.pinned = []; } if (!Array.isArray(state.pinned)) state.pinned = []; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => { state.pinned = []; });
 }
 function savePinned() { api('/api/kv/pinned', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(pinnedList()) }) }).catch(() => {}); }
-function isPinned(k, id) { return pinnedList().some((e) => e.k === k && e.id === id); }
+// A pin entry is { k, id, at } - manual, kept until you unpin it. An auto-pin
+// (opening a card drops one on the shelf) also carries `auto:true` and falls off
+// after a day. AUTO_PIN_CAP keeps the "recently opened" run short. (Robin,
+// 2026-12-22: "Any cards that you have selected will automatically be pinned for
+// 24 hours unless I remove them by clicking on the X.")
+const AUTO_PIN_CAP = 8;
+const AUTO_PIN_MS = 24 * 60 * 60 * 1000;
+function samePin(e, k, id) { return e.k === k && String(e.id) === String(id); }
+function pinnedHas(k, id) { return pinnedList().some((e) => samePin(e, k, id)); }        // on the shelf at all (auto or manual)
+function isPinned(k, id) { return pinnedList().some((e) => samePin(e, k, id) && !e.auto); } // kept (a manual pin) - drives the Pin/Pinned toggle
+// Drop auto-pins older than a day. Returns true if it changed the list.
+function pruneAutoPins() {
+  const cut = Date.now() - AUTO_PIN_MS;
+  const list = pinnedList();
+  const kept = list.filter((e) => !(e.auto && (e.at || 0) < cut));
+  if (kept.length !== list.length) { state.pinned = kept; savePinned(); return true; }
+  return false;
+}
 function togglePin(k, id) {
   const list = pinnedList().slice();
-  const i = list.findIndex((e) => e.k === k && e.id === id);
-  if (i >= 0) { list.splice(i, 1); toast('Unpinned'); } else { list.unshift({ k, id }); toast('Pinned to Today'); }
+  const i = list.findIndex((e) => samePin(e, k, id));
+  if (i >= 0) {
+    if (list[i].auto) { const e = { ...list[i] }; delete e.auto; e.at = Date.now(); list.splice(i, 1); list.unshift(e); toast('Kept on Today'); }  // a recent card made permanent
+    else { list.splice(i, 1); toast('Unpinned'); }
+  } else { list.unshift({ k, id, at: Date.now() }); toast('Pinned to Today'); }
   state.pinned = list; savePinned();
   if (state.view && state.view.type === 'home') renderHome(); else try { rerenderCurrent(); } catch {}
 }
+// Opening a card puts it on the shelf for a day (or re-floats one already there,
+// without touching a manual pin's "kept" status).
+function autoPin(k, id) {
+  if (!k || !id) return;
+  let list = pinnedList().slice();
+  const i = list.findIndex((e) => samePin(e, k, id));
+  if (i >= 0) { const e = list.splice(i, 1)[0]; e.at = Date.now(); list.unshift(e); }
+  else {
+    list.unshift({ k, id, at: Date.now(), auto: true });
+    let n = 0; list = list.filter((e) => { if (!e.auto) return true; n += 1; return n <= AUTO_PIN_CAP; });
+  }
+  state.pinned = list; savePinned();
+  if (state.view && state.view.type === 'home') renderHomeSoon();
+}
 function unpinEntry(k, id) {
-  state.pinned = pinnedList().filter((e) => !(e.k === k && e.id === id));
+  state.pinned = pinnedList().filter((e) => !samePin(e, k, id));
   savePinned(); toast('Unpinned');
   if (state.view && state.view.type === 'home') renderHome();
 }
@@ -9614,19 +9648,22 @@ function pinCardHtml(e) {
 }
 function homePinboardHtml() {
   loadPinnedOnce();
+  pruneAutoPins();
   // the shelf resolves notes & tables too, so make sure they're loaded (the old
   // band did this).
   if (!state._homeNotesFetched) { state._homeNotesFetched = true; api('/api/blocks?kind=note').then((r) => { if (Array.isArray(r)) state.noteTops = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   // People resolve on the shelf too, so a pinned contact can draw its name.
   if (state.contacts === undefined && !state._homeContactsFetched) { state._homeContactsFetched = true; api('/api/blocks?kind=contact').then((r) => { if (Array.isArray(r)) state.contacts = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
-  const cards = pinnedList().map(pinCardHtml).filter(Boolean).join('');
+  // Kept pins first (what you hold close), then the day's recently-opened cards.
+  const ordered = pinnedList().filter((e) => !e.auto).concat(pinnedList().filter((e) => e.auto));
+  const cards = ordered.map(pinCardHtml).filter(Boolean).join('');
   const body = cards
     ? `<div class="pb-shelf">${cards}</div>`
-    : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf.</div>`;
+    : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
   // The shortcut picker: pin a tool (Routines, Mail, Money…) straight onto the shelf.
   const menuOpen = !!(state.home && state.home.toolMenu);
-  const avail = Object.keys(TOOL_PINS).filter((k) => toolPinAvail(k) && !isPinned('tool', k));
+  const avail = Object.keys(TOOL_PINS).filter((k) => toolPinAvail(k) && !pinnedHas('tool', k));
   const addBtn = `<button class="pb-add" type="button" data-toolpin-toggle aria-expanded="${menuOpen}">${menuOpen ? 'Close' : '+ Shortcut'}</button>`;
   const menu = menuOpen ? `<div class="pb-toolmenu">${avail.length ? avail.map((k) => `<button class="pb-tooltile" type="button" data-pin-tool="${k}">${esc(TOOL_PINS[k].label)}</button>`).join('') : '<span class="pb-toolnone">Every tool is already on the shelf.</span>'}</div>` : '';
   const foot = `<div class="pb-foot">Pin anything you want to keep close - a Space, note, table, task, person or tool.</div>`;
@@ -9678,6 +9715,18 @@ document.addEventListener('click', (ev) => {
   const add = ev.target.closest && ev.target.closest('[data-pin-tool]');
   if (add) { ev.preventDefault(); ev.stopPropagation(); state.home = state.home || {}; state.home.toolMenu = false; togglePin('tool', add.getAttribute('data-pin-tool')); return; }
 });
+// Opening any card drops it on the Today shelf for a day. Capture phase, so it
+// still runs when the open handler stops the event; it only reads the id and never
+// blocks the open. The ✕ (data-unpin) sits outside the open target, so removing a
+// pin never re-pins it.
+const AUTOPIN_ATTRS = [['data-open-area', 'space'], ['data-open-note', 'note'], ['data-open-table', 'table'], ['data-open-contact', 'contact'], ['data-open-task', 'task']];
+document.addEventListener('click', (ev) => {
+  const tgt = ev.target; if (!tgt || !tgt.closest) return;
+  for (const [attr, k] of AUTOPIN_ATTRS) {
+    const el = tgt.closest('[' + attr + ']');
+    if (el) { const id = el.getAttribute(attr); if (id) autoPin(k, id); return; }
+  }
+}, true);
 // §35 Insights on Today: anything drawn or cast today - a Spirit card, an I
 // Ching reading, the horoscope, a Compass check-in - each staying until the next
 // morning or until put away, then living on in its tool's history. Open reopens
