@@ -517,6 +517,10 @@
 .home-cal-t { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:25px; line-height:1.2; }
 .home-cal-note { font-size:15px; }
 .home-cal-time { font-size:15px; }
+/* "Nothing in the diary." reads at the same serif size as an event, just quieter.
+   Both classes in the selector so it beats .kpage-home .home-empty (14px sans).
+   (Robin, 2026-12-22.) */
+.home-cal-empty.home-empty { font-family:'Cormorant Garamond',serif; font-weight:500; font-style:normal; font-size:25px; line-height:1.2; }
 /* Menu and Search: frosted glass over the page, at every width. */
 :root[data-light] :is(.knav-contents, .knav-find) { background:var(--glass-card); -webkit-backdrop-filter:blur(28px) saturate(1.7); backdrop-filter:blur(28px) saturate(1.7); }
 /* A long "coming up" line wraps on a phone, rather than widening the whole page. */
