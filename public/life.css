@@ -2126,11 +2126,20 @@ body[data-view="reviewcard"] .rv-freewrite-h { color:var(--accent); }
 .tbl-stickytop .tbl-toolbar { margin:0; }
 .tbl-stickytop #tbl-sort-panel:not(:empty), .tbl-stickytop #tbl-filter-panel:not(:empty) { margin-top:12px; }
 .tbl-toolbar { display:flex; align-items:center; gap:10px; margin:0 0 16px; }
-.tbl-search { flex:1; width:auto; margin:0; }
+/* Search opens from a button, so the field no longer stretches the toolbar and
+   pushes + New away: it's capped, and the buttons group near the table. The extra
+   specificity keeps it visible when opened, past the mobile .list-search hide. */
+.tbl-stickytop .tbl-toolbar .tbl-search { display:block; flex:0 1 300px; width:auto; max-width:300px; min-width:0; margin:0; }
 .tbl-add-row { flex:none; white-space:nowrap; }
+/* The square magnifier button that opens the search field. */
+.tbl-toolbar .tbl-icn-btn { flex:none; width:50px; min-width:50px; padding:0; border-radius:0; border:1px solid var(--line-2); background:var(--card); color:var(--ink-2); transition:border-color .12s,color .12s,background .12s; }
+.tbl-toolbar .tbl-icn-btn:hover { border-color:var(--accent); color:var(--accent); }
+.tbl-toolbar .tbl-icn-btn.on { border-color:var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,var(--card)); }
 .tbl-toolbar .tbl-search,
+.tbl-toolbar .tbl-icn-btn,
 .tbl-toolbar .tbl-filter-btn,
 .tbl-toolbar .tbl-add-row { height:50px; min-height:50px; margin:0; box-sizing:border-box; }
+.tbl-toolbar .tbl-icn-btn,
 .tbl-toolbar .tbl-filter-btn,
 .tbl-toolbar .tbl-add-row { display:inline-flex; align-items:center; justify-content:center; }
 .tbl-filter-btn { flex:none; display:inline-flex; align-items:center; gap:7px; padding:11px 16px; border-radius:0; border:1px solid var(--line-2); background:var(--card); color:var(--ink-2); font-size:15px; transition:border-color .12s,color .12s,background .12s; }

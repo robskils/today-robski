@@ -29787,6 +29787,7 @@ function filterPanelHtml() {
 }
 const FUNNEL = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 2.5h13l-5 6.2V13l-3 1.5V8.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 const SORTIC = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M4.5 3v10M4.5 13l-2-2.2M4.5 13l2-2.2M11.5 13V3M11.5 3l-2 2.2M11.5 3l2 2.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const SEARCHIC = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.6 10.6L14.2 14.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
 // Multi-level sort panel: "Sort by <col> <dir>", "then by <col> <dir>", …
 function sortPanelHtml() {
   const c = tcols(), sorts = state.tables_view.sorts || [];
@@ -29856,7 +29857,8 @@ function renderTable() {
     ${sharedBanner(t)}
     <div class="tbl-stickytop">
     <div class="tbl-toolbar">
-      <input class="list-search sel tbl-search" data-tbl-q placeholder="Search this table…" value="${esc(vw.query || '')}" autocomplete="off">
+      <button class="tbl-icn-btn ${(vw.searching || vw.query) ? 'on' : ''}" data-tbl-search-toggle title="Search" aria-label="Search this table">${SEARCHIC}</button>
+      ${(vw.searching || vw.query) ? `<input class="list-search sel tbl-search" data-tbl-q placeholder="Search this table…" value="${esc(vw.query || '')}" autocomplete="off">` : ''}
       <button class="tbl-filter-btn ${vw.sorting ? 'on' : ''} ${nSort ? 'active' : ''}" data-tbl-sort title="Sort rows">${SORTIC} Sort${nSort ? ` · ${nSort}` : ''}</button>
       <button class="tbl-filter-btn ${vw.filtering ? 'on' : ''} ${nFilt ? 'active' : ''}" data-tbl-filter title="Filter rows">${FUNNEL} Filter${nFilt ? ` · ${nFilt}` : ''}</button>
       <button class="add-btn wide tbl-add-row" data-add-row title="Add a new row">+ New</button>
@@ -32277,6 +32279,17 @@ document.addEventListener('click', (e) => {
     if (!t.closest('[data-colmenu]')) { state.tables_view.colMenu = null; renderTable(); } // click outside closes; fall through
   }
   // table search + filters
+  // Search is a button that opens a field, so the toolbar buttons sit near the table.
+  // Opening focuses the field; closing an open search clears the query (collapsing the
+  // field back to the button shouldn't leave a hidden filter on the rows).
+  if (t.closest('[data-tbl-search-toggle]')) {
+    const v = state.tables_view;
+    if (v.searching || v.query) { v.searching = false; v.query = ''; }
+    else { v.searching = true; }
+    renderTable();
+    if (v.searching) { const inp = document.querySelector('#pane [data-tbl-q]'); if (inp) { inp.focus(); inp.select(); } }
+    return;
+  }
   if (t.closest('[data-tbl-filter]')) { state.tables_view.filtering = !state.tables_view.filtering; renderTable(); return; }
   if (t.closest('[data-filt-add]')) { const col = tcols()[0]; if (col) { state.tables_view.filters = [...(state.tables_view.filters || []), { colId: col.id, op: opsFor(col.type)[0][0], value: '' }]; renderTable(); } return; }
   const fdel = t.closest('[data-filt-del]'); if (fdel) { state.tables_view.filters.splice(+fdel.dataset.filtDel, 1); renderTable(); return; }
