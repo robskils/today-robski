@@ -9777,6 +9777,11 @@ function feedScore(o) {
   if (o.social === 'msg') return 290;
   if (o.social === 'connect') return 280;
   if (o.invite) return 275;
+  // A birthday is time-sensitive and easy to miss, so keep it high even when it is still a
+  // little way off - you want the notice (Robin, 2026-12-22: upcoming birthdays should sit
+  // higher up the feed). Today's is near the very top; an upcoming one holds a high band
+  // above the due-soon tasks, easing down gently the further off it is.
+  if (o.kind === 'Birthday') return o.n <= 0 ? 285 : 210 - Math.min(o.n, 30);
   let s = 0;
   const n = (o.n ?? 999);
   // Just surfaced: a snooze that ended today or in the last 3 days -> straight to the top.
