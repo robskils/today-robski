@@ -511,6 +511,7 @@ async function callTool(name, args, env, deps) {
     const newTitle = args.title != null ? String(args.title).trim() : '';
     const wantTiming = (args.date != null && String(args.date).trim() !== '') || args.start != null || args.duration != null;
     if (isAllDay && wantTiming) return fail(`"${ev.title || 'That event'}" is an all-day event - I can change its title or place here, but move or re-date an all-day event in Kaya itself.`);
+    if (!newTitle && args.location === undefined && !wantTiming) return fail('Nothing to change - pass a new title, time, date or place.');
     const nat = await nativeEventState(env, ev.id);
     const body = {};
     if (newTitle) body.title = newTitle;
