@@ -9643,6 +9643,15 @@ function crumbPinHtml() {
   const on = isPinned('tool', tp.key);
   return `<button class="crumb-pin${on ? ' on' : ''}" type="button" data-pin-toggle="tool:${esc(tp.key)}" aria-pressed="${on}" title="${on ? `${esc(tp.label)} is pinned to Today` : `Pin ${esc(tp.label)} to Today`}"><span class="crumb-pin-i" aria-hidden="true">${on ? '✓' : '+'}</span>${on ? 'Pinned' : 'Pin'}</button>`;
 }
+// A tool pin's kind label names its home section, not a generic "Shortcut" (Robin,
+// 2026-12-22: a Spirit Cards pin reads "Insight tool"). The nav has three groups -
+// Insight (the reflection tools), Spaces, and Tools - so only the first two carry a
+// section word; everything else is a plain "Tool".
+function toolPinMeta(key) {
+  if (['insight', 'insights', 'tarot', 'iching', 'spirit', 'compass', 'journal', 'dreams', 'coaching', 'wheel'].includes(key)) return 'Insight tool';
+  if (['spaces', 'vision'].includes(key)) return 'Spaces tool';
+  return 'Tool';
+}
 function pinCardHtml(e) {
   if (!e || !e.id || !e.k) return '';
   if (e.k === 'space') {
@@ -9675,7 +9684,7 @@ function pinCardHtml(e) {
   }
   if (e.k === 'tool') {
     const tp = TOOL_PINS[e.id]; if (!tp || !toolPinAvail(e.id)) return '';
-    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', '', 'Shortcut', 'tool', e.id);
+    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', '', toolPinMeta(e.id), 'tool', e.id);
   }
   return '';
 }
