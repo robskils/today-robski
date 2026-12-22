@@ -10706,10 +10706,17 @@ function renderHome() {
           <div class="home-brandtab">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
-        <div class="home-today">
-          ${homeTodayTabsHtml(off)}
-          <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
+        <div class="home-today home-today-split">
+          <div class="home-tcol home-tcol-cal">
+            <div class="home-tcol-eyebrow">Today</div>
+            ${homeCalBodyHtml(off)}
+          </div>
+          <div class="home-tcol home-tcol-feed">
+            <div class="home-tcol-eyebrow">In View</div>
+            ${homeRadarBodyHtml()}
+          </div>
         </div>
+        <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
         ${homePinboardHtml()}
         ${homeJumpHtml()}
       </div>

@@ -12717,6 +12717,19 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    shelf spans the full width where the Spaces/Notes band used to sit. The two-column grid
    (.home-twocol) is retired. */
 .home-flow.home-stack { max-width:1120px; margin:0 auto; }
+/* §63 Today, no tabs (Robin, 2026-12-22: "get rid of the tabs completely ... Today on
+   the left, In View on the right, Pinned below"). The day's calendar and the In View feed
+   sit side by side; the feed gets a touch more room. Each column stands on its own and the
+   pair stacks on a narrow screen. A small gold eyebrow names each (Rule 24). */
+.home-today-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:34px; align-items:start; margin-top:30px; }
+.home-tcol { min-width:0; }
+.home-tcol-eyebrow { font-family:var(--msans); font-weight:600; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--k-goldt); margin-bottom:14px; }
+/* The feed's first group sat flush under the old tab panel; keep it flush under the eyebrow. */
+.home-tcol-feed .rdr-grp:first-child { margin-top:0; }
+.home-tcol-feed .rdr-grp:first-child .rdr-grp-h { padding-top:0; }
+.home-tcol-feed .rdr-grp:first-child .rdr-row:first-of-type { border-top:0; }
+.home-tcol-cal .home-cal-tabs { margin-top:0; }
+@media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; } }
 @media (min-width:821px){
   /* The greeting shares its row with the brandtab again - it went full-width when the
      brandtab lived in the right column; here the brandtab is back, top-right. */
