@@ -9591,9 +9591,10 @@ function unpinEntry(k, id) {
 // shows a glimpse of its words; gold shows up only on a Space's numeral or a
 // task that needs you. The ✕ sits OUTSIDE the open-target so a tap on it unpins
 // without opening the thing.
-function pinShell(openAttr, title, accent, glimpse, meta, k, id) {
+function pinShell(openAttr, title, accent, glimpse, meta, k, id, glyph) {
+  const g = glyph || '';
   const x = `<button class="pin-x" type="button" data-unpin="${k}:${esc(id)}" title="Unpin" aria-label="Unpin">✕</button>`;
-  return `<div class="pin"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-title">${title}</span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button>${x}</div>`;
+  return `<div class="pin${g ? ' pin-ico-on' : ''}"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-headl">${g}<span class="pin-title">${title}</span></span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button>${x}</div>`;
 }
 // The tools you can pin as a shortcut on the Today shelf (Robin, 2026-12-22: "pin
 // an app there i.e. Routines - a link to the routines tool"). Each is gated by its
@@ -9681,6 +9682,48 @@ function toolPinMeta(key) {
   if (['spaces', 'vision'].includes(key)) return 'Spaces tool';
   return 'Tool';
 }
+// Little gold line emblems for the pinned cards (Robin, 2026-12-22: "little icons
+// with the name ... Journal tool can have a pen or a book"). Hand-drawn in the house
+// style - the same 1px gold line-art as the Spirit symbols and reflection emblems, so
+// no icon library or emoji (CLAUDE.md §9). One per tool, plus one per saved kind.
+const PIN_TOOL_G = {
+  routines: '<path d="M14 20a11 11 0 0 1 20-3"/><path d="M34 10v7h-7"/><path d="M34 28a11 11 0 0 1-20 3"/><path d="M14 38v-7h7"/>',
+  calendar: '<rect x="10" y="13" width="28" height="25"/><path d="M10 20h28"/><path d="M18 10v6M30 10v6"/><circle cx="24" cy="29" r="1.8" fill="currentColor" stroke="none"/>',
+  tasks: '<path d="M11 15l2.4 2.4 4.6-5"/><path d="M11 24l2.4 2.4 4.6-5"/><path d="M23 15.5h15M23 24h15M23 32.5h11"/>',
+  spaces: '<rect x="10" y="10" width="13" height="13"/><rect x="25" y="10" width="13" height="13"/><rect x="10" y="25" width="13" height="13"/><rect x="25" y="25" width="13" height="13"/>',
+  mail: '<rect x="9" y="14" width="30" height="20"/><path d="M10 15l14 11 14-11"/>',
+  notes: '<rect x="13" y="8" width="22" height="32"/><path d="M18 16h12M18 22h12M18 28h9"/>',
+  tables: '<rect x="9" y="12" width="30" height="24"/><path d="M9 20h30M19 12v24M29 12v24"/>',
+  contacts: '<circle cx="24" cy="17" r="6.5"/><path d="M11 38a13 13 0 0 1 26 0"/>',
+  journal: '<path d="M35 11c-2 8-8 16-17 21l-6 2 2-6C19 21 27 13 35 11z"/><path d="M18 34l-5 6 7-2"/><path d="M15 40h20"/>',
+  dreams: '<path d="M34 12a14 14 0 1 0 3 27 11.5 11.5 0 0 1-3-27z"/><path d="M16 15l1.5 3.6 3.6 1.5-3.6 1.5L16 28l-1.5-3.9L11 21.1l3.6-1.5z" fill="currentColor" stroke="none"/>',
+  coaching: '<circle cx="24" cy="24" r="2.6" fill="currentColor" stroke="none"/><path d="M17 17a10 10 0 0 0 0 14"/><path d="M31 17a10 10 0 0 1 0 14"/><path d="M12 12a17 17 0 0 0 0 24"/><path d="M36 12a17 17 0 0 1 0 24"/>',
+  insight: '<circle cx="24" cy="24" r="11"/><circle cx="24" cy="24" r="3.2" fill="currentColor" stroke="none"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4"/>',
+  insights: '<path d="M11 12v25h26"/><path d="M15 31l6-7 5 4 11-13"/><path d="M37 15h-5M37 15v5"/>',
+  tarot: '<rect x="19" y="11" width="15" height="23" transform="rotate(9 26 22)"/><rect x="14" y="11" width="15" height="23" transform="rotate(-7 21 22)"/><path d="M20 19l1.2 2.8 2.8 1.2-2.8 1.2L20 28l-1.2-2.8L16 24l2.8-1.2z" fill="currentColor" stroke="none"/>',
+  iching: '<path d="M13 12h22"/><path d="M13 18h8M27 18h8"/><path d="M13 24h22"/><path d="M13 30h8M27 30h8"/><path d="M13 36h22"/>',
+  spirit: '<path d="M24 9l3.8 10.7L38 24l-10.2 4.3L24 39l-3.8-10.7L10 24l10.2-4.3z"/>',
+  compass: '<circle cx="24" cy="24" r="12.5"/><path d="M24 14l3.2 9-3.2 10-3.2-10z" fill="currentColor" stroke="none"/><circle cx="24" cy="24" r="1.6" fill="currentColor" stroke="none"/>',
+  goals: '<path d="M15 10v28"/><path d="M15 12h17l-3.5 5.5L32 23H15z"/>',
+  wheel: '<circle cx="24" cy="24" r="12.5"/><circle cx="24" cy="24" r="2" fill="currentColor" stroke="none"/><path d="M24 11.5v25M11.5 24h25M15.2 15.2l17.6 17.6M32.8 15.2L15.2 32.8"/>',
+  vision: '<rect x="10" y="13" width="12" height="10"/><rect x="25" y="13" width="13" height="15"/><rect x="10" y="26" width="12" height="9"/>',
+  reviews: '<path d="M13 24a11 11 0 1 1 3 7.7"/><path d="M13 17v7h7"/>',
+  money: '<circle cx="24" cy="24" r="12.5"/><path d="M28 18.5h-5a3 3 0 0 0 0 6h2a3 3 0 0 1 0 6h-5"/><path d="M24 15.5v3M24 29.5v3"/>',
+  library: '<path d="M24 15v21"/><path d="M24 15c-3.5-2.2-8-3.2-12.5-3.2V33c4.5 0 9 1 12.5 3.2"/><path d="M24 15c3.5-2.2 8-3.2 12.5-3.2V33c-4.5 0-9 1-12.5 3.2"/>',
+  events: '<path d="M24 39c-7.5-8.5-11.5-14-11.5-19.5a11.5 11.5 0 0 1 23 0C35.5 25 31.5 30.5 24 39z"/><circle cx="24" cy="19.5" r="4.2"/>',
+  toolbox: '<rect x="10" y="19" width="28" height="16"/><path d="M19 19v-3a5 5 0 0 1 10 0v3"/><path d="M10 26h28"/><path d="M21 24h6"/>',
+};
+const PIN_KIND_G = {
+  note: '<rect x="13" y="8" width="22" height="32"/><path d="M18 16h12M18 22h12M18 28h9"/>',
+  table: '<rect x="9" y="12" width="30" height="24"/><path d="M9 20h30M19 12v24M29 12v24"/>',
+  contact: '<circle cx="24" cy="17" r="6.5"/><path d="M11 38a13 13 0 0 1 26 0"/>',
+  task: '<rect x="11" y="11" width="26" height="26"/><path d="M17 24l4.5 4.5 10-11"/>',
+};
+function pinGlyph(k, id) {
+  const inner = k === 'tool' ? PIN_TOOL_G[id] : PIN_KIND_G[k];
+  if (!inner) return '';
+  return `<span class="pin-ico" aria-hidden="true"><svg class="pin-ico-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
+}
 function pinCardHtml(e) {
   if (!e || !e.id || !e.k) return '';
   if (e.k === 'space') {
@@ -9694,27 +9737,27 @@ function pinCardHtml(e) {
     const p = t.props || {}; const prio = AV3_PRIO[p.priority || ''] || 'Whenever'; const d = av3Due(p.due);
     const needs = prio === 'First' || d.gold;
     const meta = `Task · ${prio}${d.t ? ' · ' + esc(d.t) : ''}`;
-    return pinShell(`data-open-task="${esc(e.id)}"`, esc(t.title || 'A task'), needs ? '<span class="pin-sq" title="Needs you"></span>' : '', '', meta, 'task', e.id);
+    return pinShell(`data-open-task="${esc(e.id)}"`, esc(t.title || 'A task'), needs ? '<span class="pin-sq" title="Needs you"></span>' : '', '', meta, 'task', e.id, pinGlyph('task', e.id));
   }
   if (e.k === 'note') {
     const n = (state.noteTops || []).find((x) => x.id === e.id); if (!n) return '';
     const s = spSnip(n, 120);
-    return pinShell(`data-open-note="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', s ? `<span class="pin-glimpse">${esc(s)}…</span>` : '', 'Note', 'note', e.id);
+    return pinShell(`data-open-note="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', s ? `<span class="pin-glimpse">${esc(s)}…</span>` : '', 'Note', 'note', e.id, pinGlyph('note', e.id));
   }
   if (e.k === 'table') {
     const n = (state.tables || []).find((x) => x.id === e.id); if (!n) return '';
     const cols = ((n.props && n.props.columns) || []).length;
-    return pinShell(`data-open-table="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', '', cols ? `Table · ${cols} column${cols === 1 ? '' : 's'}` : 'Table', 'table', e.id);
+    return pinShell(`data-open-table="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', '', cols ? `Table · ${cols} column${cols === 1 ? '' : 's'}` : 'Table', 'table', e.id, pinGlyph('table', e.id));
   }
   if (e.k === 'contact') {
     const c = (state.contacts || []).find((x) => String(x.id) === String(e.id)); if (!c) return '';
     const p = c.props || {}; const sub = p.role || p.org || '';
-    return pinShell(`data-open-contact="${esc(e.id)}"`, esc(c.title || 'Someone'), '', '', `Contact${sub ? ' · ' + esc(sub) : ''}`, 'contact', e.id);
+    return pinShell(`data-open-contact="${esc(e.id)}"`, esc(c.title || 'Someone'), '', '', `Contact${sub ? ' · ' + esc(sub) : ''}`, 'contact', e.id, pinGlyph('contact', e.id));
   }
   if (e.k === 'tool') {
     const tp = TOOL_PINS[e.id]; if (!tp || !toolPinAvail(e.id)) return '';
     const d = TOOL_DESC[e.id];
-    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', d ? `<span class="pin-glimpse">${esc(d)}</span>` : '', toolPinMeta(e.id), 'tool', e.id);
+    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', d ? `<span class="pin-glimpse">${esc(d)}</span>` : '', toolPinMeta(e.id), 'tool', e.id, pinGlyph('tool', e.id));
   }
   return '';
 }

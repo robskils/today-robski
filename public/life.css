@@ -12772,7 +12772,10 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pin:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pin-open { display:flex; flex-direction:column; gap:7px; width:100%; padding:16px 18px; background:none; border:0; text-align:left; cursor:pointer; font-family:inherit; color:inherit; }
 .pin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.pin-title { font-family:var(--k-sans); font-weight:500; font-size:18px; line-height:1.3; color:var(--k-goldt); }
+.pin-headl { display:flex; align-items:center; gap:12px; min-width:0; }
+.pin-ico { flex:0 0 auto; width:28px; height:28px; color:var(--k-goldt); display:flex; align-items:center; justify-content:center; }
+.pin-ico-svg { width:100%; height:100%; display:block; }
+.pin-title { font-family:var(--k-sans); font-weight:500; font-size:18px; line-height:1.3; color:var(--k-goldt); min-width:0; }
 .pin-glimpse { font-family:var(--k-sans); font-weight:400; font-size:14.5px; line-height:1.55; color:var(--k-mute); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .pin-meta { font-family:var(--k-sans); font-weight:500; font-size:14px; line-height:1.4; color:var(--k-goldt); }
 .pin-num { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:25px; line-height:1; color:var(--k-goldt); flex:0 0 auto; transition:opacity .15s; }
