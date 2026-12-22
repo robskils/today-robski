@@ -33150,7 +33150,9 @@ function toggleTask(id) {
       return;
     }
     const next = nextRepeat(t.props.repeat, fromDone ? todayISO() : (t.props.snooze || todayISO()));
-    patchTaskProps(id, { snooze: next, done: false, ...(total ? { repeatDone: doneCount } : {}), ...(t.props.kit ? { last: todayISO() } : {}) });
+    // hideUntil hides it from the board/Spaces until that date - without it the task just
+    // reappears the instant you tick it (Robin, 2026-12-22). Mirrors setTaskDone server-side.
+    patchTaskProps(id, { snooze: next, hideUntil: true, done: false, ...(total ? { repeatDone: doneCount } : {}), ...(t.props.kit ? { last: todayISO() } : {}) });
     toast(`Repeats ${repeatShort(t.props.repeat).toLowerCase()} - back ${dpLabel(next)}${total ? ` · ${doneCount} of ${total}` : ''}`);
     return;
   }

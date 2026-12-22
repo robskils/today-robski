@@ -4101,6 +4101,10 @@ async function setTaskDone(env, id, done) {
       p.repeatDone = doneCount; p.done = true; slotDone = true;   // series complete
     } else {
       p.snooze = nextRepeatDate(p.repeat, fromDone ? today : (p.snooze || today), today);
+      // Hide it from the lists until that date, or it just reappears the instant you tick
+      // it (Robin, 2026-12-22: "if it's meant to come back tomorrow, it shouldn't reappear
+      // immediately"). hideUntil is what the Tasks board, Spaces and area counts check.
+      p.hideUntil = true;
       if (p.kit) p.last = today;
       if (total) p.repeatDone = doneCount;
       p.done = false;
