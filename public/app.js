@@ -9561,6 +9561,21 @@ function pinShell(openAttr, title, accent, glimpse, meta, k, id) {
   const x = `<button class="pin-x" type="button" data-unpin="${k}:${esc(id)}" title="Unpin" aria-label="Unpin">✕</button>`;
   return `<div class="pin"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-title">${title}</span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button>${x}</div>`;
 }
+// The tools you can pin as a shortcut on the Today shelf (Robin, 2026-12-22: "pin
+// an app there i.e. Routines - a link to the routines tool"). Each is gated by its
+// module and opens the tool when the pin card is tapped.
+const TOOL_PINS = {
+  routines: { label: 'Routines', avail: () => modOn('today'),     go: () => openTracker() },
+  calendar: { label: 'Calendar', avail: () => modOn('calendar'),  go: () => openCalendar() },
+  tasks:    { label: 'Tasks',    avail: () => modOn('tasks'),     go: () => openTasks() },
+  mail:     { label: 'Mail',     avail: () => modOn('mail'),      go: () => openMail() },
+  notes:    { label: 'Notes',    avail: () => modOn('notes'),     go: () => openNotesList() },
+  contacts: { label: 'Contacts', avail: () => modOn('contacts'),  go: () => openContacts() },
+  insight:  { label: 'Insight',  avail: () => reflectOn(),        go: () => openWellbeing() },
+  money:    { label: 'Money',    avail: () => modOn('financial'), go: () => openMoney() },
+  reviews:  { label: 'Reviews',  avail: () => modOn('reviews'),   go: () => openReviews() },
+};
+function toolPinAvail(k) { const tp = TOOL_PINS[k]; try { return !!(tp && tp.avail()); } catch { return false; } }
 function pinCardHtml(e) {
   if (!e || !e.id || !e.k) return '';
   if (e.k === 'space') {
@@ -9586,6 +9601,15 @@ function pinCardHtml(e) {
     const cols = ((n.props && n.props.columns) || []).length;
     return pinShell(`data-open-table="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', '', cols ? `Table · ${cols} column${cols === 1 ? '' : 's'}` : 'Table', 'table', e.id);
   }
+  if (e.k === 'contact') {
+    const c = (state.contacts || []).find((x) => String(x.id) === String(e.id)); if (!c) return '';
+    const p = c.props || {}; const sub = p.role || p.org || '';
+    return pinShell(`data-open-contact="${esc(e.id)}"`, esc(c.title || 'Someone'), '', '', `Contact${sub ? ' · ' + esc(sub) : ''}`, 'contact', e.id);
+  }
+  if (e.k === 'tool') {
+    const tp = TOOL_PINS[e.id]; if (!tp || !toolPinAvail(e.id)) return '';
+    return pinShell(`data-open-tool="${esc(e.id)}"`, esc(tp.label), '', '', 'Shortcut', 'tool', e.id);
+  }
   return '';
 }
 function homePinboardHtml() {
@@ -9594,12 +9618,19 @@ function homePinboardHtml() {
   // band did this).
   if (!state._homeNotesFetched) { state._homeNotesFetched = true; api('/api/blocks?kind=note').then((r) => { if (Array.isArray(r)) state.noteTops = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
+  // People resolve on the shelf too, so a pinned contact can draw its name.
+  if (state.contacts === undefined && !state._homeContactsFetched) { state._homeContactsFetched = true; api('/api/blocks?kind=contact').then((r) => { if (Array.isArray(r)) state.contacts = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
   const cards = pinnedList().map(pinCardHtml).filter(Boolean).join('');
   const body = cards
     ? `<div class="pb-shelf">${cards}</div>`
-    : `<div class="pb-empty">Nothing kept here yet. Pin a note, a table, a Space or a task and it lands on this shelf.</div>`;
-  const foot = `<div class="pb-foot">Pin anything you want to keep close.</div>`;
-  return `<section class="home-pinboard"><div class="pb-head"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${body}${foot}</section>`;
+    : `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf.</div>`;
+  // The shortcut picker: pin a tool (Routines, Mail, Money…) straight onto the shelf.
+  const menuOpen = !!(state.home && state.home.toolMenu);
+  const avail = Object.keys(TOOL_PINS).filter((k) => toolPinAvail(k) && !isPinned('tool', k));
+  const addBtn = `<button class="pb-add" type="button" data-toolpin-toggle aria-expanded="${menuOpen}">${menuOpen ? 'Close' : '+ Shortcut'}</button>`;
+  const menu = menuOpen ? `<div class="pb-toolmenu">${avail.length ? avail.map((k) => `<button class="pb-tooltile" type="button" data-pin-tool="${k}">${esc(TOOL_PINS[k].label)}</button>`).join('') : '<span class="pb-toolnone">Every tool is already on the shelf.</span>'}</div>` : '';
+  const foot = `<div class="pb-foot">Pin anything you want to keep close - a Space, note, table, task, person or tool.</div>`;
+  return `<section class="home-pinboard"><div class="pb-head"><div class="pb-head-t"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${addBtn}</div>${menu}${body}${foot}</section>`;
 }
 document.addEventListener('click', (ev) => {
   const x = ev.target.closest && ev.target.closest('[data-unpin]');
@@ -9631,6 +9662,21 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const v = b.getAttribute('data-pin-toggle') || ''; const i = v.indexOf(':');
   if (i > 0) togglePin(v.slice(0, i), v.slice(i + 1));
+});
+// A pinned tool shortcut opens its tool.
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-open-tool]');
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const k = b.getAttribute('data-open-tool'); const tp = TOOL_PINS[k];
+  if (tp && toolPinAvail(k)) { try { tp.go(); } catch {} }
+});
+// The Pinned shelf's "+ Shortcut" picker: open the menu, then pin a tool from it.
+document.addEventListener('click', (ev) => {
+  const tgl = ev.target.closest && ev.target.closest('[data-toolpin-toggle]');
+  if (tgl) { ev.preventDefault(); ev.stopPropagation(); state.home = state.home || {}; state.home.toolMenu = !state.home.toolMenu; if (state.view && state.view.type === 'home') renderHome(); return; }
+  const add = ev.target.closest && ev.target.closest('[data-pin-tool]');
+  if (add) { ev.preventDefault(); ev.stopPropagation(); state.home = state.home || {}; state.home.toolMenu = false; togglePin('tool', add.getAttribute('data-pin-tool')); return; }
 });
 // §35 Insights on Today: anything drawn or cast today - a Spirit card, an I
 // Ching reading, the horoscope, a Compass check-in - each staying until the next
@@ -24113,6 +24159,7 @@ function contactActionsHtml(c, p) {
   if (addr) A.push(`<a class="cv-act" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr)}" target="_blank" rel="noopener noreferrer">Directions</a>`);
   if (addr) A.push(`<a class="cv-act" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener noreferrer">Map</a>`);
   if (!onKaya) A.push(`<button class="cv-act" data-cc-invite="${esc(firstEmail || '')}">Invite to Kaya</button>`);
+  A.push(`<button class="cv-act${isPinned('contact', c.id) ? ' on' : ''}" type="button" data-pin-toggle="contact:${esc(c.id)}">${isPinned('contact', c.id) ? 'Pinned' : 'Pin to Today'}</button>`);
   return A.join('');
 }
 // The keep-in-touch band: one sentence, the frequency as words, and the manual

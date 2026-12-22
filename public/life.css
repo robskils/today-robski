@@ -12419,6 +12419,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .cv-act { display:inline-flex; align-items:center; background:none; border:1px solid var(--glass-edge); border-radius:0; cursor:pointer; font-family:var(--k-sans); font-weight:400; font-size:14.5px; color:var(--k-ink); padding:8px 15px; text-decoration:none; transition:border-color .12s, color .12s; }
 .cv-act.gold { color:var(--k-goldt); font-weight:500; border-color:color-mix(in srgb,var(--k-gold) 55%,var(--glass-edge)); }
 .cv-act:hover { color:var(--k-goldt); border-color:var(--k-gold); }
+.cv-act.on { color:var(--k-goldt); font-weight:500; border-color:color-mix(in srgb,var(--k-gold) 55%,var(--glass-edge)); }
 .cv-act-sep { display:none; }
 .cv-keep { margin-top:18px; padding:18px 20px; background:var(--k-soft); }
 .cv-keep-line { margin:0; font-family:var(--k-serif); font-weight:300; font-size:clamp(22px,2.3vw,27px); line-height:1.4; color:var(--k-ink); text-wrap:pretty; }
@@ -12741,7 +12742,15 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    meta line beneath; a note shows a glimpse of its words; gold only on a Space's numeral or
    a task that needs you. Masonry columns so cards of different heights sit snug. */
 .home-pinboard { margin-top:clamp(42px,5vw,66px); }
-.pb-head { margin:0 0 24px; }
+.pb-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin:0 0 24px; }
+.pb-head-t { min-width:0; }
+/* "+ Shortcut" - pin a tool onto the shelf. A quiet word button, square and gold on hover. */
+.pb-add { flex:none; background:none; border:1px solid var(--k-line); border-radius:0; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:13px; color:var(--k-mute); padding:7px 14px; white-space:nowrap; transition:color .12s, border-color .12s; }
+.pb-add:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
+.pb-toolmenu { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 22px; }
+.pb-tooltile { background:none; border:1px solid var(--k-line); border-radius:0; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:15px; color:var(--k-ink); padding:9px 16px; transition:color .12s, border-color .12s; }
+.pb-tooltile:hover { color:var(--k-goldt); border-color:var(--k-gold); }
+.pb-toolnone { font-family:var(--k-sans); font-size:14px; color:var(--k-mute); }
 .pb-eyebrow { display:block; font-family:var(--k-sans); font-weight:600; font-size:11px; line-height:1; letter-spacing:.28em; text-transform:uppercase; color:var(--k-goldt); }
 .pb-sub { display:block; margin-top:5px; font-family:var(--k-sans); font-weight:400; font-size:15px; line-height:1.5; color:var(--k-mute); }
 .pb-shelf { column-width:300px; column-gap:16px; }
