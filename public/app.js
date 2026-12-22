@@ -9527,6 +9527,87 @@ function homeSpacesNotesBandHtml() {
   if (!cols.length) return '';
   return `<div class="home-sn-band${cols.length === 1 ? ' one' : ''}">${cols.join('')}</div>`;
 }
+// ── Pinned: the shelf of what you keep close on Today, in place of the old
+// auto Spaces/Notes band (Robin, 2026-12-22: "a general area where you can pin
+// whatever's important to you ... full-width, replace the band"). A plain
+// ordered list of {k,id} in kv_pinned; each entry resolves LIVE against the
+// blocks we already hold, so a pin always shows the thing's current title and
+// state. Spaces, notes, tables and tasks in v1 (emails + links next).
+function pinnedList() { return Array.isArray(state.pinned) ? state.pinned : []; }
+function loadPinnedOnce() {
+  if (state.pinned != null || state._pinnedFetch) return;
+  state._pinnedFetch = true;
+  api('/api/kv/pinned').then((r) => { try { state.pinned = JSON.parse((r && r.value) || '[]'); } catch { state.pinned = []; } if (!Array.isArray(state.pinned)) state.pinned = []; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => { state.pinned = []; });
+}
+function savePinned() { api('/api/kv/pinned', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(pinnedList()) }) }).catch(() => {}); }
+function isPinned(k, id) { return pinnedList().some((e) => e.k === k && e.id === id); }
+function togglePin(k, id) {
+  const list = pinnedList().slice();
+  const i = list.findIndex((e) => e.k === k && e.id === id);
+  if (i >= 0) { list.splice(i, 1); toast('Unpinned'); } else { list.unshift({ k, id }); toast('Pinned to Today'); }
+  state.pinned = list; savePinned();
+  if (state.view && state.view.type === 'home') renderHome();
+}
+function unpinEntry(k, id) {
+  state.pinned = pinnedList().filter((e) => !(e.k === k && e.id === id));
+  savePinned(); toast('Unpinned');
+  if (state.view && state.view.type === 'home') renderHome();
+}
+// One pin card. The title leads; the kind and a detail whisper beneath; a note
+// shows a glimpse of its words; gold shows up only on a Space's numeral or a
+// task that needs you. The ✕ sits OUTSIDE the open-target so a tap on it unpins
+// without opening the thing.
+function pinShell(openAttr, title, accent, glimpse, meta, k, id) {
+  const x = `<button class="pin-x" type="button" data-unpin="${k}:${esc(id)}" title="Unpin" aria-label="Unpin">✕</button>`;
+  return `<div class="pin"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-title">${title}</span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button>${x}</div>`;
+}
+function pinCardHtml(e) {
+  if (!e || !e.id || !e.k) return '';
+  if (e.k === 'space') {
+    const a = areaById(e.id); if (!a) return '';
+    const sl = homeSpaceLine(a);
+    const accent = `<span class="pin-num">${areaNumeral(e.id)}</span>${sl.needs ? '<span class="pin-sq" title="Needs you"></span>' : ''}`;
+    return pinShell(`data-open-area="${esc(e.id)}"`, esc(a.title || 'Untitled'), accent, '', `Space · ${esc(sl.line)}`, 'space', e.id);
+  }
+  if (e.k === 'task') {
+    const t = (state.tasks || []).find((x) => x.id === e.id); if (!t) return '';
+    const p = t.props || {}; const prio = AV3_PRIO[p.priority || ''] || 'Whenever'; const d = av3Due(p.due);
+    const needs = prio === 'First' || d.gold;
+    const meta = `Task · ${prio}${d.t ? ' · ' + esc(d.t) : ''}`;
+    return pinShell(`data-open-task="${esc(e.id)}"`, esc(t.title || 'A task'), needs ? '<span class="pin-sq" title="Needs you"></span>' : '', '', meta, 'task', e.id);
+  }
+  if (e.k === 'note') {
+    const n = (state.noteTops || []).find((x) => x.id === e.id); if (!n) return '';
+    const s = spSnip(n, 120);
+    return pinShell(`data-open-note="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', s ? `<span class="pin-glimpse">${esc(s)}…</span>` : '', 'Note', 'note', e.id);
+  }
+  if (e.k === 'table') {
+    const n = (state.tables || []).find((x) => x.id === e.id); if (!n) return '';
+    const cols = ((n.props && n.props.columns) || []).length;
+    return pinShell(`data-open-table="${esc(e.id)}"`, esc(n.title || 'Untitled'), '', '', cols ? `Table · ${cols} column${cols === 1 ? '' : 's'}` : 'Table', 'table', e.id);
+  }
+  return '';
+}
+function homePinboardHtml() {
+  loadPinnedOnce();
+  // the shelf resolves notes & tables too, so make sure they're loaded (the old
+  // band did this).
+  if (!state._homeNotesFetched) { state._homeNotesFetched = true; api('/api/blocks?kind=note').then((r) => { if (Array.isArray(r)) state.noteTops = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
+  if (!state._homeTablesFetched) { state._homeTablesFetched = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) state.tables = r; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => {}); }
+  const cards = pinnedList().map(pinCardHtml).filter(Boolean).join('');
+  const body = cards
+    ? `<div class="pb-shelf">${cards}</div>`
+    : `<div class="pb-empty">Nothing kept here yet. Pin a note, a table, a Space or a task and it lands on this shelf.</div>`;
+  const foot = `<div class="pb-foot">Pin anything you want to keep close.</div>`;
+  return `<section class="home-pinboard"><div class="pb-head"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${body}${foot}</section>`;
+}
+document.addEventListener('click', (ev) => {
+  const x = ev.target.closest && ev.target.closest('[data-unpin]');
+  if (!x) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const v = x.getAttribute('data-unpin') || ''; const i = v.indexOf(':');
+  if (i > 0) unpinEntry(v.slice(0, i), v.slice(i + 1));
+});
 // §35 Insights on Today: anything drawn or cast today - a Spirit card, an I
 // Ching reading, the horoscope, a Compass check-in - each staying until the next
 // morning or until put away, then living on in its tool's history. Open reopens
