@@ -145,6 +145,41 @@ const TOOLS = [
       required: ['card'],
     },
   },
+  {
+    name: 'kaya_add_event',
+    description: 'Add an event to Robin\'s Kaya calendar. Give a title and the day; for a timed event add a start time and a length, or set all_day for a whole-day event. Use when Robin wants something on his calendar.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'What the event is, e.g. "Dentist".' },
+        date: { type: 'string', description: 'The day, as YYYY-MM-DD. Defaults to today.' },
+        start: { type: 'string', description: 'Start time on a 24-hour clock, HH:MM (e.g. "14:30"). Leave it out for an all-day event.' },
+        duration: { type: 'number', description: 'Length in minutes (default 60). Ignored for an all-day event.' },
+        all_day: { type: 'boolean', description: 'True for a whole-day event, with no start time.' },
+        end_date: { type: 'string', description: 'For a multi-day all-day event, the last day it covers (inclusive), as YYYY-MM-DD.' },
+        location: { type: 'string', description: 'Optional place.' },
+        repeat: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'], description: 'Optional: make it repeat.' },
+      },
+      required: ['title'],
+    },
+  },
+  {
+    name: 'kaya_edit_event',
+    description: 'Change an event on Robin\'s Kaya calendar - its title, time, length or place. Find it by the day it is on (pass `on`) plus a distinctive part of its title, or by its id. Only the fields you pass change. If several events that day match, you get the list back with ids to choose from. For a whole-day event you can change the title or place here; move or re-date an all-day event in Kaya itself.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        event: { type: 'string', description: 'A distinctive part of the event\'s current title, or its id.' },
+        on: { type: 'string', description: 'The day the event is currently on, as YYYY-MM-DD. Defaults to today. Needed to find it.' },
+        title: { type: 'string', description: 'A new title (optional).' },
+        date: { type: 'string', description: 'Move a timed event to this day, YYYY-MM-DD (optional).' },
+        start: { type: 'string', description: 'New start time, HH:MM on a 24-hour clock (optional, timed events).' },
+        duration: { type: 'number', description: 'New length in minutes (optional, timed events).' },
+        location: { type: 'string', description: 'New place, or an empty string to clear it (optional).' },
+      },
+      required: ['event'],
+    },
+  },
 ];
 
 // ---- small helpers ----
@@ -201,6 +236,47 @@ async function findCard(env, q) {
   if (hits.length === 1) return { card: hits[0] };
   if (hits.length > 1) return { many: hits };
   return { none: true };
+}
+// "HH:MM" on a 24-hour clock, or "h"/"h:mm" with am/pm -> minutes past midnight,
+// or null when it isn't a time we understand.
+function parseClock(s) {
+  const t = String(s == null ? '' : s).trim().toLowerCase();
+  let m = t.match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/);
+  if (m) { let h = +m[1]; const mi = +m[2]; if (m[3]) { if (h === 12) h = 0; if (m[3] === 'pm') h += 12; } if (h > 23 || mi > 59) return null; return h * 60 + mi; }
+  m = t.match(/^(\d{1,2})\s*(am|pm)$/);
+  if (m) { let h = +m[1]; if (h === 12) h = 0; if (m[2] === 'pm') h += 12; if (h > 23) return null; return h * 60; }
+  return null;
+}
+// The day after an ISO date (UTC arithmetic, safe for a date-only value).
+function addDayISO(iso) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+// The stored props of a NATIVE event block (its master, with any ::date stripped),
+// or null when the id isn't one of ours - i.e. it's a Google (or feed) event, which
+// the edit path then patches instead of rebuilding.
+async function nativeEventState(env, id) {
+  const master = String(id || '').split('::')[0];
+  const row = await env.DB.prepare("SELECT title, props FROM blocks WHERE id = ? AND kind = 'event' AND user_id = ? AND archived = 0").bind(master, env.uid).first().catch(() => null);
+  if (!row) return null;
+  let p = {}; try { p = row.props ? JSON.parse(row.props) : {}; } catch {}
+  return { title: row.title, p };
+}
+// Resolve the calendar event an edit should act on, among a day's events (native +
+// Google, exactly as kaya_today lists them). `q` is an event id or a title slice.
+// Returns { event, day } for one clear match, { many, day } to disambiguate, or
+// { none, day }.
+async function findDayEvent(env, deps, onDay, q) {
+  const u = new URL('https://kaya.internal/api/day' + (isDay(onDay) ? `?date=${onDay}` : ''));
+  const res = await deps.handleDay(internalReq({}), env, u);
+  const data = await res.json().catch(() => ({}));
+  const day = data.day || (isDay(onDay) ? onDay : '');
+  const events = Array.isArray(data.events) ? data.events : [];
+  const s = String(q || '').trim();
+  const byId = events.find((e) => String(e.id) === s);
+  if (byId) return { event: byId, day };
+  const low = s.toLowerCase();
+  const hits = low ? events.filter((e) => String(e.title || '').toLowerCase().includes(low)) : [];
+  if (hits.length === 1) return { event: hits[0], day };
+  if (hits.length > 1) return { many: hits, day };
+  return { none: true, day };
 }
 
 export async function mcpHandler(request, env, url, deps) {
@@ -395,6 +471,83 @@ async function callTool(name, args, env, deps) {
     const res = await deps.updateBlock(internalReq({ archived: 1 }), env, c.id);
     if (!res.ok) return fail('Kaya would not remove it: ' + await resErr(res));
     return text(`Archived ${cardKind(c.kind).toLowerCase()} "${c.title || 'Untitled'}" - it's out of your cards now (kept, not permanently erased, so it can be brought back).`);
+  }
+
+  if (name === 'kaya_add_event') {
+    const title = String(args.title || '').trim();
+    if (!title) return fail('An event needs a title.');
+    if (args.date != null && String(args.date).trim() && !isDay(args.date)) return fail('The date must look like 2026-12-25.');
+    if (args.end_date != null && String(args.end_date).trim() && !isDay(args.end_date)) return fail('The end date must look like 2026-12-25.');
+    const body = { title };
+    if (isDay(args.date)) body.day = args.date;
+    if (args.location != null) body.location = String(args.location);
+    const rep = String(args.repeat || '').trim().toLowerCase();
+    if (['daily', 'weekdays', 'weekly', 'monthly', 'yearly'].includes(rep)) body.repeat = rep;
+    if (args.all_day) {
+      body.allDay = true;
+      // The tool takes the inclusive last day; createEvent wants the exclusive end.
+      if (isDay(args.end_date)) body.end_date = addDayISO(args.end_date);
+    } else {
+      const sm = parseClock(args.start);
+      if (sm == null) return fail('Give a start time like 14:30, or set all_day for a whole-day event.');
+      const dur = Number(args.duration);
+      body.start_min = sm;
+      body.duration = (Number.isFinite(dur) && dur >= 5) ? Math.round(dur) : 60;
+    }
+    const res = await deps.createEvent(internalReq(body), env);
+    if (!res.ok) return fail('Kaya would not add the event: ' + await resErr(res));
+    const when = body.allDay ? `all day on ${body.day || 'today'}` : `${hhmm(body.start_min)} on ${body.day || 'today'}`;
+    return text(`Added "${title}" - ${when}${body.repeat ? `, repeating ${body.repeat}` : ''}${body.location ? `, at ${body.location}` : ''}.`);
+  }
+
+  if (name === 'kaya_edit_event') {
+    if (args.date != null && String(args.date).trim() && !isDay(args.date)) return fail('The new date must look like 2026-12-25.');
+    const f = await findDayEvent(env, deps, args.on, args.event);
+    const onWord = f.day || (isDay(args.on) ? args.on : 'that day');
+    if (f.none) return fail(`No event on ${onWord} matches "${args.event}". If it's not today, tell me the day it's on as YYYY-MM-DD (the \`on\` field).`);
+    if (f.many) return fail(`Several events on ${onWord} match "${args.event}" - pass the id of the right one:\n` + f.many.slice(0, 10).map((e) => `- ${e.title || '(no title)'} · ${e.allDay ? 'all day' : hhmm(e.start_min)} (id: ${e.id})`).join('\n'));
+    const ev = f.event;
+    const isAllDay = !!ev.allDay;
+    const newTitle = args.title != null ? String(args.title).trim() : '';
+    const wantTiming = (args.date != null && String(args.date).trim() !== '') || args.start != null || args.duration != null;
+    if (isAllDay && wantTiming) return fail(`"${ev.title || 'That event'}" is an all-day event - I can change its title or place here, but move or re-date an all-day event in Kaya itself.`);
+    const nat = await nativeEventState(env, ev.id);
+    const body = {};
+    if (newTitle) body.title = newTitle;
+    if (args.location !== undefined) body.location = String(args.location || '').trim();
+    if (nat) {
+      // The native edit path rebuilds the whole event from the body, so send a full,
+      // faithful timing (its stored values, with any change applied) or it rejects it.
+      if (!body.title) body.title = nat.title || ev.title || '';
+      const p = nat.p || {};
+      if (p.allDay) {
+        body.allDay = true;
+        if (isDay(p.date)) body.day = p.date; else if (f.day) body.day = f.day;
+        if (isDay(p.end_date)) body.end_date = p.end_date;
+      } else {
+        body.allDay = false;
+        body.day = isDay(args.date) ? args.date : (isDay(p.date) ? p.date : f.day);
+        const sm = args.start != null ? parseClock(args.start) : (Number(p.start_min) || 0);
+        if (sm == null) return fail('I did not understand that start time - try "14:30".');
+        body.start_min = sm;
+        const dur = Number(args.duration);
+        body.duration = (args.duration != null && Number.isFinite(dur) && dur >= 5) ? Math.round(dur) : (Number(p.duration) || 60);
+      }
+    } else if (wantTiming) {
+      // A Google event: a patch. Changing the time sends the whole timing (the event's
+      // current values, with the change applied) since start and end go together.
+      body.day = isDay(args.date) ? args.date : f.day;
+      const sm = args.start != null ? parseClock(args.start) : (Number(ev.start_min) || 0);
+      if (sm == null) return fail('I did not understand that start time - try "14:30".');
+      body.start_min = sm;
+      const dur = Number(args.duration);
+      body.duration = (args.duration != null && Number.isFinite(dur) && dur >= 5) ? Math.round(dur) : (Number(ev.duration) || 60);
+    }
+    if (!('title' in body) && !('location' in body) && !('day' in body) && !('start_min' in body)) return fail('Nothing to change - pass a new title, time, date or place.');
+    const res = await deps.updateEvent(internalReq(body), env, ev.id);
+    if (!res.ok) return fail('Kaya would not update the event: ' + await resErr(res));
+    const bits = [newTitle ? 'title' : '', (args.start != null || args.duration != null) ? `time ${hhmm(body.start_min)}` : '', isDay(args.date) ? `date ${args.date}` : '', (args.location !== undefined) ? 'place' : ''].filter(Boolean).join(', ');
+    return text(`Updated "${newTitle || ev.title || 'the event'}"${bits ? ` - ${bits}` : ''}.`);
   }
 
   return fail(`Unknown tool: ${name}`);
