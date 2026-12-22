@@ -12710,6 +12710,52 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-v3 .home-greet { font-family:var(--k-serif); font-weight:500; font-size:clamp(44px,5vw,64px); line-height:1.02; letter-spacing:-.01em; margin:16px 0 0; }
 .home-v3 .home-tw { display:block; margin-top:10px; padding-top:0; border-top:0; max-width:none; font-family:var(--k-sans); font-weight:400; font-size:16px; line-height:1.5; color:var(--k-mute); }
 .home-v3 .home-tw .home-time { font-family:var(--k-sans); font-weight:400; font-size:16px; line-height:1.5; color:var(--k-mute); }
+/* ── Today, full width (Robin, 2026-12-22: "Full-width, replace the band"). One column:
+   the greeting keeps the brandtab at its top-right, the day runs below, and the Pinned
+   shelf spans the full width where the Spaces/Notes band used to sit. The two-column grid
+   (.home-twocol) is retired. */
+.home-flow.home-stack { max-width:1120px; margin:0 auto; }
+@media (min-width:821px){
+  /* The greeting shares its row with the brandtab again - it went full-width when the
+     brandtab lived in the right column; here the brandtab is back, top-right. */
+  .home-v3 .home-stack .home-greetrow { align-items:flex-start; }
+  .home-v3 .home-stack .home-greetrow > .home-greetmain { flex:1 1 300px; }
+  .home-stack .home-greetrow > .home-brandtab { margin:0 0 0 auto; align-self:flex-start; }
+}
+/* The Pinned shelf: keyline cards (no fill, no moat), title-led, the kind whispering in a
+   meta line beneath; a note shows a glimpse of its words; gold only on a Space's numeral or
+   a task that needs you. Masonry columns so cards of different heights sit snug. */
+.home-pinboard { margin-top:clamp(42px,5vw,66px); }
+.pb-head { margin:0 0 24px; }
+.pb-eyebrow { display:block; font-family:var(--k-sans); font-weight:600; font-size:11px; line-height:1; letter-spacing:.28em; text-transform:uppercase; color:var(--k-goldt); }
+.pb-sub { display:block; margin-top:5px; font-family:var(--k-sans); font-weight:400; font-size:15px; line-height:1.5; color:var(--k-mute); }
+.pb-shelf { column-width:300px; column-gap:16px; }
+.pin { break-inside:avoid; margin:0 0 16px; border:1px solid var(--k-line); position:relative; transition:border-color .15s; }
+.pin:hover { border-color:color-mix(in srgb, var(--k-goldt) 45%, transparent); }
+.pin-open { display:flex; flex-direction:column; gap:7px; width:100%; padding:16px 18px; background:none; border:0; text-align:left; cursor:pointer; font-family:inherit; color:inherit; }
+.pin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.pin-title { font-family:var(--k-sans); font-weight:500; font-size:18px; line-height:1.3; color:var(--k-ink); }
+.pin-glimpse { font-family:var(--k-sans); font-weight:400; font-size:14.5px; line-height:1.55; color:var(--k-mute); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.pin-meta { font-family:var(--k-sans); font-weight:500; font-size:14px; line-height:1.4; color:var(--k-mute); }
+.pin-num { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:25px; line-height:1; color:var(--k-goldt); flex:0 0 auto; transition:opacity .15s; }
+.pin-sq { width:10px; height:10px; flex:0 0 auto; background:var(--k-gold); transition:opacity .15s; }
+.pin-x { position:absolute; top:6px; right:6px; width:26px; height:26px; display:flex; align-items:center; justify-content:center; background:var(--k-panel); border:1px solid var(--k-line); color:var(--k-mute); font-size:12px; line-height:1; cursor:pointer; opacity:0; transition:opacity .15s, color .15s, border-color .15s; }
+.pin:hover .pin-x, .pin-x:focus-visible { opacity:1; }
+.pin:hover .pin-num, .pin:hover .pin-sq { opacity:0; }
+.pin-x:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
+.pb-empty { font-family:var(--k-sans); font-weight:400; font-size:16px; line-height:1.6; color:var(--k-mute); max-width:46ch; }
+.pb-foot { margin-top:18px; font-family:var(--k-sans); font-weight:400; font-size:14px; line-height:1.5; color:var(--k-mute); opacity:.7; }
+/* Quiet jump links at the foot of Today - Insight, Money, Reviews. */
+.home-jump { display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:clamp(40px,5vw,60px); padding-top:22px; border-top:1px solid var(--k-line); }
+.home-jump-link { background:none; border:0; padding:0; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:15px; letter-spacing:.01em; color:var(--k-mute); transition:color .15s; }
+.home-jump-link:hover { color:var(--k-goldt); }
+/* The Pin / Pinned toggle in an item's own header. Quiet keyline; gold with a filled
+   square once pinned. Square corners, Jost, like every other small header control. */
+.pin-toggle { display:inline-flex; align-items:center; gap:7px; background:none; border:1px solid var(--k-line); border-radius:0; padding:7px 13px; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:14px; color:var(--k-mute); white-space:nowrap; transition:color .15s, border-color .15s; }
+.pin-toggle:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
+.pin-toggle.on { color:var(--k-goldt); border-color:color-mix(in srgb, var(--k-goldt) 55%, transparent); }
+.pin-toggle.on::before { content:""; width:9px; height:9px; background:var(--k-gold); flex:0 0 auto; }
+@media (max-width:820px){ .home-pinboard { margin-top:40px; } }
 /* §24 The location on Today is a button - tap it to set where you are. */
 .home-loc { background:none; border:0; padding:0 0 1px; font:inherit; color:inherit; cursor:pointer; border-bottom:1px dotted color-mix(in srgb,var(--k-mute) 55%,transparent); transition:color .15s,border-color .15s; }
 .home-loc:hover { color:var(--k-goldt); border-bottom-color:var(--k-goldt); }

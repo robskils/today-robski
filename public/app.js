@@ -9546,7 +9546,7 @@ function togglePin(k, id) {
   const i = list.findIndex((e) => e.k === k && e.id === id);
   if (i >= 0) { list.splice(i, 1); toast('Unpinned'); } else { list.unshift({ k, id }); toast('Pinned to Today'); }
   state.pinned = list; savePinned();
-  if (state.view && state.view.type === 'home') renderHome();
+  if (state.view && state.view.type === 'home') renderHome(); else try { rerenderCurrent(); } catch {}
 }
 function unpinEntry(k, id) {
   state.pinned = pinnedList().filter((e) => !(e.k === k && e.id === id));
@@ -9607,6 +9607,30 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const v = x.getAttribute('data-unpin') || ''; const i = v.indexOf(':');
   if (i > 0) unpinEntry(v.slice(0, i), v.slice(i + 1));
+});
+// Quiet jump links at the foot of Today, into the sections that aren't glance
+// tiles - Insight, Money, Reviews (Robin, 2026-12-22: "links to Inspire, money
+// and reviews from the new today page"). Each appears only when its module is on.
+function homeJumpHtml() {
+  const links = [];
+  if (typeof reflectOn === 'function' && reflectOn()) links.push(`<button class="home-jump-link" data-open-wellbeing>${esc(t('nav.reflect'))}</button>`);
+  if (modOn('financial')) links.push(`<button class="home-jump-link" data-open-money>${esc(t('nav.financial'))}</button>`);
+  if (modOn('goals')) links.push(`<button class="home-jump-link" data-open-reviews-tool>${esc(t('nav.reviews'))}</button>`);
+  if (!links.length) return '';
+  return `<nav class="home-jump" aria-label="More in Kaya">${links.join('')}</nav>`;
+}
+// A quiet Pin / Pinned toggle for an item's own header, so anything can be put on
+// (or taken off) the Today shelf from the thing itself. k is space|task|note|table.
+function pinBtnHtml(k, id) {
+  const on = isPinned(k, id);
+  return `<button class="pin-toggle${on ? ' on' : ''}" type="button" data-pin-toggle="${k}:${esc(id)}" aria-pressed="${on}" title="${on ? 'Pinned to Today' : 'Pin to Today'}">${on ? 'Pinned' : 'Pin'}</button>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-pin-toggle]');
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const v = b.getAttribute('data-pin-toggle') || ''; const i = v.indexOf(':');
+  if (i > 0) togglePin(v.slice(0, i), v.slice(i + 1));
 });
 // §35 Insights on Today: anything drawn or cast today - a Spirit card, an I
 // Ching reading, the horoscope, a Compass check-in - each staying until the next
@@ -10665,8 +10689,7 @@ function renderHome() {
     <div class="home home-v3">
       ${alerts ? `<div class="home-alerts">${alerts}</div>` : ''}
       <div id="qt-wrap"></div>
-      <div class="home-flow home-twocol">
-        <div class="home-leftcol">
+      <div class="home-flow home-stack">
         <div class="home-greetrow">
           <div class="home-greetmain">
             <div class="kg-eyebrow kg-eyebrow-norule"><span class="kg-eyebrow-t">${homeEyebrow()}</span></div>
@@ -10674,17 +10697,15 @@ function renderHome() {
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
+          <div class="home-brandtab">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today">
           ${homeTodayTabsHtml(off)}
           <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
         </div>
-        </div>
-        <div class="home-rightcol">
-          <div class="home-brandtab">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
-          ${homeSpacesNotesBandHtml()}
-        </div>
+        ${homePinboardHtml()}
+        ${homeJumpHtml()}
       </div>
     </div>
     </div>`;
@@ -15036,7 +15057,7 @@ function renderAreaV3() {
       <div class="av3-crumb" data-open-areas role="button" tabindex="0"><span class="av3-crumb-a">←</span> Spaces <span class="av3-crumb-dot">·</span> <span class="av3-crumb-nm">${esc(area.title || 'Space')}</span></div>
       <div class="av3-head">
         <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(areaNumeral(area.id))}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>
-        <div class="av3-head-act">${addMenu}<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span></div>
+        <div class="av3-head-act">${addMenu}${pinBtnHtml('space', area.id)}<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span></div>
       </div>
       ${strip}
       ${tasksSec}
@@ -29126,7 +29147,7 @@ function renderNote() {
   const canEditNote = !(n.sharedBy && !n.canEdit);
   const nLock = (n.sharedBy || !noteInSharedArea(n)) ? '' : `<button class="note-lock ghost note-hide-mobile ${n.props && n.props.private ? 'on' : ''}" data-block-private-btn="note:${n.id}" data-tip="${n.props && n.props.private ? 'Private to you' : 'Keep private to you'}" aria-label="${n.props && n.props.private ? 'Private to you - hidden from the Space\'s members' : 'Keep private to you'}">${n.props && n.props.private ? '🔒' : '🔓'}</button>`;
   const nDel = n.sharedBy ? '' : `<button class="note-del note-del-ic ghost" data-del-note data-tip="Delete this note" aria-label="Delete this note">${MAIL_ICO.trash}</button>`;
-  const nMore = (n.sharedBy && !n.canEdit) ? '' : `<details class="mail-dd note-more"><summary class="note-more-sum" title="More" aria-label="More actions">⋯</summary><div class="mail-dd-menu note-more-menu">${n.sharedBy ? '' : `<button class="mail-dd-item" data-share-open="${n.id}" data-share-kind="note" data-share-title="${esc(n.title || '')}">Share or publish…</button><button class="mail-dd-item" data-exchange-share="${n.id}" data-exchange-share-title="${esc(n.title || '')}">Share to The Exchange</button>`}<button class="mail-dd-item note-more-desktop" data-note-to-table>▦ Turn into a table</button><button class="mail-dd-item" data-note-tidy>↻ Tidy up formatting</button><button class="mail-dd-item" data-note-print>Print</button><button class="mail-dd-item" data-note-pdf>Export as PDF</button>${n.sharedBy ? '' : noteAliasSection(n, 'note')}</div></details>`;
+  const nMore = (n.sharedBy && !n.canEdit) ? '' : `<details class="mail-dd note-more"><summary class="note-more-sum" title="More" aria-label="More actions">⋯</summary><div class="mail-dd-menu note-more-menu"><button class="mail-dd-item" data-pin-toggle="note:${n.id}">${isPinned('note', n.id) ? 'Remove from Today' : 'Pin to Today'}</button>${n.sharedBy ? '' : `<button class="mail-dd-item" data-share-open="${n.id}" data-share-kind="note" data-share-title="${esc(n.title || '')}">Share or publish…</button><button class="mail-dd-item" data-exchange-share="${n.id}" data-exchange-share-title="${esc(n.title || '')}">Share to The Exchange</button>`}<button class="mail-dd-item note-more-desktop" data-note-to-table>▦ Turn into a table</button><button class="mail-dd-item" data-note-tidy>↻ Tidy up formatting</button><button class="mail-dd-item" data-note-print>Print</button><button class="mail-dd-item" data-note-pdf>Export as PDF</button>${n.sharedBy ? '' : noteAliasSection(n, 'note')}</div></details>`;
   const nFloat = canEditNote ? `<div class="note-float-ins"><button class="nfi-btn" data-note-insert-image data-tip="Insert an image" aria-label="Insert an image">${MAIL_ICO.image}</button><button class="nfi-btn" data-note-insert-file data-tip="Insert a file (PDF, doc…)" aria-label="Insert a file">${MAIL_ICO.paperclip}</button><button class="nfi-btn" data-note-insert-table data-tip="Insert a table" aria-label="Insert a table"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11"/><path d="M2.5 7.5h13M2.5 11h13M7 3.5v11M11.5 3.5v11"/></svg></button></div>` : '';
   $('#pane').innerHTML = `
     <div class="note-crumbs note-crumbs-split note-crumbs-slim">
@@ -29540,6 +29561,7 @@ function renderTable() {
       ${blockAreasControl('table', t)}
       ${shareBtn(t, 'table')}
       <button class="star ${t.props && t.props.fav ? 'on' : ''}" data-fav="${t.id}" title="Favourite">${t.props && t.props.fav ? '★' : '☆'}</button>
+      ${pinBtnHtml('table', t.id)}
       ${t.sharedBy ? '' : '<button class="ghost" data-del-cur>Delete</button>'}</div>
     ${sharedBanner(t)}
     <div class="tbl-stickytop">
@@ -33473,6 +33495,7 @@ function renderTaskCard() {
   const shareW = t.sharedBy ? '' : `<span class="tcx-act" data-share-open="${id}" data-share-kind="task" data-share-title="${esc(t.title || '')}" role="button" tabindex="0">Share${t.sharedWith ? ` · ${t.sharedWith}` : ''}</span>`;
   const assignW = (t.sharedBy || !((state.friends && (state.friends.friends || []).length) || t.assignedCount)) ? '' : `<span class="tcx-act" data-assign-open="${id}" data-assign-title="${esc(t.title || '')}" role="button" tabindex="0">Assign${t.assignedCount ? ` · ${t.assignedCount}` : ''}</span>`;
   const delW = t.sharedBy ? '' : `<span class="tcx-act tcx-mute" data-del-task-cur role="button" tabindex="0">Delete</span>`;
+  const pinW = `<span class="tcx-act" data-pin-toggle="task:${id}" role="button" tabindex="0" style="color:${isPinned('task', id) ? 'var(--k-goldt)' : 'var(--k-ink)'}" title="${isPinned('task', id) ? 'Pinned to Today' : 'Pin to Today'}">${isPinned('task', id) ? 'Pinned' : 'Pin'}</span>`;
   // Summary line under the title.
   const whenTxt = !due ? 'no date' : (due < today ? `due ${sd(due)} - overdue` : due === today ? 'today' : due === tom ? 'tomorrow' : `due ${sd(due)}`);
   const summary = [prioLabel(p.priority), whenTxt, p.duration ? `about ${durLabel(Number(p.duration))}` : ''].filter(Boolean).join(' · ');
@@ -33546,7 +33569,7 @@ function renderTaskCard() {
 
   const checkAttr = t.sharedBy ? `data-shared-check="${id}" data-done="${p.done ? 1 : 0}"` : `data-check="${id}"`;
   $('#pane').innerHTML = `
-    ${crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: 'Tasks', attr: 'data-view-tasks' }, { label: t.title || 'Untitled' }], null, null, { omitGroup: true, actions: `<div class="tcx-acts">${star}${shareW}${assignW}${delW}</div>` })}
+    ${crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: 'Tasks', attr: 'data-view-tasks' }, { label: t.title || 'Untitled' }], null, null, { omitGroup: true, actions: `<div class="tcx-acts">${star}${pinW}${shareW}${assignW}${delW}</div>` })}
     ${sharedBanner(t)}
     <div class="tcard-grid">
       <div class="tcard-main">
