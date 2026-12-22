@@ -21839,7 +21839,7 @@ function mailReaderColHtml() {
     + `<button class="mail-reader-back" data-mail-closemsg title="Back to the list">← Back</button>`
     + `${mailIdentHtml(o)}`
     + `<h2 class="mail-reader-subj">${esc(mailCleanSubject(o.subject) || '(no subject)')}</h2>`
-    + `<div class="mail-ar-bar">${parts.reply ? `<div class="mail-ar-replytop">${parts.reply}</div>` : ''}${triage}${parts.make}</div>`
+    + `<div class="mail-ar-bar">${triage}${parts.reply ? `<div class="mail-ar-replytop">${parts.reply}</div>` : ''}${parts.make}</div>`
     + `<div class="mail-ar-panel">${parts.body}</div>`
     + `</div><div class="mail-ar-below">${parts.below}</div></div>`;
 }
@@ -21852,12 +21852,12 @@ function mailOpenTriageBar(o) {
   // Archive sits at the END of this row, after Whenever (Robin, 2026-12-22) - it is a
   // move (to the Archive folder), so it belongs here, not in the Action row. Same
   // data-mail-archive handler it used there.
-  return `<div class="mail-ar-triage"><span class="mail-ar-triage-l">Move to</span>`
+  return `<div class="mail-ar-triage"><span class="mail-ar-triage-l">Move</span>`
     + `<button class="mail-trg" data-mail-quad-file="urgent">First</button>`
     + `<button class="mail-trg" data-mail-quad-file="important">Soon</button>`
     + `<button class="mail-trg" data-mail-quad-file="chilled">Whenever</button>`
     + `<button class="mail-trg" data-mail-archive="${k}">Archive</button>`
-    + mailRowSelectHtml('Move to', ['First', 'Soon', 'Whenever', 'Archive'])
+    + mailRowSelectHtml('Move', ['First', 'Soon', 'Whenever', 'Archive'])
     + `</div>`;
 }
 // On a phone each of the email's rows (Move to, Action, Tools) is one dropdown. Its
