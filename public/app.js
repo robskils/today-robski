@@ -10949,7 +10949,7 @@ function renderHome() {
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
-          <div class="home-brandtab">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
+          <div class="home-brandtab">${navHist.length ? '<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>' : ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today home-today-split">
@@ -29478,7 +29478,7 @@ function renderNote() {
   const nFloat = canEditNote ? `<div class="note-float-ins"><button class="nfi-btn" data-note-insert-image data-tip="Insert an image" aria-label="Insert an image">${MAIL_ICO.image}</button><button class="nfi-btn" data-note-insert-file data-tip="Insert a file (PDF, doc…)" aria-label="Insert a file">${MAIL_ICO.paperclip}</button><button class="nfi-btn" data-note-insert-table data-tip="Insert a table" aria-label="Insert a table"><svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11"/><path d="M2.5 7.5h13M2.5 11h13M7 3.5v11M11.5 3.5v11"/></svg></button><span class="nfi-tbl" hidden><span class="nfi-sep"></span><button class="nfi-btn nfi-txt" data-ptbl="coladd" data-tip="Add a column" aria-label="Add a column">Col +</button><button class="nfi-btn nfi-txt" data-ptbl="coldel" data-tip="Remove this column" aria-label="Remove this column">Col −</button><button class="nfi-btn nfi-txt" data-ptbl="rowadd" data-tip="Add a row" aria-label="Add a row">Row +</button><button class="nfi-btn nfi-txt" data-ptbl="rowdel" data-tip="Remove this row" aria-label="Remove this row">Row −</button></span></div>` : '';
   $('#pane').innerHTML = `
     <div class="note-crumbs note-crumbs-split note-crumbs-slim">
-      <div class="nc-top">${navHist.length ? '<button class="crumb-back" data-note-back title="Back" aria-label="Back">←</button>' : ''}<button class="crumb" data-view-home>Today</button>${sep}<button class="crumb" data-open-notes>Notes</button>${crumbs ? sep + crumbs : ''}</div>
+      <div class="nc-top">${navHist.length ? '<button class="crumb-back" data-note-back title="Back" aria-label="Back">←</button>' : ''}<button class="crumb" data-view-home>Today</button>${sep}<button class="crumb" data-open-notes>Notes</button>${crumbs ? sep + crumbs : ''}${crumbToolsHtml()}</div>
     </div>
     <div class="note-cq"><div class="note-layout note-layout-side">
       <div class="note-main">
