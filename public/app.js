@@ -9534,12 +9534,26 @@ function homeSpacesNotesBandHtml() {
 // blocks we already hold, so a pin always shows the thing's current title and
 // state. Spaces, notes, tables and tasks in v1 (emails + links next).
 function pinnedList() { return Array.isArray(state.pinned) ? state.pinned : []; }
-function loadPinnedOnce() {
-  if (state.pinned != null || state._pinnedFetch) return;
-  state._pinnedFetch = true;
-  api('/api/kv/pinned').then((r) => { try { state.pinned = JSON.parse((r && r.value) || '[]'); } catch { state.pinned = []; } if (!Array.isArray(state.pinned)) state.pinned = []; if (state.view && state.view.type === 'home') renderHomeSoon(); }).catch(() => { state.pinned = []; });
+// Resolve once state.pinned holds the SAVED list from the server. Every pin mutation
+// waits on this, so a pin/open in the ~100ms before the list loads can never build on an
+// empty list and overwrite the stored pins (Robin, 2026-12-22: a reload mid-session wiped
+// the shelf - a click in the load window saved a one-item list over everything).
+function ensurePinnedLoaded() {
+  if (Array.isArray(state.pinned)) return Promise.resolve();
+  if (!state._pinnedPromise) {
+    state._pinnedPromise = api('/api/kv/pinned')
+      .then((r) => { try { state.pinned = JSON.parse((r && r.value) || '[]'); } catch { state.pinned = []; } if (!Array.isArray(state.pinned)) state.pinned = []; })
+      .catch(() => { state.pinned = []; });
+  }
+  return state._pinnedPromise;
 }
-function savePinned() { api('/api/kv/pinned', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(pinnedList()) }) }).catch(() => {}); }
+function loadPinnedOnce() {
+  if (Array.isArray(state.pinned)) return;
+  ensurePinnedLoaded().then(() => { if (state.view && state.view.type === 'home') renderHomeSoon(); });
+}
+// Never write the list before it has loaded: pinnedList() is [] while unloaded, and
+// persisting that empties the stored pins. The mutators below guard the same way.
+function savePinned() { if (!Array.isArray(state.pinned)) return; api('/api/kv/pinned', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(pinnedList()) }) }).catch(() => {}); }
 // A pin entry is { k, id, at } - manual, kept until you unpin it. An auto-pin
 // (opening a card drops one on the shelf) also carries `auto:true` and falls off
 // after a day. AUTO_PIN_CAP keeps the "recently opened" run short. (Robin,
@@ -9552,6 +9566,7 @@ function pinnedHas(k, id) { return pinnedList().some((e) => samePin(e, k, id)); 
 function isPinned(k, id) { return pinnedList().some((e) => samePin(e, k, id) && !e.auto); } // kept (a manual pin) - drives the Pin/Pinned toggle
 // Drop auto-pins older than a day. Returns true if it changed the list.
 function pruneAutoPins() {
+  if (!Array.isArray(state.pinned)) return false;
   const cut = Date.now() - AUTO_PIN_MS;
   const list = pinnedList();
   const kept = list.filter((e) => !(e.auto && (e.at || 0) < cut));
@@ -9559,6 +9574,7 @@ function pruneAutoPins() {
   return false;
 }
 function togglePin(k, id) {
+  if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => togglePin(k, id)); return; }
   const list = pinnedList().slice();
   const i = list.findIndex((e) => samePin(e, k, id));
   if (i >= 0) {
@@ -9572,6 +9588,7 @@ function togglePin(k, id) {
 // without touching a manual pin's "kept" status).
 function autoPin(k, id) {
   if (!k || !id) return;
+  if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => autoPin(k, id)); return; }
   let list = pinnedList().slice();
   const i = list.findIndex((e) => samePin(e, k, id));
   if (i >= 0) { const e = list.splice(i, 1)[0]; e.at = Date.now(); list.unshift(e); }
@@ -9583,6 +9600,7 @@ function autoPin(k, id) {
   if (state.view && state.view.type === 'home') renderHomeSoon();
 }
 function unpinEntry(k, id) {
+  if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => unpinEntry(k, id)); return; }
   state.pinned = pinnedList().filter((e) => !samePin(e, k, id));
   savePinned(); toast('Unpinned');
   if (state.view && state.view.type === 'home') renderHome();
