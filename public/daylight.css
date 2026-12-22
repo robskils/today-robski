@@ -152,12 +152,12 @@
   .rf-today-row { grid-template-columns:minmax(0,1fr); }
   .rf-rdcard { flex-direction:row; }
 }
-/* A drawn card pinned to Today is COMPACT and boxed, level with the other pins - the
-   art tile beside its reading at a normal size, not the big stacked treatment the
-   Insight "Today's cards" band above uses. Scoped to .pb-rdwrap so only the shelf
-   card changes. (Robin, 2026-12-22: box it, integrate it with the pins.) */
+/* A drawn card pinned to Today is boxed and level with the other pins, but the art
+   tile keeps the FULL size the Insight "Today's cards" band uses - .home-rd-card is
+   left to inherit that sizing (no size override here), so the two stay in step. Only
+   the layout (row, not stacked) and the text are scoped compact. (Robin, 2026-12-22:
+   box it and integrate it with the pins - but "didn't need to reduce the size so much".) */
 .pb-rdwrap .rf-rdcard { flex-direction:row; gap:14px; align-items:flex-start; }
-.pb-rdwrap .rf-rdcard .home-rd-card { zoom:1; width:72px; height:100px; }
 .pb-rdwrap .rf-rdcard-tx { padding-top:1px; }
 .pb-rdwrap .rf-rdcard-kind { font-size:11px; letter-spacing:.18em; margin-bottom:5px; color:var(--k-goldt); }
 .pb-rdwrap .rf-rdcard-t { font-size:18px; line-height:1.25; margin-bottom:3px; }

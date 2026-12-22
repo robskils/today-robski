@@ -12791,7 +12791,14 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pb-rdwrap { position:relative; break-inside:avoid; margin:0 0 16px; padding:16px 18px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); transition:border-color .15s; }
 .pb-rdwrap:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pb-rdwrap:hover .pin-x, .pb-rdwrap .pin-x:focus-visible { opacity:1; }
-.pb-shelf { column-width:300px; column-gap:16px; }
+/* A horizontal shelf you scroll sideways as it fills, rather than a column masonry
+   that grows down the page (Robin, 2026-12-22: "scroll sideways through the content
+   of the pinboard"). Fixed-width cards, top-aligned, with a gentle snap and a thin
+   gold scrollbar. On a phone each card is 78vw so the next one peeks. */
+.pb-shelf { display:flex; flex-wrap:nowrap; gap:16px; overflow-x:auto; overflow-y:hidden; align-items:flex-start; padding-bottom:10px; scroll-snap-type:x proximity; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--k-goldt) 42%, transparent) transparent; }
+.pb-shelf::-webkit-scrollbar { height:8px; }
+.pb-shelf::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--k-goldt) 42%, transparent); }
+.pb-shelf > .pin, .pb-shelf > .pb-rdwrap { flex:0 0 min(300px, 78vw); margin:0; scroll-snap-align:start; }
 .pin { break-inside:avoid; margin:0 0 16px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); position:relative; transition:border-color .15s; }
 .pin:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pin-open { display:flex; flex-direction:column; gap:7px; width:100%; padding:16px 18px; background:none; border:0; text-align:left; cursor:pointer; font-family:inherit; color:inherit; }
