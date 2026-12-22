@@ -21495,27 +21495,22 @@ function mailPilesRowHtml() {
   const m = state.mail, qf = m.quadFilter || new Set();
   const sel = mailSelectedPile();
   const counts = { urgent: mailQuadMsgs('urgent').length, important: mailQuadMsgs('important').length, chilled: mailQuadMsgs('chilled').length };
-  const piles = [
-    { k: 'sort', label: 'Inbox', n: mailInInbox() ? mailToSortCount() : null, attr: 'data-mail-quad-inbox' },
-    { k: 'urgent', label: 'First', n: counts.urgent, attr: 'data-mail-quad-view="urgent"' },
-    { k: 'important', label: 'Soon', n: counts.important, attr: 'data-mail-quad-view="important"' },
-    { k: 'chilled', label: 'Whenever', n: counts.chilled, attr: 'data-mail-quad-view="chilled"' },
-    { k: 'archive', label: 'Archive', n: null, attr: 'data-mail-quad-archive' },
-  ];
-  // §58: a label (Jost 500 16) with its count (Jost 600 13; gold for To sort and
-  // Urgent). No big Cormorant numbers, no descriptions.
-  const pileEls = piles.map((p) => {
-    const hot = (p.k === 'sort' || p.k === 'urgent');
-    const cnt = p.n == null ? '' : `<span class="mail-pile-c${hot ? ' hot' : ''}">${p.n}</span>`;
-    return `<button class="mail-pile${sel === p.k ? ' on' : ''}" ${p.attr}><span class="mail-pile-l">${p.label}</span>${cnt}</button>`;
-  }).join('');
-  // Robin (2026-11-25): one row. Drafts/Sent/Spam/Bin join the piles at the SAME
-  // size, rendered as .mail-pile tabs, not quiet links pushed to the right. Their
-  // keys never collide with the pile keys, so mailSelectedPile() keeps exactly one
-  // tab active across the whole row.
+  // A pile tab: label (Jost 500 16) + an optional count (Jost 600 13; gold on Inbox + First).
+  const pile = (k, label, n, attr, hot) => {
+    const cnt = n == null ? '' : `<span class="mail-pile-c${hot ? ' hot' : ''}">${n}</span>`;
+    return `<button class="mail-pile${sel === k ? ' on' : ''}" ${attr}><span class="mail-pile-l">${label}</span>${cnt}</button>`;
+  };
+  // Three grouped rows (Robin, 2026-12-22): Inbox + Archive, then the three priorities,
+  // then the four folders. The folder row drops its counts so the four fit the narrow mail
+  // column ("if we have to let go of the numbers for some rows to squeeze them in, so be it").
+  const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', true)
+    + pile('archive', 'Archive', null, 'data-mail-quad-archive', false);
+  const row2 = pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', true)
+    + pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
+    + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false);
   const FOLDS = [['drafts', 'Drafts'], ['sent', 'Sent'], ['spam', 'Spam'], ['trash', 'Bin']];
-  const foldEls = FOLDS.map(([k, l]) => { const dc = k === 'drafts' ? draftCount() : 0; const cnt = dc ? `<span class="mail-pile-c">${dc}</span>` : ''; return `<button class="mail-pile${sel === k ? ' on' : ''}" data-mail-folder="${k}"><span class="mail-pile-l">${l}</span>${cnt}</button>`; }).join('');
-  return `<div class="mail-piles"><div class="mail-piles-row">${pileEls}${foldEls}</div></div>`;
+  const row3 = FOLDS.map(([k, l]) => pile(k, l, null, `data-mail-folder="${k}"`, false)).join('');
+  return `<div class="mail-piles"><div class="mail-piles-row mpr-2">${row1}</div><div class="mail-piles-row mpr-3">${row2}</div><div class="mail-piles-row mpr-4">${row3}</div></div>`;
 }
 // Which day-group an email falls in, newest first.
 function mailDayLabel(dateStr) {
@@ -21633,11 +21628,15 @@ function mailOpenTriageBar(o) {
   const k = esc(o._key);
   // Move to = the four quadrant/archive moves only. Delete/Spam/Block are "Action"
   // now, in the row below. (Robin, 2026-11-04.)
+  // Archive sits at the END of this row, after Whenever (Robin, 2026-12-22) - it is a
+  // move (to the Archive folder), so it belongs here, not in the Action row. Same
+  // data-mail-archive handler it used there.
   return `<div class="mail-ar-triage"><span class="mail-ar-triage-l">Move to</span>`
     + `<button class="mail-trg" data-mail-quad-file="urgent">First</button>`
     + `<button class="mail-trg" data-mail-quad-file="important">Soon</button>`
     + `<button class="mail-trg" data-mail-quad-file="chilled">Whenever</button>`
-    + mailRowSelectHtml('Move to', ['First', 'Soon', 'Whenever'])
+    + `<button class="mail-trg" data-mail-archive="${k}">Archive</button>`
+    + mailRowSelectHtml('Move to', ['First', 'Soon', 'Whenever', 'Archive'])
     + `</div>`;
 }
 // On a phone each of the email's rows (Move to, Action, Tools) is one dropdown. Its
@@ -21703,7 +21702,7 @@ function mailOpenPanelHtml(o) {
   const inSpam = m.folder === 'spam' || /junk|spam/i.test(o._mailbox || '');
   const makeActs = `<div class="mail-makeacts"><span class="mail-ar-row-l">Tools</span><button class="mail-make" data-mail-area>Add to Space</button><button class="mail-make" data-mail-task>Make task</button><button class="mail-make" data-mail-note>Make note</button><button class="mail-make" data-mail-event>Add event</button>${mailRowSelectHtml('Tools', ['Add to Space', 'Make task', 'Make note', 'Add event'])}</div>`;
   const spamBtn = inSpam ? `<button class="mail-reply" data-mail-notspam="${k}">Not spam</button>` : `<button class="mail-reply" data-mail-spam="${k}">Spam</button>`;
-  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-archive="${k}">Archive</button><button class="mail-reply" data-mail-del="${k}">Delete</button>${spamBtn}${mailMoreHtml(o)}`;
+  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-del="${k}">Delete</button>${spamBtn}${mailMoreHtml(o)}`;
   const replyActs = `<div class="mail-replyacts"><span class="mail-ar-row-l">Action</span>${replyBtns}${mailRowSelectHtml('Action', mailRowLabels(replyBtns))}</div>`;
   // Archive · Delete again at the very foot of the email, INSIDE the glass box, below
   // the attachments - the glass area under the white paper, where the white-rim glass
@@ -21782,7 +21781,7 @@ function renderMail(loading) {
   const unseenOf = (id) => (m.unseen && m.unseen[id]) || 0;
   const totalUnseen = Object.values(m.unseen || {}).reduce((a, b) => a + b, 0);
   const accScope = (m.accounts || []).length > 1 ? `<select class="sel mail-tb-acctsel" data-mail-acct-sel title="Which mailbox">
-      <option value="all" ${m.account === 'all' ? 'selected' : ''}>All accounts${totalUnseen ? ` · ${totalUnseen} unread` : ''}</option>
+      <option value="all" ${m.account === 'all' ? 'selected' : ''}>All accounts</option>
       ${(m.accounts || []).map((a) => `<option value="${a.id}" ${a.id === m.account ? 'selected' : ''}>${esc(a.name || a.email)}${unseenOf(a.id) ? ` · ${unseenOf(a.id)}` : ''}</option>`).join('')}
       <option value="__add">+ Add a mailbox</option>
     </select>` : '';
@@ -21839,7 +21838,9 @@ function renderMail(loading) {
   // The search box says what it will search: just this folder when you're in Sent/
   // Archive/Spam/Bin, or all your mail from the inbox and triage piles.
   const scopeName = { sent: 'Sent', archive: 'Archive', spam: 'Spam', trash: 'Bin' }[mailFolder().key];
-  const searchPlaceholder = scopeName ? `Search ${scopeName}` : (mailFolder().mailbox === 'INBOX' ? 'Search all mail' : 'Search');
+  // Short placeholder: the search now shares the controls row, so a long "Search all
+  // mail" clipped mid-word in the narrow field. "Search" reads cleanly at any width.
+  const searchPlaceholder = scopeName ? `Search ${scopeName}` : 'Search';
   const toSort = mailToSortCount();
   const undo = (m.undo && m.undo.label) ? `<div class="mail-undo"><span>${esc(m.undo.label)}</span><button class="mail-undo-btn" data-mail-undo>Undo</button></div>` : '';
   const emptyHtml = !threads.length ? (loading ? '<div class="mail-empty2">Loading…</div>'
@@ -21874,10 +21875,10 @@ function renderMail(loading) {
             </div>
             <div class="mail-tb-act">
               ${accScope}
+              <div class="mail-tb-search"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
               <button class="mail-tb-write" data-mail-compose>Write</button>
             </div>
           </div>
-          <div class="cvx-searchrow nx-searchrow mail-searchrow"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
           ${mailPilesRowHtml()}
           ${err}
           <div class="mail-listcol">
