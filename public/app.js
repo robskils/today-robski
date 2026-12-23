@@ -1630,7 +1630,11 @@ function mailMsgIconsHtml() {
   bits.push(`<button class="knote knote-tool" data-knav-find title="Search (${PK('⌘K')})" aria-label="Search">${KICON_SEARCH}</button>`);
   bits.push(`<button class="knote knote-tool" data-open-guide aria-haspopup="dialog" title="Help and guide" aria-label="Help">${KICON_HELP}</button>`);
   if (modOn('mail')) {
-    let n = 0; try { n = onMail ? 0 : mailNewItems().filter((m) => mailMsgTs(m) > mailLookedTs()).length; } catch {}
+    // Robin, 2026-12-23 ("the mail isn't new. Sort it!"): the envelope dot is genuinely
+    // UNREAD mail, not "new since you last looked" - that looked-timestamp only moved when
+    // you opened the ⌘E peek, so reading an email never cleared this dot. mailHeaderCount
+    // is the one ghost-proof unread source the rest of the app uses; it drops on read.
+    let n = 0; try { n = onMail ? 0 : mailHeaderCount(); } catch {}
     bits.push(`<button class="knote${n ? ' has' : ''}" data-open-mail title="${n ? `${n} new ${n === 1 ? 'email' : 'emails'} · open Mail` : 'Mail'}" aria-label="${n ? `${n} new mail, open Mail` : 'Open Mail'}">${KNOTE_MAIL_G}${n ? '<span class="knote-dot" aria-hidden="true"></span>' : ''}</button>`);
   }
   if (modOn('contacts')) {
