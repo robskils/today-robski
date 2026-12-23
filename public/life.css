@@ -12769,7 +12769,10 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-tcol-feed .rdr-grp:first-child .rdr-grp-h { padding-top:0; }
 .home-tcol-feed .rdr-grp:first-child .rdr-row:first-of-type { border-top:0; }
 .home-tcol-cal .home-cal-tabs { margin-top:0; }
-@media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; } }
+@media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; }
+  /* Once the columns stack, In View flows with the page - no cramped inner scroll
+     box with its own scrollbar on a phone (Robin, 2026-12-23: mobile "a bit dodgy"). */
+  .home-feed-scroll { max-height:none; overflow:visible; padding-right:0; } }
 @media (min-width:821px){
   /* The greeting shares its row with the brandtab again - it went full-width when the
      brandtab lived in the right column; here the brandtab is back, top-right. */
@@ -12803,6 +12806,9 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pb-shelf { column-width:300px; column-gap:16px; column-fill:auto; max-height:430px; overflow-x:auto; overflow-y:hidden; padding-bottom:10px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--k-goldt) 42%, transparent) transparent; }
 .pb-shelf::-webkit-scrollbar { height:8px; }
 .pb-shelf::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--k-goldt) 42%, transparent); }
+/* On a phone the sideways masonry becomes a single column that stacks down the page -
+   you scroll the page, not the shelf (Robin, 2026-12-23: mobile "a bit dodgy"). */
+@media (max-width:860px){ .pb-shelf { columns:1; column-width:auto; max-height:none; overflow-x:visible; overflow-y:visible; padding-bottom:0; } }
 .pin { break-inside:avoid; margin:0 0 16px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); position:relative; transition:border-color .15s; }
 .pin:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pin-open { display:flex; flex-direction:column; gap:7px; width:100%; padding:16px 18px; background:none; border:0; text-align:left; cursor:pointer; font-family:inherit; color:inherit; }
