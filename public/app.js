@@ -10413,7 +10413,7 @@ function homeTimeWeatherHtml() {
 }
 // §50: "+ New" (the one gold button) and the at-a-glance counts row. One click on
 // a count word unfolds a panel of that tool's top few items in place.
-const HOME_NEW = [['journal', 'Note', '⌥N'], ['event', 'Event', '⌥E'], ['task', 'Task', '⌥T'], ['email', 'Email', '⌥M'], ['message', 'Message', ''], ['table', 'Table', ''], ['save', 'Read & Watch', ''], ['goal', 'Goal', ''], ['contact', 'Contact', ''], ['space', 'Space', ''], ['review', 'Review', '']];
+const HOME_NEW = [['journal', 'Note', '⌥N'], ['event', 'Event', '⌥E'], ['task', 'Task', '⌥T'], ['email', 'Email', '⌥M'], ['message', 'Message', ''], ['table', 'Table', ''], ['save', 'Read & Watch', ''], ['goal', 'Goal', ''], ['contact', 'Contact', ''], ['space', 'Space', ''], ['review', 'Review', ''], ['journalentry', 'Journal', '']];
 function homeNewMake(kind) {
   if (state.home) state.home.newMenu = false;
   // Each item MAKES the new thing (opens its create flow), not just the page -
@@ -10431,6 +10431,7 @@ function homeNewMake(kind) {
     else if (kind === 'space') newArea().catch((x) => toast(x.message));
     else if (kind === 'review') Promise.resolve(openReviews()).catch(() => {});
     else if (kind === 'save') quickAdd('save');                    // -> Read & Watch, with the save bar focused
+    else if (kind === 'journalentry') quickAdd('journal');         // New -> Journal: open the Journal and start a fresh entry (Robin, 2026-12-23)
     else quickAdd('note');
   } catch (e) { toast((e && e.message) || 'Could not start that.'); }
   // Put the cursor straight in the new thing's main field (Space uses its own prompt,
@@ -10476,7 +10477,7 @@ function renderMakeNew() {
 // opened from the menubar's New on any page - NOT a dropdown, and the only New box
 // in the app. Rendered on <body> so it floats over whatever view you're on.
 function newPopHtml() {
-  const items = HOME_NEW.filter(([k]) => k !== 'review' || modOn('reviews')).map(([k, l, sc], i) => `<button class="newpop-item${i < 4 ? ' big' : ''}" data-new-make="${k}"><span class="newpop-item-l">${esc(l)}</span>${sc ? `<span class="newpop-item-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
+  const items = HOME_NEW.filter(([k]) => (k !== 'review' || modOn('reviews')) && (k !== 'journalentry' || modOn('journal'))).map(([k, l, sc], i) => `<button class="newpop-item${i < 4 ? ' big' : ''}" data-new-make="${k}"><span class="newpop-item-l">${esc(l)}</span>${sc ? `<span class="newpop-item-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
   return `<div class="newpop-wrap"><div class="newpop-scrim" data-newmenu-close></div><div class="newpop" role="dialog" aria-label="Add to Kaya">
     <div class="newpop-h"><span class="newpop-eyebrow">Add to Kaya</span><button class="newpop-x" data-newmenu-close>Esc</button></div>
     <div class="newpop-grid">${items}</div>
@@ -10623,7 +10624,7 @@ async function glanceMailOpenIn(key) {
 }
 function homeGlanceHtml() {
   const newOpen = !!(state.home && state.home.newMenu);
-  const newItems = HOME_NEW.filter(([k]) => k !== 'review' || modOn('reviews')).map(([k, l, sc], i) => `<button class="gln-new-item" data-new-make="${k}"><span class="gln-new-n">${i + 1}</span><span class="gln-new-l">${esc(l)}</span>${sc ? `<span class="gln-new-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
+  const newItems = HOME_NEW.filter(([k]) => (k !== 'review' || modOn('reviews')) && (k !== 'journalentry' || modOn('journal'))).map(([k, l, sc], i) => `<button class="gln-new-item" data-new-make="${k}"><span class="gln-new-n">${i + 1}</span><span class="gln-new-l">${esc(l)}</span>${sc ? `<span class="gln-new-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
   const newMenu = newOpen ? `<div class="gln-new-menu"><div class="gln-scrim" data-newmenu-close></div><div class="gln-new-list">${newItems}</div></div>` : '';
   const words = [['mail', 'Mail', modOn('mail'), mailHeaderCount()], ['messages', 'Messages', modOn('contacts'), unreadMsgs()], ['tasks', 'Tasks', true, (state.tasks || []).filter((t) => t.props && !t.props.done && !t.props.kit).length], ['calendar', 'Calendar', modOn('calendar'), 0], ['notes', 'Notes', modOn('notes'), 0], ['goals', 'Goals', modOn('goals'), 0]].filter((w) => w[2]);
   const glance = state.home && state.home.glance;
@@ -10638,7 +10639,7 @@ function homeNewBtnHtml() {
   // A centred popover of keyline tiles, not a list pinned to the button's corner.
   // The first four (Note/Task/Event/Email, the ones with shortcuts) are the "big
   // four" and the only ones shown on a phone. (Robin, 2026-11-03.)
-  const items = HOME_NEW.filter(([k]) => k !== 'review' || modOn('reviews')).map(([k, l, sc], i) => `<button class="newpop-item${i < 4 ? ' big' : ''}" data-new-make="${k}"><span class="newpop-item-l">${esc(l)}</span>${sc ? `<span class="newpop-item-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
+  const items = HOME_NEW.filter(([k]) => (k !== 'review' || modOn('reviews')) && (k !== 'journalentry' || modOn('journal'))).map(([k, l, sc], i) => `<button class="newpop-item${i < 4 ? ' big' : ''}" data-new-make="${k}"><span class="newpop-item-l">${esc(l)}</span>${sc ? `<span class="newpop-item-sc">${esc(PK(sc))}</span>` : ''}</button>`).join('');
   const pop = newOpen ? `<div class="newpop-wrap"><div class="newpop-scrim" data-newmenu-close></div><div class="newpop" role="dialog" aria-label="Add to Kaya">
     <div class="newpop-h"><span class="newpop-eyebrow">Add to Kaya</span><button class="newpop-x" data-newmenu-close>Esc</button></div>
     <div class="newpop-grid">${items}</div>
