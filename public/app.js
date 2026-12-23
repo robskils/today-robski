@@ -9554,22 +9554,23 @@ function loadPinnedOnce() {
 // Never write the list before it has loaded: pinnedList() is [] while unloaded, and
 // persisting that empties the stored pins. The mutators below guard the same way.
 function savePinned() { if (!Array.isArray(state.pinned)) return; api('/api/kv/pinned', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(pinnedList()) }) }).catch(() => {}); }
-// A pin entry is { k, id, at } - manual, kept until you unpin it. An auto-pin
-// (opening a card drops one on the shelf) also carries `auto:true` and falls off
-// after a day. AUTO_PIN_CAP keeps the "recently opened" run short. (Robin,
-// 2026-12-22: "Any cards that you have selected will automatically be pinned for
-// 24 hours unless I remove them by clicking on the X.")
-const AUTO_PIN_CAP = 8;
-const AUTO_PIN_MS = 24 * 60 * 60 * 1000;
+// A pin entry is { k, id, at } - manual, kept until you unpin it. Opening a card
+// no longer pins anything: only the day's drawn Insight cards (tarot, I Ching,
+// Spirit...) ride the shelf on their own, from the separate reading stream below,
+// and everything else is pinned by hand with "Pin to Today". (Robin, 2026-12-23:
+// "Auto pin is only for Insight cards I've pulled... for everything else I have to
+// pin them manually.") A stray `auto:true` entry left by the old behaviour is swept
+// out of storage by pruneAutoPins and hidden by the shelf.
 function samePin(e, k, id) { return e.k === k && String(e.id) === String(id); }
 function pinnedHas(k, id) { return pinnedList().some((e) => samePin(e, k, id)); }        // on the shelf at all (auto or manual)
 function isPinned(k, id) { return pinnedList().some((e) => samePin(e, k, id) && !e.auto); } // kept (a manual pin) - drives the Pin/Pinned toggle
-// Drop auto-pins older than a day. Returns true if it changed the list.
+// Auto-pinning is retired (opening a card used to drop one here); only Insight
+// cards ride the shelf now. Sweep out every legacy `auto:true` entry. Returns true
+// if it changed the list.
 function pruneAutoPins() {
   if (!Array.isArray(state.pinned)) return false;
-  const cut = Date.now() - AUTO_PIN_MS;
   const list = pinnedList();
-  const kept = list.filter((e) => !(e.auto && (e.at || 0) < cut));
+  const kept = list.filter((e) => !e.auto);
   if (kept.length !== list.length) { state.pinned = kept; savePinned(); return true; }
   return false;
 }
@@ -9583,21 +9584,6 @@ function togglePin(k, id) {
   } else { list.unshift({ k, id, at: Date.now() }); toast('Pinned to Today'); }
   state.pinned = list; savePinned();
   if (state.view && state.view.type === 'home') renderHome(); else try { rerenderCurrent(); } catch {}
-}
-// Opening a card puts it on the shelf for a day (or re-floats one already there,
-// without touching a manual pin's "kept" status).
-function autoPin(k, id) {
-  if (!k || !id) return;
-  if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => autoPin(k, id)); return; }
-  let list = pinnedList().slice();
-  const i = list.findIndex((e) => samePin(e, k, id));
-  if (i >= 0) { const e = list.splice(i, 1)[0]; e.at = Date.now(); list.unshift(e); }
-  else {
-    list.unshift({ k, id, at: Date.now(), auto: true });
-    let n = 0; list = list.filter((e) => { if (!e.auto) return true; n += 1; return n <= AUTO_PIN_CAP; });
-  }
-  state.pinned = list; savePinned();
-  if (state.view && state.view.type === 'home') renderHomeSoon();
 }
 function unpinEntry(k, id) {
   if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => unpinEntry(k, id)); return; }
@@ -9805,7 +9791,7 @@ function homePinboardHtml() {
   // kept pins (what you hold close) as the keyline masonry below.
   const readingItems = (typeof reflectOn === 'function' && reflectOn()) ? homeReadingItems() : [];
   const readingCards = readingItems.map(readingPinCardHtml).join('');
-  const ordered = pinnedList().filter((e) => !e.auto).concat(pinnedList().filter((e) => e.auto));
+  const ordered = pinnedList().filter((e) => !e.auto);
   const cards = ordered.map(pinCardHtml).filter(Boolean).join('');
   // The day's drawn cards now sit in the SAME shelf as the pins, boxed like them and
   // flowing with the masonry, rather than a separate band floating above (Robin,
@@ -9814,7 +9800,7 @@ function homePinboardHtml() {
   const shelfInner = readingCards + cards;
   const shelf = shelfInner ? `<div class="pb-shelf">${shelfInner}</div>` : '';
   const body = shelf
-    || `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf. Anything you open rides here for a day too.</div>`;
+    || `<div class="pb-empty">Nothing kept here yet. Pin a Space, note, table, task, person or tool and it lands on this shelf; a card you draw today rides here on its own.</div>`;
   // Tools are pinned from their own page now (the breadcrumb's "Pin to Today"), so the
   // shelf has no picker (Robin, 2026-12-22: "get rid of that ... when I'm on an app page
   // I can pin it from there").
@@ -9860,18 +9846,6 @@ document.addEventListener('click', (ev) => {
   const k = b.getAttribute('data-open-tool'); const tp = TOOL_PINS[k];
   if (tp && toolPinAvail(k)) { try { tp.go(); } catch {} }
 });
-// Opening any card drops it on the Today shelf for a day. Capture phase, so it
-// still runs when the open handler stops the event; it only reads the id and never
-// blocks the open. The ✕ (data-unpin) sits outside the open target, so removing a
-// pin never re-pins it.
-const AUTOPIN_ATTRS = [['data-open-area', 'space'], ['data-open-note', 'note'], ['data-open-table', 'table'], ['data-open-contact', 'contact'], ['data-open-task', 'task']];
-document.addEventListener('click', (ev) => {
-  const tgt = ev.target; if (!tgt || !tgt.closest) return;
-  for (const [attr, k] of AUTOPIN_ATTRS) {
-    const el = tgt.closest('[' + attr + ']');
-    if (el) { const id = el.getAttribute(attr); if (id) autoPin(k, id); return; }
-  }
-}, true);
 // §35 Insights on Today: anything drawn or cast today - a Spirit card, an I
 // Ching reading, the horoscope, a Compass check-in - each staying until the next
 // morning or until put away, then living on in its tool's history. Open reopens
