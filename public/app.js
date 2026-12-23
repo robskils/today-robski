@@ -9979,9 +9979,16 @@ function homeRadarItems() {
   // shows once; sorted in with everything else by how near it is.
   if (modOn('calendar')) {
     const seenEv = new Set();
+    const nowMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
     (state.home.weekEvents || []).forEach((e) => {
       if (!e || !e.title || !e.date) return;
       const n = dd(e.date); if (n < 0 || n > 7) return;
+      // A today event that's already finished isn't "coming up" - drop it once its end time has
+      // passed. end_date>date means it runs past midnight so it still counts today; no end falls
+      // back to start+60, matching the worker. All-day events stay all day. (Robin, 2026-12-23:
+      // "don't show me an event if the time has passed ... my Portuguese class this afternoon ...
+      // already finished, I really don't need to know".)
+      if (n === 0 && !e.allDay) { const endMin = (e.end_date && e.end_date > e.date) ? 1440 : (e.end_min != null ? e.end_min : (e.start_min != null ? e.start_min + 60 : null)); if (endMin != null && endMin <= nowMin) return; }
       const base = evBaseId(e); if (seenEv.has(base)) return; seenEv.add(base);
       push('soon', { kind: 'Event', id: 'e:' + (e.id || base), text: e.title, overdue: false, n, allDay: !!e.allDay, start_min: e.start_min, location: e.location || '', date: e.date, attr: `data-home-cal data-ev-id="${esc(String(e.id || ''))}" data-ev-date="${esc(e.date)}"` });
     });
