@@ -9982,6 +9982,21 @@ function homeRadarItems() {
       push('soon', { kind: 'Event', id: 'e:' + (e.id || base), text: e.title, overdue: false, n, allDay: !!e.allDay, start_min: e.start_min, location: e.location || '', date: e.date, attr: `data-home-cal data-ev-id="${esc(String(e.id || ''))}" data-ev-date="${esc(e.date)}"` });
     });
   }
+  // Read & Watch "Up next" rides In View too: the pinned, still-to-go queue you've lined
+  // up, in the order you chose. Fetched once (the queue is small), kept out of the urgency
+  // sort (there's no due date) and the "recent leads" tier - it sits in a calm mid-feed
+  // band by queue order. (Robin, 2026-12-23: "Read and Watch items that I've added to up
+  // next should also appear in In View".)
+  if (modOn('saved') && state.home.upnext === undefined && !state.home._upnextFetching) {
+    state.home._upnextFetching = true;
+    api('/api/blocks?kind=bookmark&parent_id=').then((r) => { state.home.upnext = (Array.isArray(r) ? r : []).filter((b) => (b.props || {}).pinned && (b.props || {}).status !== 'done'); }).catch(() => { state.home.upnext = []; }).finally(() => { if (state.view && state.view.type === 'home') renderHomeSoon(); });
+  }
+  if (modOn('saved')) {
+    const qr = (b) => { const q = (b.props || {}).qrank; return (q == null || isNaN(Number(q))) ? 1e9 : Number(q); };
+    (state.home.upnext || []).slice()
+      .sort((a, b) => (qr(a) - qr(b)) || String((b.props && b.props.added) || '').localeCompare(String((a.props && a.props.added) || '')))
+      .forEach((b, i) => { const p = b.props || {}; const mk = rwMediaKey(p); const watch = mk === 'video' || mk === 'series' || mk === 'film'; const by = [p.author, p.year || p.length, p.site].filter(Boolean).join(' · '); push('soon', { kind: watch ? 'To watch' : 'To read', id: 'rw:' + b.id, text: p.title || (p.url ? prettyLinkText(p.url) : 'Untitled'), overdue: false, n: 6, upnext: true, qi: i, media: mk, by, attr: `data-feed-rwopen="${esc(b.id)}"`, act: 'Open' }); });
+  }
   out.overdue.sort((a, b) => a.n - b.n); out.soon.sort((a, b) => a.n - b.n); out.ahead.sort((a, b) => a.n - b.n);
   return out;
 }
@@ -9995,6 +10010,7 @@ function feedAddedAge(o) {
   const today = todayISO();
   const since = (iso) => { if (!iso) return null; const d = Math.round((Date.parse(today + 'T00:00') - Date.parse(String(iso).slice(0, 10) + 'T00:00')) / 86400000); return d >= 0 ? d : null; };
   if (o.social || o.invite) return 0;                               // a message/connect/invite is "just now"
+  if (o.upnext) return null;                                        // Up next reading rides the feed by queue order, never the recency tier
   if (o.share) return Math.max(0, o.n ?? 999);                      // days since it was shared
   if (o.kind === 'Keep in touch') return Math.max(0, -(o.n ?? 0));  // surfaced when it fell due
   const ages = [since(o.created), o.snooze ? since(o.snooze) : null].filter((x) => x != null);
@@ -10016,6 +10032,10 @@ function feedScore(o) {
   if (o.social === 'msg') return 290;
   if (o.social === 'connect') return 280;
   if (o.invite) return 275;
+  // Up next reading/watching sits in a calm mid-feed band, in the order you queued it -
+  // present and findable, but below anything with a real deadline this week. (Robin,
+  // 2026-12-23: Up next belongs In View, without shouting over what's actually due.)
+  if (o.upnext) return 64 - Math.min(o.qi || 0, 24) * 1.5;
   // A birthday is time-sensitive and easy to miss, so it rides near the very top - above
   // even an overdue task, which can wait a day where a birthday cannot (Robin, 2026-12-22:
   // "the upcoming bday should be higher up in view than overdue things"). Today's sits just
@@ -10137,6 +10157,7 @@ function homeRadarBodyHtml() {
       if (o.invite) return { word: 'Invite', over: true };
       if (o.kind === 'Keep in touch') { const s = elapsedStamp(o.last); return { ...s, over: !!(s.over || o.long) }; }
       if (o.kind === 'Task' && o.undated) return { word: 'First', over: true };   // a First task with no date: the stamp carries the priority
+      if (o.upnext) return { word: RW_MEDIA[o.media] ? RW_MEDIA[o.media].label : 'Saved' };   // a reading item: a quiet media-type stamp, no urgency
       const n = o.n;
       if (n < 0) return { v: String(-n), l: `day${n === -1 ? '' : 's'} late`, over: true };
       if (n === 0) return { word: 'Today', over: true };
@@ -10152,6 +10173,7 @@ function homeRadarBodyHtml() {
       if (o.kind === 'Birthday') { const d = new Date(Date.parse(todayISO() + 'T00:00') + (o.n || 0) * 86400000); return `${WD[d.getDay()]} · ${dateLabel(o.n)}`; }
       if (o.kind === 'Event') { const d = new Date(Date.parse(todayISO() + 'T00:00') + (o.n || 0) * 86400000); return [WD[d.getDay()] + ' · ' + dateLabel(o.n), o.allDay ? 'All day' : hhmm(o.start_min || 0), locText(o.location)].filter(Boolean).join(' · '); }
       if (o.kind === 'Task' && o.undated) return '';   // no due date - the eyebrow (Task · Space) and "First" stamp say the rest
+      if (o.upnext) return o.by || '';   // author · year/length · site
       if (o.kind === 'Goal' || o.kind === 'Task') return `${o.n < 0 ? 'Was due' : 'By when'} · ${dateLabel(o.n)}`;
       return o.when || '';
     };
@@ -10169,8 +10191,9 @@ function homeRadarBodyHtml() {
       else if (o.kind === 'Goal') acts = A('Check in', o.attr, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Review') acts = A('Do it now', 'data-open-reviews-tool', true) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Event') acts = A('Open', o.attr, true);   // an upcoming event: just open it in the calendar
+      else if (o.upnext) acts = A('Open', o.attr, true);   // a saved reading/watching item: open it in Read & Watch
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
-      const snz = (o.social || o.share || o.invite || o.kind === 'Birthday' || o.kind === 'Event') ? '' : (o.kind === 'Keep in touch'
+      const snz = (o.social || o.share || o.invite || o.kind === 'Birthday' || o.kind === 'Event' || o.upnext) ? '' : (o.kind === 'Keep in touch'
         ? snoozeRow(o.id, 'Remind me in', [['3 days', 'Snoozed for 3 days'], ['A week', 'Snoozed for a week'], ['A month', 'Snoozed for a month'], ['Stop reminding me', 'Keep in touch paused', 1]])
         : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', 'Snoozed']]));
       const sub = subFor(o);
@@ -31200,6 +31223,7 @@ document.addEventListener('click', (e) => {
   // The × sits inside a card, so its delete must be caught BEFORE the card's open.
   { const rwx = t.closest('[data-rw-del]'); if (rwx) { rwDelete(rwx.dataset.rwDel); return; } }
   { const re = t.closest('[data-rw-editcard]'); if (re) { if (state.rw) state.rw.sel = null; openBookmarkCard(re.dataset.rwEditcard); return; } }
+  { const fro = t.closest('[data-feed-rwopen]'); if (fro) { const id = fro.dataset.feedRwopen; openReadwatch().then(() => { if (state.rw) { state.rw.sel = id; renderReadwatch(); } }); return; } }
   { const ro = t.closest('[data-rw-open]'); if (ro) { if (state.rw) { state.rw.sel = ro.dataset.rwOpen; renderReadwatch(); } return; } }
   { const rc = t.closest('[data-rw-close]'); if (rc) { if (state.rw) { state.rw.sel = null; renderReadwatch(); } return; } }
   { const rv = t.closest('[data-rw-view]'); if (rv) { if (state.rw) { state.rw.view = rv.dataset.rwView; try { localStorage.setItem('life.rwView', state.rw.view); } catch {} renderReadwatch(); } return; } }
