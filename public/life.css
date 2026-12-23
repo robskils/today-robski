@@ -12763,6 +12763,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-feed-scroll::-webkit-scrollbar { width:8px; }
 .home-feed-scroll::-webkit-scrollbar-thumb { background:var(--k-line); border-radius:0; }
 .home-feed-scroll::-webkit-scrollbar-track { background:transparent; }
+.home-feed-flow { display:flex; flex-direction:column; gap:10px; }
 .home-tcol-eyebrow { font-family:var(--msans); font-weight:600; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--k-goldt); margin-bottom:14px; }
 /* The feed's first group sat flush under the old tab panel; keep it flush under the eyebrow. */
 .home-tcol-feed .rdr-grp:first-child { margin-top:0; }
@@ -12770,9 +12771,14 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-tcol-feed .rdr-grp:first-child .rdr-row:first-of-type { border-top:0; }
 .home-tcol-cal .home-cal-tabs { margin-top:0; }
 @media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; }
-  /* Once the columns stack, In View flows with the page - no cramped inner scroll
-     box with its own scrollbar on a phone (Robin, 2026-12-23: mobile "a bit dodgy"). */
-  .home-feed-scroll { max-height:none; overflow:visible; padding-right:0; } }
+  /* On a phone In View is a SIDEWAYS swipe of glass cards, not a tall list that buries
+     Tools/Pinned below (Robin, 2026-12-23: "Sideways scroll for In View"). Each card is
+     most of the width so the next one peeks; the cards snap; the scrollbar is hidden (the
+     peek is the affordance). Worth knowing stays a stacked list below the swipe. */
+  .home-feed-scroll { max-height:none; overflow:visible; padding-right:0; }
+  .home-feed-flow { flex-direction:row; gap:12px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; padding-bottom:4px; scrollbar-width:none; }
+  .home-feed-flow::-webkit-scrollbar { display:none; }
+  .home-feed-flow > * { flex:0 0 86%; max-width:400px; scroll-snap-align:start; min-width:0; } }
 @media (min-width:821px){
   /* The greeting shares its row with the brandtab again - it went full-width when the
      brandtab lived in the right column; here the brandtab is back, top-right. */

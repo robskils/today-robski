@@ -10238,7 +10238,7 @@ function homeRadarBodyHtml() {
       // so a long feed never buries the Pinned shelf (Robin, 2026-12-22: "keep the size
       // of the in view section but allow scrolling within it").
       const cards = flow.map(feedCard).join('');
-      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div style="display:flex;flex-direction:column;gap:10px">${cards}</div></div>`);
+      parts.push(`<div>${live ? `<div style="display:flex;justify-content:flex-end;padding-bottom:8px"><span style="font:400 13.5px Jost;color:var(--k-mute)">${live} in view</span></div>` : ''}<div class="home-feed-flow">${cards}</div></div>`);
     }
   }
 
