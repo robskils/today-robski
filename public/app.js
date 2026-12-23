@@ -5410,7 +5410,7 @@ function navItems(v) {
     compass: modOn('compass') ? `<button class="nav-item ${v.type === 'compass' ? 'on' : ''}" data-open-compass><span class="nav-ic">⚖</span><span class="nav-lbl">${t('wb.compass')}</span></button>` : '',
     horoscope: modOn('horoscope') ? `<button class="nav-item" data-open-horo><span class="nav-ic">✶</span><span class="nav-lbl">${t('wb.horoscope')}</span></button>` : '',
     insights: modOn('insights') ? `<button class="nav-item ${v.type === 'insights' ? 'on' : ''}" data-open-insights><span class="nav-ic">✶</span><span class="nav-lbl">${t('wb.insights')}</span></button>` : '',
-    mail: modOn('mail') ? `<button class="nav-item nav-lead ${v.type === 'mail' || v.type === 'mailaccounts' ? 'on' : ''}" data-open-mail><span class="nav-ic">✉</span><span class="nav-lbl">${t('nav.mail')}</span>${state.mailUnreadTotal ? '<span class="nav-dot" title="New mail" aria-label="New mail"></span>' : ''}<span class="nav-quick" data-quick-add="mail" title="New email">+</span></button>` : '',
+    mail: modOn('mail') ? `<button class="nav-item nav-lead ${v.type === 'mail' || v.type === 'mailaccounts' ? 'on' : ''}" data-open-mail><span class="nav-ic">✉</span><span class="nav-lbl">${t('nav.mail')}</span>${mailHeaderCount() ? '<span class="nav-dot" title="New mail" aria-label="New mail"></span>' : ''}<span class="nav-quick" data-quick-add="mail" title="New email">+</span></button>` : '',
     contacts: modOn('contacts') ? `<button class="nav-item ${v.type === 'contacts' || v.type === 'contactcard' ? 'on' : ''}" data-open-contacts><span class="nav-ic">☺</span><span class="nav-lbl">${t('nav.contacts')}</span><span class="nav-quick" data-quick-add="contact" title="New contact">+</span></button>` : '',
     connect: modOn('contacts') ? `<button class="nav-item ${v.type === 'connect' ? 'on' : ''}" data-open-connect><span class="nav-ic">❥</span><span class="nav-lbl">${t('nav.connect')}</span></button>` : '',
     areas: modOn('areas') ? `<button class="nav-item ${v.type === 'areas' || v.type === 'area' ? 'on' : ''}" data-open-areas><span class="nav-ic">◈</span><span class="nav-lbl">${t('nav.areas')}</span></button>` : '',
@@ -5630,7 +5630,7 @@ function knavCloseOverlay() { const kn = state.knav; if (kn && (kn.find || kn.co
 function kFoldHint(f) {
   if (f.id === 'today') { try { return new Date().toLocaleDateString('en-GB', { weekday: 'long' }); } catch { return ''; } }
   if (f.id === 'spaces') { const n = (state.areas || []).length; return n ? `${n} space${n === 1 ? '' : 's'}` : ''; }
-  if (f.id === 'tools') { const m = state.mailUnreadTotal || 0; return m ? `Mail ${m} unread` : ''; }
+  if (f.id === 'tools') { const m = mailHeaderCount(); return m ? `Mail ${m} unread` : ''; }
   if (f.id === 'people') { const u = unreadMsgs(); return u ? `${u} new message${u === 1 ? '' : 's'}` : ''; }
   if (f.id === 'reviews') return 'Weekly, on Sunday';
   return '';
@@ -5663,7 +5663,7 @@ function navFoldsHtml(v) {
     } else {
       items = f.items.filter((it) => kItemOn(it[2])).map((it, i) => {
         const [label, attrs] = it;
-        const badge = (label === 'Mail' && state.mailUnreadTotal) ? state.mailUnreadTotal : (label === 'Messages' && unreadMsgs()) ? unreadMsgs() : 0;
+        const badge = (label === 'Mail' && mailHeaderCount()) ? mailHeaderCount() : (label === 'Messages' && unreadMsgs()) ? unreadMsgs() : 0;
         // §10: every menu tool carries its numeral, like the Spaces do.
         return `<button class="kfi" ${attrs}><span class="kfi-num">${kToRoman(i + 1)}</span><span class="kfi-l">${label}</span>${badge ? `<span class="kfi-b">${badge > 99 ? '99+' : badge}</span>` : ''}</button>`;
       }).join('');
@@ -5744,7 +5744,7 @@ function crumbGroupLabel() { const v = (state.view && state.view.type) || ''; co
 function crumbGroupId() { const v = (state.view && state.view.type) || ''; return KNAV_VIEW[v] || ''; }
 // A cheap live hint for a tool, where we have the number to hand (never an amount).
 function knavHint(viewKey) {
-  if (viewKey === 'mail') { const n = state.mailUnreadTotal || 0; return n ? `${n} unread` : ''; }
+  if (viewKey === 'mail') { const n = mailHeaderCount(); return n ? `${n} unread` : ''; }
   if (viewKey === 'messages') { const n = (typeof unreadMsgs === 'function' ? unreadMsgs() : 0); return n ? `${n} new` : ''; }
   // Tasks no longer shows a "N for today" hint in the menu (Robin: don't need it).
   return '';
@@ -6252,7 +6252,7 @@ function renderTabbar(v) {
   // always have open tasks - that's life - so a permanent dot means nothing. (Robin.)
   const tab = (on, attr, ic, label, dot) => `<button class="tab-b ${on ? 'on' : ''}" ${attr}><span class="tab-ic">${ic}${dot ? '<span class="tab-dot"></span>' : ''}</span>${label}</button>`;
   el.innerHTML = tab(v.type === 'home', 'data-view-home', '⌂', 'Home')
-    + tab(v.type === 'mail' || v.type === 'mailaccounts', 'data-open-mail', '✉︎', 'Mail', !!state.mailUnreadTotal)
+    + tab(v.type === 'mail' || v.type === 'mailaccounts', 'data-open-mail', '✉︎', 'Mail', !!mailHeaderCount())
     + tab(v.type === 'calendar', 'data-open-calendar', '◑', 'Calendar')
     + tab(v.type === 'tasks' || v.type === 'taskcard', 'data-view-tasks', '✓', 'Tasks')
     + tab(['note', 'notes', 'table', 'tables'].includes(v.type), 'data-open-notes', '▤', 'Notes');
@@ -8058,7 +8058,7 @@ function homeMailHtml() {
       <span class="hm-body"><span class="hm-top"><span class="hm-from">${esc(from)}</span><span class="hm-when">${esc(when)}</span></span><span class="hm-subj">${esc(m.subject || '(no subject)')}</span></span>
     </button>`;
   }).join('');
-  const unread = state.mailUnreadTotal || 0;
+  const unread = mailHeaderCount();
   return `<div class="hm-list">${rows}</div><button class="p1-all" data-open-mail>${unread ? `${unread > 99 ? '99+' : unread} unread · open Mail →` : 'Open Mail →'}</button>`;
 }
 // A row that quietly shows off the good stuff people miss - the timers, the Wheel
@@ -8316,7 +8316,7 @@ function homeLedgerHtml() {
   const row = (title, areaId, meta, attr) => { const s = sp(areaId); return `<div class="kled-row"${attr || ''} role="button" tabindex="0"><span class="kled-rt">${esc(title)}</span><span class="kled-rsp">${s.num ? `<i>${s.num}</i> ` : ''}${esc(s.nm)}</span><span class="kled-rm">${esc(meta || '')}</span></div>`; };
   if (modOn('mail')) {
     const list = state.home.mailPreview; if (list == null) loadHomeMail();
-    const n = state.mailUnreadTotal || 0;
+    const n = mailHeaderCount();
     const rows = (list || []).filter((m) => !m.seen).slice(0, 4).map((m) => row(m.subject || '(no subject)', null, m.date ? timeAgo(new Date(m.date).getTime()) : '', ' data-open-mail'));
     cells.push({ k: 'mail', value: list == null ? '·' : String(n), label: n === 1 ? 'unread email' : 'unread emails', rows: rows.length ? rows : ['<div class="kled-empty">Inbox clear.</div>'], more: 'Open Mail', moreAttr: 'data-open-mail' });
   }
@@ -9307,7 +9307,7 @@ function mailBesideLinkedChip(x) {
 // (§17/§19: money is optional and never pushed to Today).
 function homeCountsStrip() {
   const cells = [];
-  if (modOn('mail')) { const n = state.mailUnreadTotal || 0; cells.push([n, n === 1 ? 'unread email' : 'unread emails', 'data-open-mail', 'Open Mail']); }
+  if (modOn('mail')) { const n = mailHeaderCount(); cells.push([n, n === 1 ? 'unread email' : 'unread emails', 'data-open-mail', 'Open Mail']); }
   if (modOn('tasks')) { const n = (state.home.alerts && state.home.alerts.p1) != null ? state.home.alerts.p1 : priorityTasks().length; cells.push([n, n === 1 ? 'thing to do' : 'things to do', 'data-view-tasks', 'Open Tasks']); }
   if (modOn('calendar')) { const tm = state.home.tomorrow; if (tm === undefined) ensureHomeTomorrow(); const n = tm ? (tm.events || []).length : 0; cells.push([tm === undefined ? '·' : n, n === 1 ? 'event tomorrow' : 'events tomorrow', 'data-open-calendar', 'Open Calendar']); }
   if (!cells.length) return '';
@@ -19597,7 +19597,7 @@ async function refreshMailUnread() {
     const r = await mailApi('/unread');
     state.mailUnreadTotal = Math.max(0, r.total || 0);
     if (state.mail) state.mail.unseen = { ...(state.mail.unseen || {}), ...(r.unseen || {}) };
-    setAppBadgeCount(state.mailUnreadTotal);   // keep the icon badge honest while the app is open
+    setAppBadgeCount(mailHeaderCount());   // keep the icon badge honest (ghost-proof) while the app is open
     renderNav();
     if (state.view.type === 'mail' && state.mail && !state.mail.open && !state.mail.composing) renderMail();
   } catch {}
@@ -19749,20 +19749,26 @@ function mailReopenStale() { try { const t = Number(localStorage.getItem('life.m
 // The header/badge count: genuinely UNREAD inbox mail, counted live off the
 // loaded inbox so it drops the instant you open a message, falling back to the
 // server's unread total on a cold page. (Was the to-sort count, so reading never
-// cleared it.)
+// cleared it.) EVERY unread dot/badge/count reads THIS - never state.mailUnreadTotal
+// directly, which is the raw server total and can lag on a ghost \Seen flag, lighting
+// a "new mail" dot for mail you've already read. (Robin, 2026-12-23: "get on top of this".)
 function mailHeaderCount() {
-  // Robin, 2026-12-23: the Mail badge is "new" mail - genuinely unread - and
-  // clears the moment you read an email, not when you file it. applyMailReads
-  // keeps an opened email read across re-fetches, so a Gmail \Seen flip-flop
-  // can't relight the badge; the Inbox pile keeps its own "to sort" number.
+  // Robin, 2026-12-23: the Mail badge is "new" mail - genuinely unread - and clears
+  // the moment you read an email, not when you file it. We count unread off whatever
+  // inbox we have to hand, and reconcile EVERY message against the local read set
+  // (mailReadKey): once you've opened an email in Kaya it stays read, so a Gmail
+  // \Seen flip-flop can't relight the badge. The Inbox pile keeps its own "to sort".
   const m = state.mail;
-  const all = (m && m.messages) || [];
   const gone = (m && m.gone) || new Set();
-  const inbox = all.filter((x) => x && !gone.has(x._key) && /inbox/i.test(x._mailbox || 'INBOX'));
-  const server = (typeof state.mailUnreadTotal === 'number') ? Math.max(0, state.mailUnreadTotal) : 0;
-  // Once the inbox is loaded, its unread drops to 0 as you read - trust that over
-  // the server total, which can lag on a ghost \Seen. Before it loads, use server.
-  return inbox.length ? inbox.filter((x) => !x.seen).length : server;
+  const inboxOf = (list) => (list || []).filter((x) => x && !gone.has(x._key) && /inbox/i.test(x._mailbox || x.mailbox || 'INBOX'));
+  // Prefer the Mail view's loaded inbox; on a cold page (Mail not opened yet) fall
+  // back to Today's cached all-accounts inbox, so the dot is right before you ever
+  // open Mail. Only with no inbox at all do we trust the server total, which can lag.
+  let inbox = inboxOf(m && m.messages);
+  if (!inbox.length) inbox = inboxOf(state.home && state.home.mailPreview);
+  if (!inbox.length) return (typeof state.mailUnreadTotal === 'number') ? Math.max(0, state.mailUnreadTotal) : 0;
+  const readSet = m ? mailReadSet() : new Set();
+  return inbox.filter((x) => !(x.seen || readSet.has(mailReadKey(x)))).length;
 }
 function mailLookedKey() { return 'life.mail.looked'; }
 function mailLookedTs() { try { return Number(localStorage.getItem(mailLookedKey())) || 0; } catch { return 0; } }
@@ -21849,7 +21855,9 @@ function mailMood() {
 function mailPilesRowHtml() {
   const m = state.mail, qf = m.quadFilter || new Set();
   const sel = mailSelectedPile();
-  const counts = { urgent: mailQuadMsgs('urgent').length, important: mailQuadMsgs('important').length, chilled: mailQuadMsgs('chilled').length };
+  const quadMsgs = { urgent: mailQuadMsgs('urgent'), important: mailQuadMsgs('important'), chilled: mailQuadMsgs('chilled') };
+  const counts = { urgent: quadMsgs.urgent.length, important: quadMsgs.important.length, chilled: quadMsgs.chilled.length };
+  const pileUnread = (q) => quadMsgs[q].some((x) => x && !x.seen);
   // A pile tab: label (Jost 500 16) + an optional count (Jost 600 13). Gold = "new
   // here" (rule 1), so it's reserved for genuinely unread mail; a read-but-unfiled
   // count goes quiet grey. Otherwise a gold Inbox count read as "not read yet" even
@@ -21861,10 +21869,11 @@ function mailPilesRowHtml() {
   // Three grouped rows (Robin, 2026-12-22): Inbox + First on top (the two live piles),
   // then Soon + Whenever + Archive, then the four folders. The folder row drops its
   // counts so the four fit the narrow mail column ("if we have to let go of the numbers
-  // for some rows to squeeze them in, so be it"). Inbox's count is gold only when the
-  // inbox holds unread mail; First's priority count stays gold.
+  // for some rows to squeeze them in, so be it"). A pile's count is gold only when it
+  // holds unread mail - Inbox and First alike go quiet grey once their mail is read
+  // (First's almost always is - it's a filed pile). (Robin, 2026-12-23.)
   const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', mailHeaderCount() > 0)
-    + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', true);
+    + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', pileUnread('urgent'));
   const row2 = pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
     + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false)
     + pile('archive', 'Archive', null, 'data-mail-quad-archive', false);
