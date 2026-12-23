@@ -21850,16 +21850,20 @@ function mailPilesRowHtml() {
   const m = state.mail, qf = m.quadFilter || new Set();
   const sel = mailSelectedPile();
   const counts = { urgent: mailQuadMsgs('urgent').length, important: mailQuadMsgs('important').length, chilled: mailQuadMsgs('chilled').length };
-  // A pile tab: label (Jost 500 16) + an optional count (Jost 600 13; gold on Inbox + First).
+  // A pile tab: label (Jost 500 16) + an optional count (Jost 600 13). Gold = "new
+  // here" (rule 1), so it's reserved for genuinely unread mail; a read-but-unfiled
+  // count goes quiet grey. Otherwise a gold Inbox count read as "not read yet" even
+  // after you'd read it. (Robin, 2026-12-23.)
   const pile = (k, label, n, attr, hot) => {
     const cnt = n == null ? '' : `<span class="mail-pile-c${hot ? ' hot' : ''}">${n}</span>`;
     return `<button class="mail-pile${sel === k ? ' on' : ''}" ${attr}><span class="mail-pile-l">${label}</span>${cnt}</button>`;
   };
-  // Three grouped rows (Robin, 2026-12-22): Inbox + First on top (the two live piles,
-  // both with a gold count), then Soon + Whenever + Archive, then the four folders. The
-  // folder row drops its counts so the four fit the narrow mail column ("if we have to let
-  // go of the numbers for some rows to squeeze them in, so be it").
-  const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', true)
+  // Three grouped rows (Robin, 2026-12-22): Inbox + First on top (the two live piles),
+  // then Soon + Whenever + Archive, then the four folders. The folder row drops its
+  // counts so the four fit the narrow mail column ("if we have to let go of the numbers
+  // for some rows to squeeze them in, so be it"). Inbox's count is gold only when the
+  // inbox holds unread mail; First's priority count stays gold.
+  const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', mailHeaderCount() > 0)
     + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', true);
   const row2 = pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
     + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false)
