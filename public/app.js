@@ -18923,44 +18923,24 @@ async function deleteTaskFromPopover(id) {
   catch (e) { toast(e.message); }
 }
 
-// Add a task from the Tasks page (or the nav + / ⌥⌘N): the SAME glass popover the
-// edit path uses, but empty and creating a new block on save. Priority defaults to
-// the pile you're in (First/Soon/Whenever), the Space to the page you came from.
-// No Done, no Delete - there's nothing yet to finish or remove. (Robin, 2026-11-11:
-// "the Add Task button should open the new task popover".)
-function openNewTaskPopover(preArea) {
+// Add a task from the Tasks page (or the nav + / ⌥⌘N): create it straight away and
+// open its FULL card - the same rich editor you get opening an existing task
+// (priority, when, how long, hide until, status, repeat and reminders), not the old
+// stripped-down popover (Robin, 2026-12-23: "it's not giving me the full interface").
+// Priority defaults to the pile you're in, the Space to the page you came from, and
+// the card autosaves, so there's no separate Save step. Mirrors areaAddTask.
+async function openNewTaskPopover(preArea) {
   const pile = state.taskPile || 'all';
   const defPrio = ({ p0: 'P1', p1: 'P2', p2: 'P3' })[pile] || '';
-  state.taskEdit = null;
-  let host = document.getElementById('task-editor-host');
-  if (!host) { host = document.createElement('div'); host.id = 'task-editor-host'; document.body.appendChild(host); }
-  host.innerHTML = `<div class="pe-bg" data-task-close></div>
-    <div class="pe-panel" role="dialog" aria-label="New task">
-      <div class="pe-head"><h2>New task</h2><button class="pe-x" data-task-close aria-label="Close">×</button></div>
-      <div class="pe-body">
-        <label class="pe-f"><span>Name</span><input class="sel" id="te-title" value="" placeholder="What needs doing?" autocomplete="off"></label>
-        <div class="pe-two">
-          <label class="pe-f pe-inline"><span>Priority</span><select class="sel" id="te-prio"><option value="">None</option>${PRIO_PICK.map(([v, l]) => `<option value="${v}" ${v === defPrio ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <label class="pe-f pe-inline"><span>Length</span><span class="pe-durwrap"><input class="sel pe-num" id="te-dur" type="number" min="5" max="720" step="5" value="30"> min</span></label>
-        </div>
-        <label class="pe-f"><span>Space</span><select class="sel" id="te-area"><option value="">No space</option>${editableAreas().map((a) => `<option value="${a.id}" ${a.id === preArea ? 'selected' : ''}>${esc(a.title || 'Untitled')}${sharedTag(a)}</option>`).join('')}</select></label>
-      </div>
-      <div class="pe-foot"><button class="ghost" data-task-close>Cancel</button><button class="add-btn wide" data-task-newsave>Add task</button></div>
-    </div>`;
-  setTimeout(() => { const el = document.getElementById('te-title'); if (el) el.focus(); }, 30);
-}
-async function saveNewTaskPopover() {
-  const title = (($('#te-title') || {}).value || '').trim(); if (!title) { toast('Give it a name'); return; }
-  const props = {
-    done: false,
-    priority: ($('#te-prio') || {}).value || null,
-    area: ($('#te-area') || {}).value || null,
-    duration: Math.max(5, Math.min(720, Number(($('#te-dur') || {}).value) || 30)),
-  };
+  const props = { done: false, duration: 30 };
+  if (defPrio) props.priority = defPrio;
+  if (preArea) props.area = preArea;
   try {
-    const nt = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ kind: 'task', title, props }) });
-    if (nt && nt.id) { state.tasks = state.tasks || []; state.tasks.unshift(nt); if (Array.isArray(state.allTasks)) state.allTasks.unshift(nt); }
-    closeTaskPopover(); toast('Task added'); renderTasks();
+    const task = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ kind: 'task', title: '', props }) });
+    if (Array.isArray(state.tasks)) state.tasks.unshift(task);
+    if (Array.isArray(state.allTasks)) state.allTasks.unshift(task);
+    await openTaskCard(task.id);
+    setTimeout(() => { const el = document.getElementById('taskcard-title'); if (el) el.focus(); }, 40);
   } catch (e) { toast(e.message || 'Could not add that.'); }
 }
 
@@ -31379,7 +31359,6 @@ document.addEventListener('click', (e) => {
   { const pv = t.closest('[data-prc-video]'); if (pv) { openExternal(pv.dataset.prcVideo); return; } }   // ▶ on a practice: open its video/link so you can get straight on with it
   if (t.closest('[data-task-close]')) { closeTaskPopover(); return; }
   if (t.closest('[data-task-save]')) { saveTaskPopover(); return; }
-  if (t.closest('[data-task-newsave]')) { saveNewTaskPopover(); return; }
   if (t.closest('[data-task-new]')) { openNewTaskPopover(state.taskAddArea || null); return; }
   if (t.closest('[data-task-recentdir]')) { state.taskRecentDir = (state.taskRecentDir === 'old') ? 'new' : 'old'; try { localStorage.setItem('life.taskRecentDir', state.taskRecentDir); } catch {} renderTasks(); return; }
   { const tsf = t.closest('[data-task-spacefilter]'); if (tsf) { const v = tsf.getAttribute('data-task-spacefilter') || ''; state.taskFilterSpace = (v && v === state.taskFilterSpace) ? '' : v; renderTasks(); return; } }
