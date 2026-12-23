@@ -12728,7 +12728,8 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    logo, just to the right of +Tab".) The pair is desktop-only, like +Tab itself. */
 .home-brandtab { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
 .home-brandtab .crumb-newtab { margin-left:0; margin-top:0; align-self:center; }
-.home-seal { display:inline-flex; align-items:center; line-height:0; }
+.home-seal { display:inline-flex; align-items:center; line-height:0; cursor:pointer; transition:opacity .15s; }
+.home-seal:hover { opacity:.8; }
 .home-seal .brand-mark { width:38px; height:38px; margin:0; vertical-align:0; }
 @media (max-width:820px){ .home-brandtab { display:none; } }
 /* The greeting and weather own the whole left column; the brandtab (tool icons, the boxed

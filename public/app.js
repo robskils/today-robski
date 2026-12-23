@@ -1606,7 +1606,7 @@ function newBtnHtml() { return `<button class="crumb-newtab" data-newmenu-toggle
 // in one tight group that matches Today's brandtab (gap:6px, inner margins zeroed) so
 // every page's row reads the same. (Robin, 2026-12-21: "make it like the today page …
 // apply this to all relevant pages.") Desktop only - its parts already hide ≤820px.
-function crumbToolsHtml() { return `<div class="crumb-tools">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>`; }
+function crumbToolsHtml() { return `<div class="crumb-tools">${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" data-view-home role="button" tabindex="0" title="Today" aria-label="Go to Today">${MARK}</span></div>`; }
 // Two quiet line-glyph buttons that sit just left of +Tab, on every page: Mail and
 // Messages, each wearing a small gold dot only when something new has arrived. They
 // replace the old full-width arrival banners - a received email or message now shows
@@ -10952,7 +10952,7 @@ function renderHome() {
             ${homeTimeWeatherHtml()}
             ${homeQuoteLineHtml()}
           </div>
-          <div class="home-brandtab">${navHist.length ? '<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>' : ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" title="Kaya" aria-hidden="true">${MARK}</span></div>
+          <div class="home-brandtab">${navHist.length ? '<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>' : ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" data-view-home role="button" tabindex="0" title="Today" aria-label="Go to Today">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
         <div class="home-today home-today-split">
