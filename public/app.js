@@ -5630,7 +5630,7 @@ function knavCloseOverlay() { const kn = state.knav; if (kn && (kn.find || kn.co
 function kFoldHint(f) {
   if (f.id === 'today') { try { return new Date().toLocaleDateString('en-GB', { weekday: 'long' }); } catch { return ''; } }
   if (f.id === 'spaces') { const n = (state.areas || []).length; return n ? `${n} space${n === 1 ? '' : 's'}` : ''; }
-  if (f.id === 'tools') { const m = state.mailUnreadTotal || 0; return m ? `Mail ${m} to sort` : ''; }
+  if (f.id === 'tools') { const m = state.mailUnreadTotal || 0; return m ? `Mail ${m} unread` : ''; }
   if (f.id === 'people') { const u = unreadMsgs(); return u ? `${u} new message${u === 1 ? '' : 's'}` : ''; }
   if (f.id === 'reviews') return 'Weekly, on Sunday';
   return '';
@@ -5744,7 +5744,7 @@ function crumbGroupLabel() { const v = (state.view && state.view.type) || ''; co
 function crumbGroupId() { const v = (state.view && state.view.type) || ''; return KNAV_VIEW[v] || ''; }
 // A cheap live hint for a tool, where we have the number to hand (never an amount).
 function knavHint(viewKey) {
-  if (viewKey === 'mail') { const n = state.mailUnreadTotal || 0; return n ? `${n} to sort` : ''; }
+  if (viewKey === 'mail') { const n = state.mailUnreadTotal || 0; return n ? `${n} unread` : ''; }
   if (viewKey === 'messages') { const n = (typeof unreadMsgs === 'function' ? unreadMsgs() : 0); return n ? `${n} new` : ''; }
   // Tasks no longer shows a "N for today" hint in the menu (Robin: don't need it).
   return '';
@@ -8318,7 +8318,7 @@ function homeLedgerHtml() {
     const list = state.home.mailPreview; if (list == null) loadHomeMail();
     const n = state.mailUnreadTotal || 0;
     const rows = (list || []).filter((m) => !m.seen).slice(0, 4).map((m) => row(m.subject || '(no subject)', null, m.date ? timeAgo(new Date(m.date).getTime()) : '', ' data-open-mail'));
-    cells.push({ k: 'mail', value: list == null ? '·' : String(n), label: n === 1 ? 'email to sort' : 'emails to sort', rows: rows.length ? rows : ['<div class="kled-empty">Inbox clear.</div>'], more: 'Open Mail', moreAttr: 'data-open-mail' });
+    cells.push({ k: 'mail', value: list == null ? '·' : String(n), label: n === 1 ? 'unread email' : 'unread emails', rows: rows.length ? rows : ['<div class="kled-empty">Inbox clear.</div>'], more: 'Open Mail', moreAttr: 'data-open-mail' });
   }
   if (modOn('tasks')) {
     const p1 = priorityTasks(); const n = (state.home.alerts && state.home.alerts.p1) || p1.length;
@@ -9303,11 +9303,11 @@ function mailBesideLinkedChip(x) {
 }
 
 // ── Today, by area (Kaya §19) ─────────────────────────────────────────────
-// A quiet counts line - emails to sort, things to do, events tomorrow. No money
+// A quiet counts line - unread emails, things to do, events tomorrow. No money
 // (§17/§19: money is optional and never pushed to Today).
 function homeCountsStrip() {
   const cells = [];
-  if (modOn('mail')) { const n = state.mailUnreadTotal || 0; cells.push([n, n === 1 ? 'email to sort' : 'emails to sort', 'data-open-mail', 'Open Mail']); }
+  if (modOn('mail')) { const n = state.mailUnreadTotal || 0; cells.push([n, n === 1 ? 'unread email' : 'unread emails', 'data-open-mail', 'Open Mail']); }
   if (modOn('tasks')) { const n = (state.home.alerts && state.home.alerts.p1) != null ? state.home.alerts.p1 : priorityTasks().length; cells.push([n, n === 1 ? 'thing to do' : 'things to do', 'data-view-tasks', 'Open Tasks']); }
   if (modOn('calendar')) { const tm = state.home.tomorrow; if (tm === undefined) ensureHomeTomorrow(); const n = tm ? (tm.events || []).length : 0; cells.push([tm === undefined ? '·' : n, n === 1 ? 'event tomorrow' : 'events tomorrow', 'data-open-calendar', 'Open Calendar']); }
   if (!cells.length) return '';
@@ -9329,7 +9329,7 @@ function homeWhatNextCandidates() {
     const d = Math.round((Date.parse(due + 'T00:00') - Date.parse(todayI + 'T00:00')) / 86400000);
     if (d <= 1) list.push({ pr: d < 0 ? 0 : 1, title: g.title || 'A goal', because: d < 0 ? `It is ${-d} day${d === -1 ? '' : 's'} late now, and it will feel lighter once it is moving.` : 'It comes due today - a small step keeps it alive.', verb: 'Open it', attr: `data-open-goal="${g.id}"`, why: ['Goal', an(gp(g).area), d < 0 ? `${-d} days late` : 'due today'] });
   });
-  if (modOn('mail')) { const n = mailHeaderCount(); if (n) list.push({ pr: 2, title: n === 1 ? 'Clear the one email waiting in your inbox.' : `Clear the ${n} emails waiting in your inbox.`, because: 'A few quick replies and it is off your mind.', verb: 'Open Mail', attr: 'data-open-mail', why: ['Mail', n + ' to sort'] }); }
+  if (modOn('mail')) { const n = mailHeaderCount(); if (n) list.push({ pr: 2, title: n === 1 ? 'Clear the one email waiting in your inbox.' : `Clear the ${n} emails waiting in your inbox.`, because: 'A few quick replies and it is off your mind.', verb: 'Open Mail', attr: 'data-open-mail', why: ['Mail', n + ' unread'] }); }
   const p1 = priorityTasks(); if (p1.length) { const tk = p1[0]; list.push({ pr: 3, title: tk.title || 'A task', because: 'You marked this a priority - worth doing first.', verb: 'Open it', attr: `data-open-task="${tk.id}"`, why: ['Task', prioLabel(tk.props && tk.props.priority) || 'First', an(tk.props && tk.props.area)] }); }
   (state.goals || []).filter((g) => (gp(g).status || 'active') === 'active').forEach((g) => { const q = gQuietDays(g); if (q >= 14) list.push({ pr: 4, title: `Spend twenty minutes on "${g.title || 'a goal'}".`, because: 'You said this mattered, and it has been quiet for a while.', verb: 'Open it', attr: `data-open-goal="${g.id}"`, why: ['Goal', `quiet ${q} days`, an(gp(g).area)] }); });
   ((state.home.alerts && state.home.alerts.keepInTouch) || []).forEach((k) => { list.push({ pr: 5, title: `Reach out to ${k.name || 'someone'}.`, because: k.last ? `You last spoke ${kitWhen(k.last)}.` : 'You meant to stay in touch.', verb: 'Open', attr: `data-open-contact="${k.id}"`, why: ['People'] }); });
@@ -10704,7 +10704,7 @@ function homeMailSectionHtml() {
   if (!modOn('mail')) return '';
   const open = kOpen('mail');
   const n = mailHeaderCount();
-  const h = `<div class="home-fold-h" data-hfold="mail" role="button" tabindex="0"><span class="hf-name">Mail</span>${n ? `<span class="hf-count hot">${n}</span>` : ''}<span class="hf-hint">${n ? `${n} to sort` : 'All sorted'}</span><span class="hf-sign" aria-hidden="true">${open ? '−' : '+'}</span></div>`;
+  const h = `<div class="home-fold-h" data-hfold="mail" role="button" tabindex="0"><span class="hf-name">Mail</span>${n ? `<span class="hf-count hot">${n}</span>` : ''}<span class="hf-hint">${n ? `${n} unread` : 'Nothing new'}</span><span class="hf-sign" aria-hidden="true">${open ? '−' : '+'}</span></div>`;
   return `<section class="home-sec2">${h}${open ? `<div class="home-sec2-b">${homeGlancePanelHtml('mail')}</div>` : ''}</section>`;
 }
 function homeMsgsSectionHtml() {
@@ -19746,19 +19746,23 @@ function mailReopenStale() { try { const t = Number(localStorage.getItem('life.m
 // A "Mail" item in the header with a gold count, and a drop-down "New since you
 // looked" sheet (⌘E) that lets you read and triage a new email in place, on any
 // page. Triage reuses mailToQuad; the message list comes from the synced cache.
-// The header count: the to-sort inbox once the list is loaded (so it drops as
-// you triage), falling back to the server unread total on a cold page.
+// The header/badge count: genuinely UNREAD inbox mail, counted live off the
+// loaded inbox so it drops the instant you open a message, falling back to the
+// server's unread total on a cold page. (Was the to-sort count, so reading never
+// cleared it.)
 function mailHeaderCount() {
-  // The number Robin counts is the inbox pile still to sort (quad 'inbox'), not
-  // the unread total - a seen-but-unsorted email still needs dealing with. Count
-  // it from the loaded inbox; before any inbox is loaded there's nothing to count
-  // yet, so fall back to the server's total so the badge isn't blank on boot.
+  // Robin, 2026-12-23: the Mail badge is "new" mail - genuinely unread - and
+  // clears the moment you read an email, not when you file it. applyMailReads
+  // keeps an opened email read across re-fetches, so a Gmail \Seen flip-flop
+  // can't relight the badge; the Inbox pile keeps its own "to sort" number.
   const m = state.mail;
   const all = (m && m.messages) || [];
   const gone = (m && m.gone) || new Set();
-  const toSort = all.filter((x) => x && !gone.has(x._key) && /inbox/i.test(x._mailbox || 'INBOX') && mailQuadOf(x) === 'inbox').length;
+  const inbox = all.filter((x) => x && !gone.has(x._key) && /inbox/i.test(x._mailbox || 'INBOX'));
   const server = (typeof state.mailUnreadTotal === 'number') ? Math.max(0, state.mailUnreadTotal) : 0;
-  return toSort > 0 ? toSort : server;
+  // Once the inbox is loaded, its unread drops to 0 as you read - trust that over
+  // the server total, which can lag on a ghost \Seen. Before it loads, use server.
+  return inbox.length ? inbox.filter((x) => !x.seen).length : server;
 }
 function mailLookedKey() { return 'life.mail.looked'; }
 function mailLookedTs() { try { return Number(localStorage.getItem(mailLookedKey())) || 0; } catch { return 0; } }

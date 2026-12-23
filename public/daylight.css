@@ -342,11 +342,11 @@
    (Robin, 2026-12-23: the row "looks weird with all the diff fonts".) */
 :root[data-light] .mail-tb-act { align-items:stretch; gap:8px; }
 :root[data-light] .mail-tb-act .mail-tb-acctsel {
-  box-sizing:border-box; min-height:46px; padding:8px 14px;
+  box-sizing:border-box; min-height:46px; padding:8px 10px 8px 12px;
   border:1px solid var(--glass-edge); background-color:var(--glass-card);
   -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur);
   font-family:var(--k-sans); font-weight:400; font-size:16px; color:var(--k-ink);
-  flex:0 1 auto; min-width:0; white-space:nowrap;
+  flex:0 1 auto; min-width:0; max-width:122px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 :root[data-light] .mail-tb-act .mail-tb-search {
   box-sizing:border-box; min-height:46px; display:flex; align-items:center; padding:0 14px;
