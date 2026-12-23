@@ -9937,11 +9937,19 @@ function radarLaterKey() { return 'life.radar.later.' + todayISO(); }
 function radarLaterSet() { try { return new Set(JSON.parse(localStorage.getItem(radarLaterKey()) || '[]')); } catch { return new Set(); } }
 function radarLater(id) { const s = radarLaterSet(); s.add(id); try { localStorage.setItem(radarLaterKey(), JSON.stringify([...s])); } catch {} if (state.view && state.view.type === 'home') renderHome(); }
 function homeRadarItems() {
+  state.home = state.home || {};
   const today = todayISO(); const later = radarLaterSet(); const out = { overdue: [], soon: [], ahead: [] };
   const dd = (iso) => Math.round((Date.parse(iso + 'T00:00') - Date.parse(today + 'T00:00')) / 86400000);
   const an = (id) => { const a = id ? areaById(id) : null; return a ? a.title : ''; };
   const whenText = (n) => n < 0 ? `${-n} day${n === -1 ? '' : 's'} past` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
   const push = (g, o) => { if (!later.has(o.id)) out[g].push(o); };
+  // Pull the week's calendar into view once, so upcoming events can ride the feed
+  // (Robin, 2026-12-23: In View is "meant to have ... upcoming events ... everything").
+  if (modOn('calendar') && state.home.weekEvents === undefined && !state.home._weekFetching) {
+    state.home._weekFetching = true;
+    const wkTo = new Date(Date.parse(today + 'T00:00') + 7 * 86400000).toISOString().slice(0, 10);
+    api(`/api/calendar?from=${today}&to=${wkTo}`).then((r) => { state.home.weekEvents = (r && r.events) || []; }).catch(() => { state.home.weekEvents = []; }).finally(() => { if (state.view && state.view.type === 'home') renderHomeSoon(); });
+  }
   (state.tasks || []).forEach((t) => {
     const p = t.props || {}; if (p.done || p.kit) return;
     const snz = p.snooze ? String(p.snooze).slice(0, 10) : '';
@@ -9949,14 +9957,31 @@ function homeRadarItems() {
     const surfacedDays = snz ? -dd(snz) : null;            // days since a past snooze let it surface
     const justSurfaced = surfacedDays != null && surfacedDays >= 0 && surfacedDays <= 3;
     const due = (p.due && /^\d{4}-\d{2}-\d{2}$/.test(p.due)) ? p.due : '';
-    if (!due && !justSurfaced) return;                     // needs a date, unless it only just surfaced
-    const n = due ? dd(due) : 0;                           // a surfaced-but-undated task reads as "today"
+    const isFirst = p.priority === 'First' || p.priority === 'P1';
+    // A task rides In View if it has a date (within a week), has just surfaced from a snooze,
+    // or is marked First - the First tab is gone, so First tasks live here now (Robin,
+    // 2026-12-23: "mix in some tasks ... now we've got rid of the First tab").
+    if (!due && !justSurfaced && !isFirst) return;
+    const n = due ? dd(due) : (justSurfaced ? 0 : 2);      // surfaced reads as today; an undated First task sits in "soon"
     if (due && n > 7) return;
-    push(n < 0 ? 'overdue' : 'soon', { kind: 'Task', id: 't:' + t.id, text: t.title || 'A task', when: whenText(n), overdue: n < 0, n, attr: `data-open-task="${t.id}"`, act: 'Open', space: an(p.area), created: t.created_at || '', snooze: snz });
+    const undated = !due && !justSurfaced;                 // an undated First task: no date to show, a "First" stamp instead
+    push(n < 0 ? 'overdue' : 'soon', { kind: 'Task', id: 't:' + t.id, text: t.title || 'A task', when: undated ? 'marked First' : whenText(n), overdue: n < 0, n, undated, first: isFirst, attr: `data-open-task="${t.id}"`, act: 'Open', space: an(p.area), created: t.created_at || '', snooze: snz });
   });
   ((state.home.alerts && state.home.alerts.keepInTouch) || []).forEach((k) => { const n = k.due ? dd(k.due) : 999; if (n > 1) return; push(n < 0 ? 'overdue' : 'soon', { kind: 'Keep in touch', id: 'k:' + (k.taskId || k.id), text: k.name || 'Someone', when: k.last ? `${kitWhen(k.last)} since you spoke` : 'not spoken yet', overdue: n < 0, n, attr: `data-open-contact="${k.id}"`, cId: k.id, taskId: k.taskId, last: k.last, every: k.every, long: k.last ? (Date.now() - Date.parse(k.last)) > 28 * 86400000 : true, act: 'Message', space: '' }); });
   { const bdayGone = lbDismissedMap(); ((state.home.alerts && state.home.alerts.birthdays) || []).forEach((b) => { if (bdayGone['bday:' + b.id]) return; push('soon', { kind: 'Birthday', id: 'b:' + b.id, text: `${b.name}${b.turns ? ` turns ${b.turns}` : ''}`, when: b.inDays === 0 ? 'today' : b.inDays === 1 ? 'tomorrow' : `in ${b.inDays} days`, overdue: false, n: b.inDays, attr: `data-open-contact="${b.id}"`, act: 'Message', space: '' }); }); }
   (state.goals || []).forEach((g) => { if ((gp(g).status || 'active') === 'done') return; const due = goalDueISO(g); if (!due) return; const n = dd(due); push(n < 0 ? 'overdue' : n <= 7 ? 'soon' : 'ahead', { kind: 'Goal', id: 'g:' + g.id, text: g.title || 'A goal', when: n < 0 ? whenText(n) : `due ${new Date(due + 'T00:00').toLocaleDateString(dloc(), { day: 'numeric', month: 'short' })}`, overdue: n < 0, n, attr: `data-open-goal="${g.id}"`, act: 'Open', space: an(gp(g).area), created: g.created_at || '' }); });
+  // Upcoming calendar events over the next week ride In View too (Robin, 2026-12-23:
+  // "upcoming events ... everything in it"). Deduped by base id so a recurring event
+  // shows once; sorted in with everything else by how near it is.
+  if (modOn('calendar')) {
+    const seenEv = new Set();
+    (state.home.weekEvents || []).forEach((e) => {
+      if (!e || !e.title || !e.date) return;
+      const n = dd(e.date); if (n < 0 || n > 7) return;
+      const base = evBaseId(e); if (seenEv.has(base)) return; seenEv.add(base);
+      push('soon', { kind: 'Event', id: 'e:' + (e.id || base), text: e.title, overdue: false, n, allDay: !!e.allDay, start_min: e.start_min, location: e.location || '', date: e.date, attr: `data-home-cal data-ev-id="${esc(String(e.id || ''))}" data-ev-date="${esc(e.date)}"` });
+    });
+  }
   out.overdue.sort((a, b) => a.n - b.n); out.soon.sort((a, b) => a.n - b.n); out.ahead.sort((a, b) => a.n - b.n);
   return out;
 }
@@ -10111,6 +10136,7 @@ function homeRadarBodyHtml() {
       if (o.social === 'connect') return { word: 'Hello', over: true };
       if (o.invite) return { word: 'Invite', over: true };
       if (o.kind === 'Keep in touch') { const s = elapsedStamp(o.last); return { ...s, over: !!(s.over || o.long) }; }
+      if (o.kind === 'Task' && o.undated) return { word: 'First', over: true };   // a First task with no date: the stamp carries the priority
       const n = o.n;
       if (n < 0) return { v: String(-n), l: `day${n === -1 ? '' : 's'} late`, over: true };
       if (n === 0) return { word: 'Today', over: true };
@@ -10124,6 +10150,8 @@ function homeRadarBodyHtml() {
       if (o.invite) return '';
       if (o.kind === 'Keep in touch') { const ph = [everyPhrase(o.every), kitOverdue(o.last, o.every)].filter(Boolean).join(' · '); return ph || (o.last ? `last spoke ${kitWhen(o.last)}` : 'not spoken yet'); }
       if (o.kind === 'Birthday') { const d = new Date(Date.parse(todayISO() + 'T00:00') + (o.n || 0) * 86400000); return `${WD[d.getDay()]} · ${dateLabel(o.n)}`; }
+      if (o.kind === 'Event') { const d = new Date(Date.parse(todayISO() + 'T00:00') + (o.n || 0) * 86400000); return [WD[d.getDay()] + ' · ' + dateLabel(o.n), o.allDay ? 'All day' : hhmm(o.start_min || 0), locText(o.location)].filter(Boolean).join(' · '); }
+      if (o.kind === 'Task' && o.undated) return '';   // no due date - the eyebrow (Task · Space) and "First" stamp say the rest
       if (o.kind === 'Goal' || o.kind === 'Task') return `${o.n < 0 ? 'Was due' : 'By when'} · ${dateLabel(o.n)}`;
       return o.when || '';
     };
@@ -10140,8 +10168,9 @@ function homeRadarBodyHtml() {
       else if (o.kind === 'Keep in touch') acts = A('WhatsApp', `data-feed-contact="wa:${esc(o.cId)}"`, true) + A('Email', `data-feed-contact="email:${esc(o.cId)}"`) + A('Call', `data-feed-contact="call:${esc(o.cId)}"`) + (o.taskId ? A('Been in touch', `data-kit-done="${esc(o.taskId)}"`) : A('Been in touch', `data-feed-gone="${esc(o.id)}|Noted"`)) + A('Reminder', `data-feed-kitedit="${esc(o.cId)}"`) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Goal') acts = A('Check in', o.attr, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Review') acts = A('Do it now', 'data-open-reviews-tool', true) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
+      else if (o.kind === 'Event') acts = A('Open', o.attr, true);   // an upcoming event: just open it in the calendar
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
-      const snz = (o.social || o.share || o.invite || o.kind === 'Birthday') ? '' : (o.kind === 'Keep in touch'
+      const snz = (o.social || o.share || o.invite || o.kind === 'Birthday' || o.kind === 'Event') ? '' : (o.kind === 'Keep in touch'
         ? snoozeRow(o.id, 'Remind me in', [['3 days', 'Snoozed for 3 days'], ['A week', 'Snoozed for a week'], ['A month', 'Snoozed for a month'], ['Stop reminding me', 'Keep in touch paused', 1]])
         : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', 'Snoozed']]));
       const sub = subFor(o);
