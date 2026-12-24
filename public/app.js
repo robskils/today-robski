@@ -21893,20 +21893,24 @@ function mailPilesRowHtml() {
     const cnt = n == null ? '' : `<span class="mail-pile-c${hot ? ' hot' : ''}">${n}</span>`;
     return `<button class="mail-pile${sel === k ? ' on' : ''}" ${attr}><span class="mail-pile-l">${label}</span>${cnt}</button>`;
   };
-  // Three grouped rows (Robin, 2026-12-22): Inbox + First on top (the two live piles),
-  // then Soon + Whenever + Archive, then the four folders. The folder row drops its
-  // counts so the four fit the narrow mail column ("if we have to let go of the numbers
-  // for some rows to squeeze them in, so be it"). A pile's count is gold only when it
-  // holds unread mail - Inbox and First alike go quiet grey once their mail is read
-  // (First's almost always is - it's a filed pile). (Robin, 2026-12-23.)
+  // A clean 3x3 grid (Robin, 2026-12-24): Inbox + First + Soon on top (the live,
+  // counted piles), then Whenever + Archive + Drafts, then Sent + Spam + Bin. Every
+  // row is three equal columns (mpr-3) so the nine tiles line up as one even grid.
+  // Only the top row carries counts - they'd crowd the narrow mail column otherwise
+  // ("if we have to let go of the numbers for some rows to squeeze them in, so be
+  // it"). A pile's count is gold only when it holds unread mail - Inbox and First
+  // alike go quiet grey once their mail is read (First's almost always is - it's a
+  // filed pile). (Robin, 2026-12-23.)
   const row1 = pile('sort', 'Inbox', mailInInbox() ? mailToSortCount() : null, 'data-mail-quad-inbox', mailHeaderCount() > 0)
-    + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', pileUnread('urgent'));
-  const row2 = pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', false)
-    + pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false)
-    + pile('archive', 'Archive', null, 'data-mail-quad-archive', false);
-  const FOLDS = [['drafts', 'Drafts'], ['sent', 'Sent'], ['spam', 'Spam'], ['trash', 'Bin']];
-  const row3 = FOLDS.map(([k, l]) => pile(k, l, null, `data-mail-folder="${k}"`, false)).join('');
-  return `<div class="mail-piles"><div class="mail-piles-row mpr-2">${row1}</div><div class="mail-piles-row mpr-3">${row2}</div><div class="mail-piles-row mpr-4">${row3}</div></div>`;
+    + pile('urgent', 'First', counts.urgent, 'data-mail-quad-view="urgent"', pileUnread('urgent'))
+    + pile('important', 'Soon', counts.important, 'data-mail-quad-view="important"', pileUnread('important'));
+  const row2 = pile('chilled', 'Whenever', null, 'data-mail-quad-view="chilled"', false)
+    + pile('archive', 'Archive', null, 'data-mail-quad-archive', false)
+    + pile('drafts', 'Drafts', null, 'data-mail-folder="drafts"', false);
+  const row3 = pile('sent', 'Sent', null, 'data-mail-folder="sent"', false)
+    + pile('spam', 'Spam', null, 'data-mail-folder="spam"', false)
+    + pile('trash', 'Bin', null, 'data-mail-folder="trash"', false);
+  return `<div class="mail-piles"><div class="mail-piles-row mpr-3">${row1}</div><div class="mail-piles-row mpr-3">${row2}</div><div class="mail-piles-row mpr-3">${row3}</div></div>`;
 }
 // Which day-group an email falls in, newest first.
 function mailDayLabel(dateStr) {
