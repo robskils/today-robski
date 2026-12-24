@@ -1445,7 +1445,7 @@ function labelForView(v) {
     case 'goals': return t('nav.goals'); case 'goalcard': return (state.goal_open && state.goal_open.goal.title) || 'Goal'; case 'bucketcard': return (state.bucket_open && state.bucket_open.item.title) || 'Bucket list';
     case 'reviews': return v.rtype ? `${(REVIEWS[v.rtype] || {}).label || ''} reviews` : t('nav.reviews'); case 'reviewcard': return (state.review_open && state.review_open.review.title) || 'Review';
     case 'wheel': return 'Wheel of Life';
-    case 'toolbox': return t('nav.timer'); case 'tools': return 'Tools';
+    case 'toolbox': return t('nav.timer'); case 'mylife': return 'My Life'; case 'inspire': return 'Inspire';
     case 'practices': return t('nav.practices'); case 'practicecard': { const a = (state.practices && state.practices.activities || []).find((x) => String(x.id) === String(state.view && state.view.id)); return (a && a.title) || t('nav.practices'); }
     case 'visioncard': return (state.vision_open && `${state.vision_open.area.title} · Vision`) || 'Vision'; case 'visionwall': return 'The wall';
     default: return 'Home';
@@ -1488,7 +1488,7 @@ function openView(v) {
     case 'goals': return openGoals(); case 'goalcard': return openGoalCard(v.id); case 'bucketcard': return openBucketCard(v.id);
     case 'reviews': return openReviews(v.rtype); case 'reviewcard': return openReviewCard(v.id);
     case 'wheel': return openWheel();
-    case 'toolbox': return openToolbox(); case 'tools': return openTools();
+    case 'toolbox': return openToolbox(); case 'mylife': return openMyLife(); case 'inspire': return openInspire();
     case 'visioncard': return openVisionCard(v.id); case 'visionwall': return openVisionWall();
     case 'help': return openHelp(v.tool);
     default: return openHome();
@@ -5699,7 +5699,7 @@ const KNAV_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI
 // never drift. `pick` adds data-knav-pick (which closes the Menu overlay on tap);
 // Today's copy leaves it off since there's no overlay to close. (Robin, 2026-12-09.)
 function mobilePrimDefs() {
-  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
+  return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
 }
 function mobilePrimsHtml(curType, pick) {
   return mobilePrimDefs().map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
@@ -5707,40 +5707,46 @@ function mobilePrimsHtml(curType, pick) {
 function knavGroups() {
   const areaTools = (state.areas || []).map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`, '']);
   // Reviews is its own on/off switch (Settings › Tools you use). When off, the
-  // whole Reviews row leaves the Tools group. (Robin, 2026-11-12.)
+  // Reviews group falls away entirely. (Robin, 2026-11-12.)
   const revTools = modOn('reviews') ? [
     ['Reviews', 'data-open-reviews-tool', 'reviews'], ['Daily', 'data-journal-dailyreview', ''], ['Weekly', 'data-open-reviewtype="weekly"', ''], ['Monthly', 'data-open-reviewtype="monthly"', ''], ['Quarterly', 'data-open-reviewtype="quarterly"', '']
   ] : [];
   // §71 (Robin, 2026-11-05): Mail · Calendar · Tasks · Notes left the groups and
-  // stand in the bar as one-click primaries. The groups keep the deeper things,
-  // honestly named - People → Contacts, Keep → Library. Spaces leads the row now
-  // (Robin, 2026-11-06), and Insight opens with the readings (Spirit Cards, I
-  // Ching, Tarot, Horoscope) before the writing tools.
-  return [
+  // stand in the bar as one-click primaries.
+  // Six groups in the rail's 2-up grid (Robin, 2026-12-24): Spaces · My Life /
+  // Inspire · Money / Insight · Reviews. The old "Tools" umbrella is gone - its
+  // rows became four of these groups. Each tab opens a page: My Life and Inspire
+  // are card grids (renderGroupPage); Spaces, Money, Insight and Reviews have
+  // their own pages. Array order is the grid's reading order (fills row by row).
+  const groups = [
     { id: 'spaces', label: 'Spaces', about: 'Each part of your life', attr: 'data-open-areas', tools: areaTools },
-    { id: 'keep', label: 'Tools', about: 'Your day-to-day toolkit',
-      tools: [
-        ['Spaces', 'data-open-areas', ''], ['Routines', 'data-open-practices', ''], ['Day Planner', 'data-open-today', ''], ['Goals', 'data-open-goals', ''], ['Bucket list', 'data-open-bucketlist', ''],
-        [rwName(), 'data-open-readwatch', ''], ['Local Events', 'data-open-discover', ''], ['The Exchange', 'data-open-exchange', ''],
-        ['Overview', 'data-open-money', ''], ['Spending', 'data-open-financial data-fin-tab="spending"', ''], ['Investments', 'data-open-financial data-fin-tab="portfolio"', ''], ['Advice', 'data-open-financial data-fin-tab="advice"', ''],
-        ...revTools ],
-      rows: [['Your life', 5], ['Inspire', 3], ['Money', 4], ...(modOn('reviews') ? [['Reviews', 5]] : [])] },
+    { id: 'mylife', label: 'My Life', about: 'Your days and how they go', attr: 'data-open-mylife', tools: [
+      ['Routines', 'data-open-practices', ''], ['Day Planner', 'data-open-today', ''], ['Goals', 'data-open-goals', ''], ['Bucket list', 'data-open-bucketlist', ''] ] },
+    { id: 'inspire', label: 'Inspire', about: 'To read, watch and explore', attr: 'data-open-inspire', tools: [
+      [rwName(), 'data-open-readwatch', ''], ['Local Events', 'data-open-discover', ''], ['The Exchange', 'data-open-exchange', ''] ] },
+    { id: 'money', label: 'Money', about: 'Your money at a glance', attr: 'data-open-money', tools: [
+      ['Overview', 'data-open-money', ''], ['Spending', 'data-open-financial data-fin-tab="spending"', ''], ['Investments', 'data-open-financial data-fin-tab="portfolio"', ''], ['Advice', 'data-open-financial data-fin-tab="advice"', ''] ] },
     { id: 'inner', label: 'Insight', about: 'Room for the rest of you', attr: 'data-open-wellbeing', tools: [
       ['Overview', 'data-open-wellbeing', ''], ['Spirit Cards', 'data-spirit-open', ''], ['I Ching', 'data-open-iching', ''], ['Tarot', 'data-open-tarot', ''], ['Horoscope', 'data-open-horo', ''], ['Journal', 'data-open-journal', ''], ['Dreams', 'data-open-dreams', ''], ['Coaching', 'data-open-coaching', ''], ['Compass', 'data-open-compass', ''], ['Insights', 'data-open-insights', ''] ] },
   ];
+  // Reviews is its own module toggle; when off it drops out of the nav entirely
+  // (as its rows used to leave the old Tools group). (Robin, 2026-11-12 / 2026-12-24.)
+  if (modOn('reviews')) groups.push({ id: 'reviews', label: 'Reviews', about: 'Look back and take stock', attr: 'data-open-reviews-tool', tools: revTools });
+  return groups;
 }
 // Which group the current view belongs to, so its name shows ink in the top line.
 const KNAV_VIEW = {
   area: 'spaces', areas: 'spaces', visioncard: 'spaces', visionwall: 'spaces',
-  discover: 'keep', today: 'keep', practices: 'keep', practicecard: 'keep',
-  readwatch: 'keep', exchange: 'keep',
-  goals: 'keep', goalcard: 'keep', bucketcard: 'keep', reviews: 'keep', reviewcard: 'keep',
-  wellbeing: 'inner', journal: 'inner', journalentry: 'inner', coaching: 'inner', meditation: 'inner', iching: 'inner', tarot: 'inner', compass: 'inner', spirit: 'inner', insights: 'inner', dreams: 'inner', horoscope: 'inner', tracker: 'keep',
-  money: 'keep', financial: 'keep', tools: 'keep',
+  mylife: 'mylife', today: 'mylife', practices: 'mylife', practicecard: 'mylife', tracker: 'mylife',
+  goals: 'mylife', goalcard: 'mylife', bucketcard: 'mylife',
+  inspire: 'inspire', readwatch: 'inspire', discover: 'inspire', exchange: 'inspire',
+  money: 'money', financial: 'money',
+  wellbeing: 'inner', journal: 'inner', journalentry: 'inner', coaching: 'inner', meditation: 'inner', iching: 'inner', tarot: 'inner', compass: 'inner', spirit: 'inner', insights: 'inner', dreams: 'inner', horoscope: 'inner',
+  reviews: 'reviews', reviewcard: 'reviews',
 };
 // The top-nav group labels, keyed by group id - the "section" segment of every
 // breadcrumb (Today / <section> / <page>). crumbNav() inserts this. (Robin 2026-11-03.)
-const KNAV_GROUP_LABEL = { spaces: 'Spaces', keep: 'Tools', inner: 'Insight' };
+const KNAV_GROUP_LABEL = { spaces: 'Spaces', mylife: 'My Life', inspire: 'Inspire', money: 'Money', inner: 'Insight', reviews: 'Reviews' };
 function crumbGroupLabel() { const v = (state.view && state.view.type) || ''; const g = KNAV_VIEW[v]; return g ? (KNAV_GROUP_LABEL[g] || '') : ''; }
 // The top-nav group id for the current view, so the section crumb (Keep, Plans…)
 // can open that group's fold-down menu - there's no standalone group page to go
@@ -5968,24 +5974,25 @@ function navGroupsHtml(v) {
   // ── Contents overlay (groups only; a quiet utility footer) ──
   let contents = '';
   if (kn.contents) {
-    // The mobile Menu lists the area groups in Robin's order: Tools, Spaces,
-    // Insight - distinct from the desktop bar, where Spaces leads. (Money and
-    // Reviews folded into Tools, 2026-11-11; Spaces lifted above Insight,
-    // 2026-11-12.) The Roman numerals follow this order.
-    const MOB_GROUP_ORDER = ['keep', 'spaces', 'inner'];
+    // The mobile Menu lists the groups in Robin's order: My Life, Spaces, Inspire,
+    // Money, Insight, Reviews - distinct from the desktop bar. The six groups
+    // lead with My Life (2026-12-24), so the daily-tools band sits under a
+    // day-to-day heading. The Roman numerals follow this order.
+    const MOB_GROUP_ORDER = ['mylife', 'spaces', 'inspire', 'money', 'inner', 'reviews'];
     const mobGroups = [...groups].sort((a, b) => {
       const ia = MOB_GROUP_ORDER.indexOf(a.id), ib = MOB_GROUP_ORDER.indexOf(b.id);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     });
     // The daily tools as big one-tap buttons - so a phone, whose bottom bar only
-    // holds five, reaches all six. (Robin, 2026-11-05.) On a phone they lead the
-    // Tools group (knav-tools-prims); on desktop they stay at the top of the Menu
-    // (knav-prims-top). CSS shows one or the other per breakpoint. (Robin, 2026-12-09.)
+    // holds five, reaches them all. (Robin, 2026-11-05; Tables joined them 2026-12-24
+    // when the Tools group that used to carry it went away.) On a phone they lead
+    // the first group (knav-tools-prims); on desktop they stay at the top of the
+    // Menu (knav-prims-top). CSS shows one or the other per breakpoint.
     const cPrims = mobilePrimsHtml((v && v.type) || '', true);
     const cols = mobGroups.map((g, i) => `<div class="knav-c-group">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
-      ${g.id === 'keep' ? `<div class="knav-c-prims knav-tools-prims">${cPrims}</div>` : ''}
-      <div class="knav-c-tools">${(g.id === 'keep' ? `<button class="knav-c-tool" data-open-tables data-knav-pick>Tables</button>` : '') + g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
+      ${i === 0 ? `<div class="knav-c-prims knav-tools-prims">${cPrims}</div>` : ''}
+      <div class="knav-c-tools">${g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
     </div>`).join('');
     contents = `<div class="knav-contents">
       <div class="knav-c-head"><span class="eyebrow">Menu</span><span class="knav-c-hint">${PK('⌘/')} · type to search</span><button class="knav-c-x" data-knav-contents aria-label="Close" title="Close">Close</button></div>
@@ -6923,32 +6930,26 @@ function renderToolbox() {
 // the popover showed, just full-size - one source of truth, built from existing
 // parts (CLAUDE.md rule 14). Spaces and Insight already have pages (openAreasList /
 // openWellbeing); this gives Tools one too.
-function openTools() { state.view = { type: 'tools' }; renderNav(); renderTools(); }
-// Short, factual one-liners for the Tools tiles - the app's own calm microcopy
-// register (the groups' own "Your day-to-day toolkit"), keyed by the tool's menu
-// label. Proposed wording; easy to retune. (Robin, 2026-12-24.)
-const TOOLS_DESC = {
-  'Spaces': 'The areas your life orbits', 'Routines': 'Your daily practices', 'Day Planner': "Shape the day's hours", 'Goals': "What you're working toward", 'Bucket list': 'Things to do one day',
+function openMyLife() { state.view = { type: 'mylife' }; renderNav(); renderGroupPage('mylife'); }
+function openInspire() { state.view = { type: 'inspire' }; renderNav(); renderGroupPage('inspire'); }
+// Short, factual one-liners for the group-page tiles - the app's own calm microcopy
+// register (like the groups' own "Your days and how they go"), keyed by the tool's
+// menu label. Proposed wording; easy to retune. (Robin, 2026-12-24.)
+const GROUP_DESC = {
+  'Routines': 'Your daily practices', 'Day Planner': "Shape the day's hours", 'Goals': "What you're working toward", 'Bucket list': 'Things to do one day',
   'Library': 'To read and to watch', 'Read & Watch': 'To read and to watch', 'Local Events': "What's on near you", 'The Exchange': 'Shared notes and routines',
-  'Overview': 'Your money at a glance', 'Spending': 'Where it goes', 'Investments': 'How your portfolio sits', 'Advice': 'Guidance on your finances',
-  'Reviews': 'Look back and take stock', 'Daily': 'Close the day', 'Weekly': 'The week in review', 'Monthly': 'The month in review', 'Quarterly': 'The quarter in review',
 };
-// The Tools page: the "Tools" group laid out as a card grid - gold numeral + the
-// tool's name in Cormorant + a one-line description - grouped under gold eyebrows,
-// the same card-grid treatment as the Spaces page. Built from existing parts (keyline
-// tiles, gold accent, square corners, no shadow). (Robin, 2026-12-24.)
-function renderTools() {
-  const g = knavGroups().find((x) => x.id === 'keep');
-  const tools = (g && g.tools) || [];
-  const tile = (tItem, i) => { const [label, attrs] = tItem; const d = TOOLS_DESC[label] || ''; return `<button class="tool-tile" ${attrs}><span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>${d ? `<span class="tool-tile-d">${esc(d)}</span>` : ''}</button>`; };
-  let body = '';
-  if (g && g.rows && g.rows.length) {
-    let s = 0;
-    body = g.rows.map(([rlabel, n]) => { const html = `<section class="tools-sec"><div class="home-sub-eyebrow">${esc(rlabel)}</div><div class="tools-grid">${tools.slice(s, s + n).map((it, j) => tile(it, s + j)).join('')}</div></section>`; s += n; return html; }).join('');
-  } else {
-    body = `<div class="tools-grid">${tools.map((it, i) => tile(it, i)).join('')}</div>`;
-  }
-  $('#pane').innerHTML = `${pageCrumb('Tools')}<div class="pane-head"><h1>Tools</h1></div><div class="tools-page">${body}</div>`;
+// A nav group as its own page: a card grid of its tools - gold numeral + the tool's
+// name in Cormorant + a one-line description - under the page title. Used for My Life
+// and Inspire, whose groups have no single "overview" page of their own; the same
+// tile treatment as the Spaces page, built from existing parts (keyline tiles, gold
+// accent, square corners, no shadow). (Robin, 2026-12-24.)
+function renderGroupPage(id) {
+  const g = knavGroups().find((x) => x.id === id);
+  if (!g) { openHome(); return; }
+  const tools = g.tools || [];
+  const tile = (tItem, i) => { const [label, attrs] = tItem; const d = GROUP_DESC[label] || ''; return `<button class="tool-tile" ${attrs}><span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>${d ? `<span class="tool-tile-d">${esc(d)}</span>` : ''}</button>`; };
+  $('#pane').innerHTML = `${pageCrumb(g.label)}<div class="pane-head"><h1>${esc(g.label)}</h1></div><div class="tools-page"><div class="tools-grid">${tools.map(tile).join('')}</div></div>`;
 }
 
 // ── plain countdown Timer ───────────────────────────────────────────────
@@ -30228,6 +30229,8 @@ function palNavTargets() {
   if (modOn('calendar')) add('Calendar', () => openCalendar(), 'schedule diary events agenda');
   if (modOn('tasks')) add('Tasks', () => openTasks(), 'todo to-do to do list');
   add('Spaces', () => openAreasList(), 'life space spaces area areas folios pillars overview all your spaces');
+  add('My Life', () => openMyLife(), 'my life routines day planner goals bucket list days plans');
+  add('Inspire', () => openInspire(), 'inspire library read watch local events exchange inspiration');
   if (modOn('notes')) { add('Notes', () => openNotesList(), 'note write'); add('Tables', () => openNotesList(), 'table spreadsheet'); }
   if (modOn('mail')) add('Mail', () => openMail(), 'email inbox');
   if (modOn('contacts')) add('Contacts', () => openContacts(), 'people connect address book');
@@ -31224,7 +31227,9 @@ document.addEventListener('click', (e) => {
   const on = t.closest('[data-open-note]'); if (on) { openNote(on.dataset.openNote).catch((x) => toast(x.message)); return; }
   const ot = t.closest('[data-open-table]'); if (ot) { openTable(ot.dataset.openTable).catch((x) => toast(x.message)); return; }
   if (t.closest('[data-guide-home]')) { Promise.resolve(openHome()).then(() => window.scrollTo(0, 0)).catch((x) => toast(x.message)); return; }
-  { const kg = t.closest('[data-knav-group]'); if (kg) { const id = kg.dataset.knavGroup; const kn = state.knav || (state.knav = {}); kn.group = null; kn.contents = false; kn.find = false; if (id === 'spaces') { openAreasList().catch((x) => toast(x.message)); return; } if (id === 'inner') { openWellbeing().catch((x) => toast(x.message)); return; } if (id === 'keep') { openTools(); return; } renderNav(); return; } }
+  { const kg = t.closest('[data-knav-group]'); if (kg) { const id = kg.dataset.knavGroup; const kn = state.knav || (state.knav = {}); kn.group = null; kn.contents = false; kn.find = false; if (id === 'spaces') { openAreasList().catch((x) => toast(x.message)); return; } if (id === 'mylife') { openMyLife(); return; } if (id === 'inspire') { openInspire(); return; } if (id === 'money') { openMoney().catch((x) => toast(x.message)); return; } if (id === 'inner') { openWellbeing().catch((x) => toast(x.message)); return; } if (id === 'reviews') { openReviews().catch((x) => toast(x.message)); return; } renderNav(); return; } }
+  if (t.closest('[data-open-mylife]')) { openMyLife(); return; }
+  if (t.closest('[data-open-inspire]')) { openInspire(); return; }
   if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; renderNav(); return; }
   if (t.closest('[data-knav-find]')) { const kn = state.knav || (state.knav = {}); const op = !kn.find; kn.find = op; kn.group = null; kn.contents = false; kn.q = ''; kn.results = []; kn.resultsFor = ''; kn.searching = false; kn.filter = 'all'; kn.findSeen = true; renderNav(); if (op) { const el = document.querySelector('[data-knav-q]'); if (el) { try { el.focus({ preventScroll: true }); } catch { el.focus(); } } } return; }  // focus SYNCHRONOUSLY inside the tap - a setTimeout focus loses the user gesture, so iOS won't raise the keyboard or show the caret. renderNav() is synchronous (it has already moved .knav-find to <body> by the time it returns), so the input is in its final place now. (Robin: "put the cursor in the search box", 2026-11-04.)
   if (t.closest('[data-knav-findclose]')) { const kn = state.knav || (state.knav = {}); kn.find = false; kn.findSeen = true; renderNav(); return; }

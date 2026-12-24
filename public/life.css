@@ -11122,7 +11122,7 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 /* the rail foot's settings grid; only the rail (>=1101px) shows it */
 .knav-foot { display:none; }
 @media (min-width:1101px){
-  :root{ --rail-w:186px; }
+  :root{ --rail-w:220px; }
   .app-shell{ padding-left:var(--rail-w); }
   .knav-bar{
     position:fixed; inset:0 auto 0 0; width:var(--rail-w); height:100vh;
@@ -11136,10 +11136,12 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   }
   .knav-brand{ margin:2px 6px 16px; flex:none; }
   .knav-brand .brand-word{ font-size:24px; }
-  /* primaries + groups: a scannable vertical list */
+  /* primaries: a scannable vertical list. The six groups below sit in a 2-up grid
+     (Robin, 2026-12-24): Spaces · My Life / Inspire · Money / Insight · Reviews -
+     the array order fills the grid row by row. */
   .knav-groups{
-    flex-direction:column; align-items:stretch; height:auto; gap:1px; min-width:0;
-    margin:0;
+    display:grid; grid-template-columns:1fr 1fr; align-items:stretch; height:auto;
+    gap:1px 2px; min-width:0; margin:0;
   }
   /* The eight daily surfaces as one tall list, one per line (Robin, 2026-12-21:
      "one item per line" - reverted from the brief two-up grid). */
@@ -11178,10 +11180,10 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   /* the capture bar centres on the content area, not the whole viewport */
   .cap-bar{ left:calc(50% + (var(--rail-w) / 2)); }
   /* the old content-foot row (theme · Settings · Admin · Guide) now sits in the
-     rail foot as a quiet single-column list; hide the full-width footer at rail width */
+     rail foot as a quiet 2×2 grid (Robin, 2026-12-24); hide the full-width footer */
   .app-foot{ display:none; }
   .knav-foot{
-    display:grid; grid-template-columns:1fr; gap:1px;
+    display:grid; grid-template-columns:1fr 1fr; gap:1px 2px;
     margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); flex:none;
   }
   .knav-f{
