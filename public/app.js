@@ -7128,6 +7128,67 @@ function groupStat(key) {
   return null;
 }
 
+/* A real peek inside each tool - two or three live items, drawn from the same
+   data groupStat counts, so the card tempts you in rather than only tallying.
+   Each item is { t: title, m: a short right-hand note }. (Robin, 2026-12-24.) */
+function groupPeek(key) {
+  const G = gstats();
+  const today = todayISO();
+
+  if (key === 'practices') {
+    if (!state.practices) return [];
+    const mk = dayKey(new Date());
+    return (state.practices.activities || []).filter((a) => a.tracked && !a.avoid)
+      .map((a) => ({ t: a.title || 'Something', s: dailyStreak(prcMarkedDays(a.id), mk), k: practiceMarked(a.id, mk) }))
+      .sort((x, y) => (y.s - x.s) || ((y.k ? 1 : 0) - (x.k ? 1 : 0)))
+      .slice(0, 3)
+      .map((r) => ({ t: r.t, m: r.s >= 1 ? `${r.s} day${r.s === 1 ? '' : 's'}` : (r.k ? 'today' : '') }));
+  }
+
+  if (key === 'today') {
+    const d = G.day; if (!d) return [];
+    const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes();
+    const timed = [
+      ...(d.events || []).filter((e) => !e.allDay && e.start_min != null).map((e) => ({ t: e.title, m: e.start_min })),
+      ...(d.slots || []).filter((s) => s.start_min != null).map((s) => ({ t: s.title || (s.tasks && s.tasks[0] && s.tasks[0].title) || 'Something', m: s.start_min })),
+    ].sort((a, b) => a.m - b.m);
+    const up = timed.filter((x) => x.m >= nowMin);
+    return (up.length ? up : timed).slice(0, 3).map((x) => ({ t: x.t, m: hhmm(x.m) }));
+  }
+
+  if (key === 'goals') {
+    if (!state.goals) return [];
+    return gActiveGoals().map((g) => ({ t: g.title || 'Goal', p: gPct(g) }))
+      .sort((a, b) => b.p - a.p).slice(0, 3).map((g) => ({ t: g.t, m: `${g.p}%` }));
+  }
+
+  if (key === 'bucketlist') {
+    if (!state.bucket) return [];
+    return (state.bucket || []).filter((b) => (b.props || {}).status !== 'done')
+      .slice(0, 3).map((b) => ({ t: b.title || 'Something', m: '' }));
+  }
+
+  if (key === 'readwatch') {
+    const items = G.rw; if (!items) return [];
+    return items.filter((b) => rwMatch(b, 'read') || rwMatch(b, 'watch'))
+      .slice(0, 3).map((b) => ({ t: b.title || 'Untitled', m: rwMatch(b, 'watch') ? 'watch' : 'read' }));
+  }
+
+  if (key === 'discover') {
+    const d = G.dz; if (!d) return [];
+    return (d.events || []).filter((e) => e.date && e.date >= today)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+      .slice(0, 3).map((e) => ({ t: e.title, m: gDayWord(e.date) }));
+  }
+
+  if (key === 'exchange') {
+    const items = G.xch; if (!items) return [];
+    return items.slice(0, 3).map((x) => ({ t: x.title || 'Untitled', m: x.kind === 'routine' ? 'routine' : 'note' }));
+  }
+
+  return [];
+}
+
 /* The page's own reading, in the same italic Cormorant the Goals page uses, and
    from the same figures as the tiles below it - so the line and the grid can
    never disagree. Until the figures land it says what the page is for. */
@@ -7171,15 +7232,20 @@ function renderGroupPage(id) {
     const s = groupStat(key) || {};
     const fig = s.n != null
       ? `<span class="tool-tile-fig"><span class="tool-tile-fn">${s.n}</span><span class="tool-tile-fu">${esc(s.unit || '')}</span></span>` : '';
-    const line = s.line ? `<span class="tool-tile-line">${esc(s.line)}</span>` : '';
-    /* Head and foot are wrapped so a tile that has a whole row to itself can
-       turn on its side - what it is on the left, how it stands on the right -
-       rather than leaving two thirds of the row empty. */
+    const peek = groupPeek(key);
+    const peekHtml = peek.length
+      ? `<span class="tool-tile-peek">` + peek.map((p) =>
+          `<span class="tool-tile-pk"><span class="tool-tile-pk-t" title="${esc(p.t)}">${esc(p.t)}</span>`
+          + (p.m ? `<span class="tool-tile-pk-m">${esc(p.m)}</span>` : '') + `</span>`).join('') + `</span>`
+      : '';
+    /* The prose line only stands in when there is nothing to list yet - an empty
+       day, a shelf with nothing on it - so the card still says something warm. */
+    const line = (!peekHtml && s.line) ? `<span class="tool-tile-line">${esc(s.line)}</span>` : '';
     return `<button class="tool-tile" ${attrs}><span class="tool-tile-head">`
       + `<span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>`
       + (d ? `<span class="tool-tile-d">${esc(d)}</span>` : '')
       + `</span>`
-      + (fig || line ? `<span class="tool-tile-foot">${fig}${line}</span>` : '')
+      + `<span class="tool-tile-foot">${fig}${peekHtml}${line}<span class="tool-tile-go">Open \u2192</span></span>`
       + `</button>`;
   };
   const mood = groupMood(id);
