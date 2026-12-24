@@ -6924,15 +6924,29 @@ function renderToolbox() {
 // parts (CLAUDE.md rule 14). Spaces and Insight already have pages (openAreasList /
 // openWellbeing); this gives Tools one too.
 function openTools() { state.view = { type: 'tools' }; renderNav(); renderTools(); }
+// Short, factual one-liners for the Tools tiles - the app's own calm microcopy
+// register (the groups' own "Your day-to-day toolkit"), keyed by the tool's menu
+// label. Proposed wording; easy to retune. (Robin, 2026-12-24.)
+const TOOLS_DESC = {
+  'Spaces': 'The areas your life orbits', 'Routines': 'Your daily practices', 'Day Planner': "Shape the day's hours", 'Goals': "What you're working toward", 'Bucket list': 'Things to do one day',
+  'Library': 'To read and to watch', 'Read & Watch': 'To read and to watch', 'Local Events': "What's on near you", 'The Exchange': 'Shared notes and routines',
+  'Overview': 'Your money at a glance', 'Spending': 'Where it goes', 'Investments': 'How your portfolio sits', 'Advice': 'Guidance on your finances',
+  'Reviews': 'Look back and take stock', 'Daily': 'Close the day', 'Weekly': 'The week in review', 'Monthly': 'The month in review', 'Quarterly': 'The quarter in review',
+};
+// The Tools page: the "Tools" group laid out as a card grid - gold numeral + the
+// tool's name in Cormorant + a one-line description - grouped under gold eyebrows,
+// the same card-grid treatment as the Spaces page. Built from existing parts (keyline
+// tiles, gold accent, square corners, no shadow). (Robin, 2026-12-24.)
 function renderTools() {
   const g = knavGroups().find((x) => x.id === 'keep');
-  const toolBtn = (tItem, i) => { const [label, attrs, vk] = tItem; const hint = vk ? knavHint(vk) : ''; return `<button class="knav-tool" ${attrs}><span class="knav-tool-top"><span class="knav-tool-n">${roman(i + 1)}</span><span class="knav-tool-l">${esc(label)}</span></span>${hint ? `<span class="knav-tool-h">${esc(hint)}</span>` : ''}</button>`; };
+  const tools = (g && g.tools) || [];
+  const tile = (tItem, i) => { const [label, attrs] = tItem; const d = TOOLS_DESC[label] || ''; return `<button class="tool-tile" ${attrs}><span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>${d ? `<span class="tool-tile-d">${esc(d)}</span>` : ''}</button>`; };
   let body = '';
   if (g && g.rows && g.rows.length) {
     let s = 0;
-    body = g.rows.map(([rlabel, n]) => { const html = `<div class="knav-sheet-row"><span class="knav-sheet-rl">${esc(rlabel)}</span><div class="knav-sheet-grid">${g.tools.slice(s, s + n).map((it, j) => toolBtn(it, s + j)).join('')}</div></div>`; s += n; return html; }).join('');
-  } else if (g) {
-    body = `<div class="knav-sheet-grid">${g.tools.map((it, i) => toolBtn(it, i)).join('')}</div>`;
+    body = g.rows.map(([rlabel, n]) => { const html = `<section class="tools-sec"><div class="home-sub-eyebrow">${esc(rlabel)}</div><div class="tools-grid">${tools.slice(s, s + n).map((it, j) => tile(it, s + j)).join('')}</div></section>`; s += n; return html; }).join('');
+  } else {
+    body = `<div class="tools-grid">${tools.map((it, i) => tile(it, i)).join('')}</div>`;
   }
   $('#pane').innerHTML = `${pageCrumb('Tools')}<div class="pane-head"><h1>Tools</h1></div><div class="tools-page">${body}</div>`;
 }
