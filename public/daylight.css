@@ -445,6 +445,8 @@
 :root[data-light] .trk-area { background:transparent; border:0 !important; padding:0; margin:0 0 30px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; break-inside:auto; }
 .trk-area-h { border-bottom:1px solid var(--k-line); padding-bottom:8px; margin-bottom:0; }
 .trk-area-name { font-family:'Jost',system-ui,sans-serif; font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--k-mute); }
+/* On desktop the Space headings in Routines read gold, like the other card-page section eyebrows - rule 24 (Robin, 2026-12-24). */
+@media (min-width:1101px){ :root[data-light] .trk-area-name { color:var(--k-goldt); } }
 .trk-dayhdr { display:none; }
 :root[data-light] .trk-cadsel { background-color:transparent; border-color:var(--glass-edge); color:var(--k-mute); font-size:14px; }
 .trk-prow { gap:14px; padding:11px 2px; border-bottom:1px solid var(--k-line); }

@@ -10313,6 +10313,7 @@ function homeRadarItems() {
   // shows once; sorted in with everything else by how near it is.
   if (modOn('calendar')) {
     const seenEv = new Set();
+    const evHide = lbDismissedMap();   // events you cleared from In View with the × (Robin, 2026-12-24)
     const nowMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
     (state.home.weekEvents || []).forEach((e) => {
       if (!e || !e.title || !e.date) return;
@@ -10324,7 +10325,8 @@ function homeRadarItems() {
       // already finished, I really don't need to know".)
       if (n === 0 && !e.allDay) { const endMin = (e.end_date && e.end_date > e.date) ? 1440 : (e.end_min != null ? e.end_min : (e.start_min != null ? e.start_min + 60 : null)); if (endMin != null && endMin <= nowMin) return; }
       const base = evBaseId(e); if (seenEv.has(base)) return; seenEv.add(base);
-      push('soon', { kind: 'Event', id: 'e:' + (e.id || base), text: e.title, overdue: false, n, allDay: !!e.allDay, start_min: e.start_min, location: e.location || '', date: e.date, attr: `data-home-cal data-ev-id="${esc(String(e.id || ''))}" data-ev-date="${esc(e.date)}"` });
+      if (evHide['evhide:' + base]) return;   // cleared from In View with its × - stays gone (Robin, 2026-12-24)
+      push('soon', { kind: 'Event', id: 'e:' + (e.id || base), hideKey: 'evhide:' + base, text: e.title, overdue: false, n, allDay: !!e.allDay, start_min: e.start_min, location: e.location || '', date: e.date, attr: `data-home-cal data-ev-id="${esc(String(e.id || ''))}" data-ev-date="${esc(e.date)}"` });
     });
   }
   // Read & Watch "Up next" rides In View too: the pinned, still-to-go queue you've lined
@@ -10535,7 +10537,7 @@ function homeRadarBodyHtml() {
       else if (o.kind === 'Keep in touch') acts = A('WhatsApp', `data-feed-contact="wa:${esc(o.cId)}"`, true) + A('Email', `data-feed-contact="email:${esc(o.cId)}"`) + A('Call', `data-feed-contact="call:${esc(o.cId)}"`) + (o.taskId ? A('Been in touch', `data-kit-done="${esc(o.taskId)}"`) : A('Been in touch', `data-feed-gone="${esc(o.id)}|Noted"`)) + A('Reminder', `data-feed-kitedit="${esc(o.cId)}"`) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Goal') acts = A('Check in', o.attr, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       else if (o.kind === 'Review') acts = A('Do it now', 'data-open-reviews-tool', true) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
-      else if (o.kind === 'Event') acts = A('Open', o.attr, true);   // an upcoming event: just open it in the calendar
+      else if (o.kind === 'Event') acts = A('Open', o.attr, true) + A('✕', `data-lb-x="${esc(o.hideKey || ('evhide:' + c))}"`);   // open it, or clear it from In View for good (Robin, 2026-12-24)
       else if (o.upnext) acts = A('Open', o.attr, true);   // a saved reading/watching item: open it in Read & Watch
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       const snz = (o.social || o.share || o.invite || o.kind === 'Birthday' || o.kind === 'Event' || o.upnext) ? '' : (o.kind === 'Keep in touch'
