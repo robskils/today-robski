@@ -22223,7 +22223,12 @@ function mailPilesRowHtml() {
   const sel = mailSelectedPile();
   const quadMsgs = { urgent: mailQuadMsgs('urgent'), important: mailQuadMsgs('important'), chilled: mailQuadMsgs('chilled') };
   const counts = { urgent: quadMsgs.urgent.length, important: quadMsgs.important.length, chilled: quadMsgs.chilled.length };
-  const pileUnread = (q) => quadMsgs[q].some((x) => x && !x.seen);
+  // A filed snapshot (_snap) is mail already triaged INTO the pile, so it must not
+  // light the count gold even when it was filed unread or its frozen `seen` is stale
+  // (read on another device, say) - otherwise Soon's big filed pile stayed gold for
+  // good. Only genuinely new mail still live in the inbox - a flagged new arrival -
+  // counts as "new here". (Robin, 2026-12-24.)
+  const pileUnread = (q) => quadMsgs[q].some((x) => x && !x.seen && !x._snap);
   // A pile tab: label (Jost 500 16) + an optional count (Jost 600 13). Gold = "new
   // here" (rule 1), so it's reserved for genuinely unread mail; a read-but-unfiled
   // count goes quiet grey. Otherwise a gold Inbox count read as "not read yet" even
