@@ -1445,7 +1445,7 @@ function labelForView(v) {
     case 'goals': return t('nav.goals'); case 'goalcard': return (state.goal_open && state.goal_open.goal.title) || 'Goal'; case 'bucketcard': return (state.bucket_open && state.bucket_open.item.title) || 'Bucket list';
     case 'reviews': return v.rtype ? `${(REVIEWS[v.rtype] || {}).label || ''} reviews` : t('nav.reviews'); case 'reviewcard': return (state.review_open && state.review_open.review.title) || 'Review';
     case 'wheel': return 'Wheel of Life';
-    case 'toolbox': return t('nav.timer');
+    case 'toolbox': return t('nav.timer'); case 'tools': return 'Tools';
     case 'practices': return t('nav.practices'); case 'practicecard': { const a = (state.practices && state.practices.activities || []).find((x) => String(x.id) === String(state.view && state.view.id)); return (a && a.title) || t('nav.practices'); }
     case 'visioncard': return (state.vision_open && `${state.vision_open.area.title} · Vision`) || 'Vision'; case 'visionwall': return 'The wall';
     default: return 'Home';
@@ -1488,7 +1488,7 @@ function openView(v) {
     case 'goals': return openGoals(); case 'goalcard': return openGoalCard(v.id); case 'bucketcard': return openBucketCard(v.id);
     case 'reviews': return openReviews(v.rtype); case 'reviewcard': return openReviewCard(v.id);
     case 'wheel': return openWheel();
-    case 'toolbox': return openToolbox();
+    case 'toolbox': return openToolbox(); case 'tools': return openTools();
     case 'visioncard': return openVisionCard(v.id); case 'visionwall': return openVisionWall();
     case 'help': return openHelp(v.tool);
     default: return openHome();
@@ -5736,7 +5736,7 @@ const KNAV_VIEW = {
   readwatch: 'keep', exchange: 'keep',
   goals: 'keep', goalcard: 'keep', bucketcard: 'keep', reviews: 'keep', reviewcard: 'keep',
   wellbeing: 'inner', journal: 'inner', journalentry: 'inner', coaching: 'inner', meditation: 'inner', iching: 'inner', tarot: 'inner', compass: 'inner', spirit: 'inner', insights: 'inner', dreams: 'inner', horoscope: 'inner', tracker: 'keep',
-  money: 'keep', financial: 'keep',
+  money: 'keep', financial: 'keep', tools: 'keep',
 };
 // The top-nav group labels, keyed by group id - the "section" segment of every
 // breadcrumb (Today / <section> / <page>). crumbNav() inserts this. (Robin 2026-11-03.)
@@ -6915,6 +6915,26 @@ function renderToolbox() {
   $('#pane').innerHTML = `${pageCrumb(t('nav.timer'))}<div class="pane-head"><h1>${t('nav.timer')}</h1></div>
     <div class="tbx-grid">${cards}</div>
     ${open ? `<div class="tbx-panel tbx-${open.k}"><div class="tbx-panel-h"><span class="tbx-ic">${open.ic}</span>${open.label}</div>${open.panel()}</div>` : '<p class="tbx-hint">Pick a tool to open it.</p>'}`;
+}
+
+// ── Tools: the "Tools" nav group as its own page (Robin, 2026-12-24: clicking a
+// group in the left menu opens its page now, not a fold-down sheet). It reuses the
+// menu sheet's own labelled rows + knav-tool markup, so the page is the same thing
+// the popover showed, just full-size - one source of truth, built from existing
+// parts (CLAUDE.md rule 14). Spaces and Insight already have pages (openAreasList /
+// openWellbeing); this gives Tools one too.
+function openTools() { state.view = { type: 'tools' }; renderNav(); renderTools(); }
+function renderTools() {
+  const g = knavGroups().find((x) => x.id === 'keep');
+  const toolBtn = (tItem, i) => { const [label, attrs, vk] = tItem; const hint = vk ? knavHint(vk) : ''; return `<button class="knav-tool" ${attrs}><span class="knav-tool-top"><span class="knav-tool-n">${roman(i + 1)}</span><span class="knav-tool-l">${esc(label)}</span></span>${hint ? `<span class="knav-tool-h">${esc(hint)}</span>` : ''}</button>`; };
+  let body = '';
+  if (g && g.rows && g.rows.length) {
+    let s = 0;
+    body = g.rows.map(([rlabel, n]) => { const html = `<div class="knav-sheet-row"><span class="knav-sheet-rl">${esc(rlabel)}</span><div class="knav-sheet-grid">${g.tools.slice(s, s + n).map((it, j) => toolBtn(it, s + j)).join('')}</div></div>`; s += n; return html; }).join('');
+  } else if (g) {
+    body = `<div class="knav-sheet-grid">${g.tools.map((it, i) => toolBtn(it, i)).join('')}</div>`;
+  }
+  $('#pane').innerHTML = `${pageCrumb('Tools')}<div class="pane-head"><h1>Tools</h1></div><div class="tools-page">${body}</div>`;
 }
 
 // ── plain countdown Timer ───────────────────────────────────────────────
@@ -31190,7 +31210,7 @@ document.addEventListener('click', (e) => {
   const on = t.closest('[data-open-note]'); if (on) { openNote(on.dataset.openNote).catch((x) => toast(x.message)); return; }
   const ot = t.closest('[data-open-table]'); if (ot) { openTable(ot.dataset.openTable).catch((x) => toast(x.message)); return; }
   if (t.closest('[data-guide-home]')) { Promise.resolve(openHome()).then(() => window.scrollTo(0, 0)).catch((x) => toast(x.message)); return; }
-  { const kg = t.closest('[data-knav-group]'); if (kg) { const kn = state.knav || (state.knav = {}); const id = kg.dataset.knavGroup; const was = kn.group === id && !kn.contents && !kn.find; kn.group = was ? null : id; kn.contents = false; kn.find = false; renderNav(); return; } }
+  { const kg = t.closest('[data-knav-group]'); if (kg) { const id = kg.dataset.knavGroup; const kn = state.knav || (state.knav = {}); kn.group = null; kn.contents = false; kn.find = false; if (id === 'spaces') { openAreasList().catch((x) => toast(x.message)); return; } if (id === 'inner') { openWellbeing().catch((x) => toast(x.message)); return; } if (id === 'keep') { openTools(); return; } renderNav(); return; } }
   if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; renderNav(); return; }
   if (t.closest('[data-knav-find]')) { const kn = state.knav || (state.knav = {}); const op = !kn.find; kn.find = op; kn.group = null; kn.contents = false; kn.q = ''; kn.results = []; kn.resultsFor = ''; kn.searching = false; kn.filter = 'all'; kn.findSeen = true; renderNav(); if (op) { const el = document.querySelector('[data-knav-q]'); if (el) { try { el.focus({ preventScroll: true }); } catch { el.focus(); } } } return; }  // focus SYNCHRONOUSLY inside the tap - a setTimeout focus loses the user gesture, so iOS won't raise the keyboard or show the caret. renderNav() is synchronous (it has already moved .knav-find to <body> by the time it returns), so the input is in its final place now. (Robin: "put the cursor in the search box", 2026-11-04.)
   if (t.closest('[data-knav-findclose]')) { const kn = state.knav || (state.knav = {}); kn.find = false; kn.findSeen = true; renderNav(); return; }

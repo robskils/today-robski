@@ -11108,7 +11108,7 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 /* the rail foot's settings grid; only the rail (>=1101px) shows it */
 .knav-foot { display:none; }
 @media (min-width:1101px){
-  :root{ --rail-w:248px; }
+  :root{ --rail-w:186px; }
   .app-shell{ padding-left:var(--rail-w); }
   .knav-bar{
     position:fixed; inset:0 auto 0 0; width:var(--rail-w); height:100vh;
