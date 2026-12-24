@@ -5276,6 +5276,16 @@ body.trk-reordering { user-select:none; cursor:grabbing; }
    ivory) on the light theme. (Robin, 2026-11-12.) */
 .trk-play { flex:none; width:auto; height:26px; border-radius:0; border:1px solid var(--ink); background:transparent; color:var(--ink); font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; margin:0 6px 0 4px; padding:0 11px; touch-action:manipulation; }
 .trk-play:hover { background:var(--ink); color:var(--card); border-color:var(--ink); }
+/* Phones (Robin, 2026-12-24): a routine title gets the whole first line, its week of
+   dots drops to a line of its own, and Link / Edit sit under the dots - long titles
+   need the full width. The +New routine and Take stock buttons match heights too. */
+@media (max-width:560px){
+  .trk-prow { flex-wrap:wrap; column-gap:11px; row-gap:9px; }
+  .trk-prow .trk-pname { white-space:normal; overflow:visible; }
+  .trk-prow .trk-hist { order:2; flex:1 1 100%; justify-content:flex-start; }
+  .trk-prow .trk-play, .trk-prow .trk-editp { order:3; }
+  .t2-head-act .ghost, .prac-head-act .ghost { min-height:46px; display:inline-flex; align-items:center; justify-content:center; }
+}
 .trk-status { display:inline-flex; align-items:center; gap:8px; flex:none; }
 .trk-lab { font-size:12.5px; color:var(--ink-3); white-space:nowrap; }
 .trk-dot2 { width:10px; height:10px; border-radius:0; flex:none; box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent); }

@@ -7869,11 +7869,6 @@ function practiceFieldsHtml(which) {
           <div class="pe-sec-h">Timing &amp; tracking</div>
           <div class="pe-mini">
             <div class="pe-mini-row pe-timing"><span class="pe-mini-l">Length</span><span class="pe-durwrap"><input class="sel pe-num" id="pe-dur" type="number" min="5" max="720" step="5" value="${lenVal}"> min</span></div>
-            <div class="pe-mini-row pe-aim"><span class="pe-mini-l">Aim to do it</span>${(() => {
-              const cur = a.cadence || '';
-              const opts = (cur && !PRESET_CADS.some(([v]) => v === cur)) ? [[cur, areaCadLabel(cur)], ...PRESET_CADS] : PRESET_CADS;
-              return `<select class="sel pe-mini-sel" id="pe-cadence" data-prev="${cur}"><option value="" ${!cur ? 'selected' : ''}>Whenever</option>${opts.map(([v, l]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}<option value="__custom">Custom…</option></select>`;
-            })()}</div>
           </div>
         </section>`;
   const attachSec = `<section class="pe-sec">
@@ -8035,7 +8030,7 @@ function prcEditBody() {
     tracked: avoid ? true : ($('#pe-tracked') ? $('#pe-tracked').checked : true),
     days: '',        // routines are a palette of options, not a timetable
     time_min: '',
-    cadence: ($('#pe-cadence') || {}).value || '',
+    cadence: ($('#pe-cadence') ? $('#pe-cadence').value : (cur && cur.cadence) || ''),   // cadence UI parked; keep any stored value (Robin, 2026-12-24)
     priority: ($('#pe-prio') || {}).value || '',
     video: (($('#pe-video') || {}).value || '').trim(),
     note: (($('#pe-note') || {}).value || '').trim(),
@@ -8107,11 +8102,11 @@ function updatePracticeSummary(a) {
 }
 function practiceSummaryBits(a) {
   const ar = practiceArea(a);
-  const cadLbl = a.cadence ? cadenceLabel(a.cadence) : '';
-  const cadTxt = a.avoid ? 'Avoiding' : (cadLbl || 'Whenever');
+  // Cadence parked (Robin, 2026-12-24): the summary is Space - Avoiding (if set) - last done.
+  const cadTxt = a.avoid ? 'Avoiding' : '';
   return [
     ar ? `<span class="pcm-space">${esc(ar.title || 'Untitled')}</span>` : '',
-    `<span>${esc(cadTxt)}</span>`,
+    cadTxt ? `<span>${esc(cadTxt)}</span>` : '',
     `<span class="pcm-last">${esc(practiceLastDoneLabel(a))}</span>`,
   ].filter(Boolean).join('<span class="pcm-sep" aria-hidden="true">·</span>');
 }
@@ -18815,18 +18810,11 @@ function t2TrackerHtml(manage) {
   // "yesterday, the day before…" you can fill in.
   const days = trackerWindow(today);
   const dow = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  // A short, plain list - just the cadence, no "check in" prefix.
+  // A short, plain list of routines per space. The per-area and per-routine cadence
+  // check-in was parked (Robin, 2026-12-24: "it's too much") - routines are just
+  // ticked and their streaks counted now, with no "every N days" aim.
   const body = ordered.map((g) => {
-    const areaCad = g.area ? ((g.area.props || {}).cadence || '') : '';
-    const areaStat = g.areaId ? areaCheckin(areaMarkedDays(g.areaId), areaCad) : null;
-    // A custom value (say every 5 days) shows itself at the top; "Custom…" opens a prompt.
-    const cadOpts = (areaCad && !PRESET_CADS.some(([v]) => v === areaCad)) ? [[areaCad, areaCadLabel(areaCad)], ...PRESET_CADS] : PRESET_CADS;
-    const cadSel = g.areaId ? `<select class="sel trk-cadsel" data-trk-area-cad="${g.areaId}" title="How often do you want to do something in this area?">
-      <option value="" ${!areaCad ? 'selected' : ''}>No check-in</option>
-      ${cadOpts.map(([v, l]) => `<option value="${v}" ${areaCad === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}
-      <option value="__custom">Custom…</option></select>` : '';
     const rows = g.items.map((a) => {
-      const s = cadenceStatus(prcMarkedDays(a.id), a.cadence);
       const marked = practiceMarked(a.id, today);
       const streak = practiceStreak(a.id);
       // Tapping a practice always opens its read-only guide (video, aim, notes,
@@ -18836,7 +18824,7 @@ function t2TrackerHtml(manage) {
       return `<div class="trk-prow prc-row-click ${a.avoid ? 't2-avoid' : ''}" data-prc-id="${a.id}" data-prc-open="${a.id}" role="button" tabindex="0" title="Open ${esc(a.title)}">
         ${manage ? `<span class="trk-grip" data-prc-grip="${a.id}" title="Drag to reorder" aria-hidden="true">⠿</span>` : ''}
         <button class="t2-tick ${marked ? 'on' : ''} ${a.avoid ? 't2-tick-slip' : ''}" data-prc-tick="${a.id}" title="${a.avoid ? (marked ? 'Slipped today - tap to undo' : 'Tap if you slipped today') : 'Done today'}">${a.avoid ? '✕' : '✓'}</button>
-        <span class="trk-pname">${nameInner}${streak > 1 && !a.avoid ? `<span class="trk-streak">${streak} days</span>` : ''}${a.avoid ? `<span class="t2-avoidtag">avoiding</span>${streak > 1 ? `<span class="trk-streak trk-clean">${streak} days clean</span>` : ''}` : ''}${a.cadence && !a.avoid ? `<span class="trk-cad">${esc(cadenceLabel(a.cadence))}</span>` : ''}</span>
+        <span class="trk-pname">${nameInner}${streak > 1 && !a.avoid ? `<span class="trk-streak">${streak} days</span>` : ''}${a.avoid ? `<span class="t2-avoidtag">avoiding</span>${streak > 1 ? `<span class="trk-streak trk-clean">${streak} days clean</span>` : ''}` : ''}</span>
         ${a.video ? `<button class="trk-play" data-prc-video="${esc(a.video)}" title="Open and do it now - ${esc(a.title)}">Link</button>` : ''}
         ${manage ? `<button class="trk-editp" data-prc-edit="${a.id}" title="Cadence, video, area &amp; more">✎</button>` : ''}
         <span class="trk-hist"><span class="trk-week">${days.map((d) => `<span class="trk-daycell${d === today ? ' today-col' : d === yesterday ? ' yest-col' : ''}"><span class="trk-dot ${practiceMarked(a.id, d) ? (a.avoid ? 'slip' : 'on') : ''} ${d === today ? 'today' : ''}" data-prc-day="${a.id}:${d}" title="${d === today ? 'Today' : d === yesterday ? 'Yesterday' : kitWhen(d)} · tap to ${practiceMarked(a.id, d) ? 'undo' : 'tick'}"><i>${dow[new Date(d + 'T00:00').getDay()]}</i></span></span>`).join('')}</span></span>
@@ -18845,9 +18833,8 @@ function t2TrackerHtml(manage) {
     const key = g.areaId || ('lane:' + g.label);
     const open = trkOpen(key);
     return `<div class="trk-area" style="--h:${g.hue}" data-trk-area-key="${esc(key)}">
-      <div class="trk-area-h" data-trk-toggle="${esc(key)}" role="button">${manage ? `<span class="trk-area-grip" data-trk-areagrip title="Drag to reorder spaces" aria-hidden="true">⠿</span>` : ''}<span class="acw-chev">${open ? '▾' : '▸'}</span><span class="cd"></span><span class="trk-area-name">${esc(g.label)}</span>${cadSel}</div>
+      <div class="trk-area-h" data-trk-toggle="${esc(key)}" role="button">${manage ? `<span class="trk-area-grip" data-trk-areagrip title="Drag to reorder spaces" aria-hidden="true">⠿</span>` : ''}<span class="acw-chev">${open ? '▾' : '▸'}</span><span class="cd"></span><span class="trk-area-name">${esc(g.label)}</span></div>
       ${open ? `<div class="trk-dayhdr"><span class="trk-week">${days.map((d) => `<span class="trk-daycell${d === today ? ' today-col' : d === yesterday ? ' yest-col' : ''}"><span class="trk-dh${d === today ? ' is-today' : d === yesterday ? ' is-yest' : ''}">${d === today ? 'Today' : d === yesterday ? 'Yest' : dow[new Date(d + 'T00:00').getDay()]}</span></span>`).join('')}</span></div>
-      ${areaStat && areaStat.status === 'slipping' && areaStat.label ? `<div class="trk-area-status trk-s-${areaStat.status}"><span class="trk-dot2 trk-${areaStat.status}"></span><b>${esc(areaStat.label)}</b></div>` : ''}
       <div class="pm-rows">${rows}</div>
       ` : ''}
     </div>`;
