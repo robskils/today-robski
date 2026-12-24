@@ -19274,6 +19274,22 @@ function threadKeysFor(key) {
   const th = buildThreads(state.mail.messages || []).find((t) => t.messages.some((m) => m._key === key));
   return th ? th.messages.map((m) => m._key) : [key];
 }
+// Fire a mail MOVE (archive / trash / spam / file) with a few quiet retries. One IMAP
+// round-trip to Gmail from the Cloudflare edge is flaky and now and then just times out;
+// without retries a single blip ran the move's catch, which bounced a message you'd just
+// deleted straight back into the list - so deleting looked like it worked, then undid
+// itself, and the mail was openable again because it never actually left the inbox.
+// Retrying rides over the blip in the background (the row is already gone); only a
+// persistent failure puts it back, with a clear message. (Robin, 2026-12-24: "I click
+// delete, it looks deleted, but then it stays in the list ... make it much more responsive".)
+async function mailMoveBulk(body, tries = 3) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try { return await mailApi('/move-bulk', { method: 'POST', body: JSON.stringify(body) }); }
+    catch (e) { lastErr = e; if (i < tries - 1) await new Promise((r) => setTimeout(r, 600 * (i + 1))); }
+  }
+  throw lastErr;
+}
 async function mailMoveTo(key, target, label) {
   const keys = threadKeysFor(key);
   const rows = keys.map((k) => mailRow(k)).filter(Boolean);
@@ -19318,9 +19334,9 @@ async function mailMoveTo(key, target, label) {
     // edge. If it later fails, un-tombstone the keys and reload so the message comes
     // back rather than vanishing into a move that never happened. (Robin, 2026-10-20:
     // "just tell me it's archived, and if it takes longer in the background, so be it".)
-    Promise.all([...groups.values()].map((g) => mailApi('/move-bulk', { method: 'POST', body: JSON.stringify({ account: g.account, mailbox: g.mailbox, uids: g.uids, target }) })))
+    Promise.all([...groups.values()].map((g) => mailMoveBulk({ account: g.account, mailbox: g.mailbox, uids: g.uids, target })))
       .then(() => mailSyncSoon())   // re-warm the shared cache so other devices drop it quickly too
-      .catch(() => { keys.forEach((k) => state.mail.gone.delete(k)); toast('That didn\'t go through - put it back'); loadMessages(); });
+      .catch(() => { keys.forEach((k) => state.mail.gone.delete(k)); toast('Couldn\'t move that just now - it\'s back in your inbox', null, { error: true }); loadMessages(); });
     // Archiving/trashing unread messages clears their badge count right away.
     for (const row of rows) { if (!row.seen && /^inbox$/i.test(row._mailbox || '')) bumpUnread(row._acct, -1); }
     const gone = new Set(keys);
@@ -19525,10 +19541,10 @@ async function mailMoveTargets(keys, target) {
   renderMail();
   let anyFail = false, lastErr = '';
   await Promise.all([...groups.values()].map((g) =>
-    mailApi('/move-bulk', { method: 'POST', body: JSON.stringify({ account: g.account, mailbox: g.mailbox, uids: g.uids, target }) })
+    mailMoveBulk({ account: g.account, mailbox: g.mailbox, uids: g.uids, target })
       .catch((e) => { anyFail = true; lastErr = (e && e.message) || String(e); g.keys.forEach((k) => state.mail.gone.delete(k)); })));
   if (!anyFail) { mailSyncSoon(); return; }   // propagate to your other devices quickly
-  toast(`Some couldn't move${lastErr ? ` (${lastErr})` : ''} - put back`);
+  toast(`Some couldn't move${lastErr ? ` (${lastErr})` : ''} - put back`, null, { error: true });
   await loadMessages();
 }
 async function mailBulk(action) {
