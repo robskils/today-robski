@@ -6930,26 +6930,264 @@ function renderToolbox() {
 // the popover showed, just full-size - one source of truth, built from existing
 // parts (CLAUDE.md rule 14). Spaces and Insight already have pages (openAreasList /
 // openWellbeing); this gives Tools one too.
-function openMyLife() { state.view = { type: 'mylife' }; renderNav(); renderGroupPage('mylife'); }
-function openInspire() { state.view = { type: 'inspire' }; renderNav(); renderGroupPage('inspire'); }
-// Short, factual one-liners for the group-page tiles - the app's own calm microcopy
-// register (like the groups' own "Your days and how they go"), keyed by the tool's
-// menu label. Proposed wording; easy to retune. (Robin, 2026-12-24.)
+/* Paint at once from whatever was read last, then fetch behind the page and
+   paint again - the same two-step Home uses, so tapping a group never waits on
+   a network round trip before it shows you anything. */
+function openMyLife() { state.view = { type: 'mylife' }; renderNav(); renderGroupPage('mylife'); loadGroupStats('mylife'); }
+function openInspire() { state.view = { type: 'inspire' }; renderNav(); renderGroupPage('inspire'); loadGroupStats('inspire'); }
+/* ── MY LIFE AND INSPIRE: THE GROUP PAGES ───────────────────────────────────
+   Robin, 2026-12-24: "the my life and inspire pages can flesh out the different
+   options a bit, tempt the user to go into each one in more detail, be useful
+   and insightful if possible, but defo be beautiful!"
+
+   A tile that only names a tool is a menu. Each one now carries a figure and a
+   line about how that part of life actually stands - four of six routines kept
+   today, what is on near you and when, two goals nearly there - and the page's
+   own one-line reading sits under the title.
+
+   Nothing new is drawn (rule 14). The figure is the Goals tabs' Cormorant
+   numeral, the reading line is the Goals page's own .kg-mood, and the tiles
+   are the keyline tiles that were here already.
+
+   Every number comes from the same call the tool itself opens with - the same
+   /api/day, the same rwMatch(), the same gActiveGoals() - so a tile can never
+   say something the tool then contradicts. */
+
+// Keyed by what the tile OPENS, never by its label: the label is translated
+// (Read & Watch / Biblioteca / Libreria) and a locale must not empty the page.
+const toolKey = (attrs) => String(attrs || '').replace(/^data-open-/, '').split(/[\s=]/)[0];
+// What each one is for, in a line that invites you in. Proposed wording - easy
+// to retune. (Robin, 2026-12-24.)
 const GROUP_DESC = {
-  'Routines': 'Your daily practices', 'Day Planner': "Shape the day's hours", 'Goals': "What you're working toward", 'Bucket list': 'Things to do one day',
-  'Library': 'To read and to watch', 'Read & Watch': 'To read and to watch', 'Local Events': "What's on near you", 'The Exchange': 'Shared notes and routines',
+  practices: 'The things you mean to do often, and how they are going.',
+  today: 'Lay the day out hour by hour, then see where it went.',
+  goals: 'What you are working toward, and how close each one is.',
+  bucketlist: 'The bigger things, for one day.',
+  readwatch: 'Everything put by to read, watch and come back to.',
+  discover: 'What is on near you, from the calendars you follow.',
+  exchange: 'Notes and routines other people have shared, yours to copy.',
 };
-// A nav group as its own page: a card grid of its tools - gold numeral + the tool's
-// name in Cormorant + a one-line description - under the page title. Used for My Life
-// and Inspire, whose groups have no single "overview" page of their own; the same
-// tile treatment as the Spaces page, built from existing parts (keyline tiles, gold
-// accent, square corners, no shadow). (Robin, 2026-12-24.)
+// Small numbers read better as words - the Goals page's own habit.
+const GNUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const gWord = (n) => (GNUM[n] != null ? GNUM[n] : String(n));
+const gCap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+
+/* These pages are a hub you pass through several times, and the event feeds are
+   somebody else's servers, so a reading holds for five minutes. A load that
+   fetched nothing at all clears its own stamp, so a page is never stuck without
+   its figures waiting for a timer to lapse. */
+const GSTAT_LIFE = 5 * 60 * 1000;
+const gstats = () => state.gstats || (state.gstats = { at: {} });
+async function loadGroupStats(id) {
+  const G = gstats();
+  if (G.at[id] && (Date.now() - G.at[id]) < GSTAT_LIFE) return;
+  G.at[id] = Date.now();
+  const again = () => { if (state.view && state.view.type === id) renderGroupPage(id); };
+  if (id === 'mylife') {
+    const [day, goals, bucket] = await Promise.all([
+      api('/api/day').catch(() => null),
+      api('/api/blocks?kind=goal').catch(() => null),
+      api('/api/blocks?kind=bucket').catch(() => null),
+    ]);
+    if (day) G.day = day;
+    if (goals) state.goals = goals;
+    if (bucket) state.bucket = bucket;
+    if (!day && !goals && !bucket) G.at[id] = 0;
+    again();
+    // The routine marks are a second pair of calls; the rest of the page need
+    // not wait behind them.
+    try { await loadPractices(true); } catch {}
+    again();
+    return;
+  }
+  const [rw, dz, xch] = await Promise.all([
+    api('/api/blocks?kind=bookmark&parent_id=').catch(() => null),
+    api('/api/discover?days=90').catch(() => null),
+    api('/api/exchange').catch(() => null),
+  ]);
+  if (rw) G.rw = rw;
+  if (dz) G.dz = dz;
+  if (xch) G.xch = xch.items || [];
+  if (!rw && !dz && !xch) G.at[id] = 0;
+  again();
+}
+
+// A day in the app's own words: today, tomorrow, the weekday inside a week,
+// then the date.
+function gDayWord(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const n = daysBetweenStr(todayISO(), iso);
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  const [y, m, d] = iso.split('-').map(Number);
+  if (n > 1 && n < 7) return DOW_FULL[new Date(y, m - 1, d).getDay()];
+  return d + ' ' + MONTHS_LONG[m - 1];
+}
+
+/* One figure and one line per tool, from data already in hand. { n, unit, line },
+   every field optional: a tool still loading returns null and shows its
+   description alone, and one with nothing yet to count shows the line that says
+   what to do about it. */
+function groupStat(key) {
+  const G = gstats();
+  const today = todayISO();
+
+  if (key === 'practices') {
+    if (!state.practices) return null;
+    const live = (state.practices.activities || []).filter((a) => a.tracked && !a.avoid);
+    if (!live.length) return { line: 'Nothing tracked yet. Name one routine and it starts keeping count.' };
+    const mk = dayKey(new Date());
+    const kept = live.filter((a) => practiceMarked(a.id, mk)).length;
+    const runs = live.map((a) => ({ t: a.title || 'Something', cur: dailyStreak(prcMarkedDays(a.id), mk) }))
+      .filter((r) => r.cur >= 2).sort((x, y) => y.cur - x.cur);
+    const line = runs[0] ? `${runs[0].cur} days on the trot: ${runs[0].t}.`
+      : kept ? 'A start made on today.'
+      : 'Nothing ticked yet today.';
+    return { n: kept, unit: `of ${live.length} kept today`, line };
+  }
+
+  if (key === 'today') {
+    const d = G.day;
+    if (!d) return null;
+    const timed = [
+      ...(d.events || []).filter((e) => !e.allDay && e.start_min != null).map((e) => ({ t: e.title, m: e.start_min })),
+      ...(d.slots || []).filter((s) => s.start_min != null).map((s) => ({ t: s.title || (s.tasks && s.tasks[0] && s.tasks[0].title) || 'Something', m: s.start_min })),
+    ].sort((a, b) => a.m - b.m);
+    const n = timed.length + (d.events || []).filter((e) => e.allDay).length;
+    if (!n) return { n: 0, unit: 'in the diary', line: 'A clear day. Yours to shape.' };
+    const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes();
+    const next = timed.find((x) => x.m >= nowMin);
+    const last = timed[timed.length - 1];
+    const line = next ? `Next: ${next.t}, at ${hhmm(next.m)}.`
+      : last ? 'Nothing left timed today.'
+      : 'All day, nothing timed.';
+    return { n, unit: n === 1 ? 'in the diary' : 'things in the diary', line };
+  }
+
+  if (key === 'goals') {
+    if (!state.goals) return null;
+    const active = gActiveGoals();
+    if (!active.length) return { n: 0, unit: 'under way', line: 'Nothing set down yet. A goal is a Space with a finish line.' };
+    const near = active.filter((g) => gPct(g) >= 60).length;
+    const avg = Math.round(active.reduce((s, g) => s + gPct(g), 0) / active.length);
+    const due = active.map((g) => gp(g).targetDate).filter((x) => x && x >= today).sort()[0];
+    const bits = [];
+    if (near) bits.push(`${gWord(near)} nearly there`);
+    if (due) bits.push(`next due ${gDayWord(due)}`);
+    return { n: active.length, unit: active.length === 1 ? 'under way' : 'goals under way',
+      line: bits.length ? gCap(bits.join(' \u00b7 ')) + '.' : `${avg}% of the way along, taken together.` };
+  }
+
+  if (key === 'bucketlist') {
+    if (!state.bucket) return null;
+    const items = state.bucket || [];
+    if (!items.length) return { n: 0, unit: 'on the list', line: 'Nothing on it yet. Put down one thing you would like to do.' };
+    const done = items.filter((b) => (b.props || {}).status === 'done').length;
+    return { n: items.length - done, unit: 'still to do',
+      line: done ? `${gWord(done)} crossed off so far.` : 'None crossed off yet.' };
+  }
+
+  if (key === 'readwatch') {
+    const items = G.rw;
+    if (!items) return null;
+    if (!items.length) return { n: 0, unit: 'put by', line: 'Nothing saved yet. Send anything here and it waits for the right evening.' };
+    const read = items.filter((b) => rwMatch(b, 'read')).length;
+    const watch = items.filter((b) => rwMatch(b, 'watch')).length;
+    const done = items.filter((b) => rwMatch(b, 'done')).length;
+    const bits = [];
+    if (read) bits.push(`${read} to read`);
+    if (watch) bits.push(`${watch} to watch`);
+    if (done) bits.push(`${done} finished`);
+    return { n: read + watch, unit: 'waiting for you', line: bits.join(' \u00b7 ') + '.' };
+  }
+
+  if (key === 'discover') {
+    const d = G.dz;
+    if (!d) return null;
+    if (d.available === false) return { line: 'Not switched on yet.' };
+    const srcs = (d.sources || []).length;
+    if (!srcs) return { n: 0, unit: 'calendars followed', line: 'None followed yet. Search your city and pick one.' };
+    const evs = (d.events || []).filter((e) => e.date && e.date >= today)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    if (!evs.length) return { n: 0, unit: 'coming up', line: `Nothing on in the next 90 days, from ${gWord(srcs).toLowerCase()} calendar${srcs === 1 ? '' : 's'}.` };
+    return { n: evs.length, unit: 'coming up near you', line: `${evs[0].title}, ${gDayWord(evs[0].date)}.` };
+  }
+
+  if (key === 'exchange') {
+    const items = G.xch;
+    if (!items) return null;
+    if (!items.length) return { n: 0, unit: 'on the shelf', line: 'The shelf is empty for now. Yours could be the first on it.' };
+    const routines = items.filter((x) => x.kind === 'routine').length;
+    const notes = items.length - routines;
+    const bits = [];
+    if (notes) bits.push(`${notes} note${notes === 1 ? '' : 's'}`);
+    if (routines) bits.push(`${routines} routine${routines === 1 ? '' : 's'}`);
+    return { n: items.length, unit: 'on the shelf', line: `${gCap(bits.join(' and '))}, yours to copy.` };
+  }
+
+  return null;
+}
+
+/* The page's own reading, in the same italic Cormorant the Goals page uses, and
+   from the same figures as the tiles below it - so the line and the grid can
+   never disagree. Until the figures land it says what the page is for. */
+function groupMood(id) {
+  const bits = [];
+  if (id === 'mylife') {
+    const r = groupStat('practices'), d = groupStat('today'), g = groupStat('goals');
+    /* A brand-new account counts nought of everything, and "A clear diary." on
+       its own is a strange thing for a page to say about itself. Until there is
+       something to report, the line says what the page is for. */
+    if ([r, d, g].some((s) => s && s.n)) {
+      if (r && r.n != null) bits.push(`${gWord(r.n).toLowerCase()} routine${r.n === 1 ? '' : 's'} kept today`);
+      if (d && d.n != null) bits.push(d.n ? `${gWord(d.n).toLowerCase()} thing${d.n === 1 ? '' : 's'} in the diary` : 'a clear diary');
+      if (g && g.n) bits.push(`${gWord(g.n).toLowerCase()} goal${g.n === 1 ? '' : 's'} under way`);
+    }
+    if (!bits.length) return 'Your days, the routines that shape them, and what you are working toward.';
+  }
+  if (id === 'inspire') {
+    const rw = groupStat('readwatch'), dz = groupStat('discover'), x = groupStat('exchange');
+    if (rw && rw.n) bits.push(`${gWord(rw.n).toLowerCase()} put by to read and watch`);
+    if (dz && dz.n) bits.push(`${gWord(dz.n).toLowerCase()} coming up near you`);
+    if (x && x.n) bits.push(`${gWord(x.n).toLowerCase()} on the shelf`);
+    if (!bits.length) return 'Something to read, somewhere to go, and what other people have shared.';
+  }
+  if (!bits.length) return '';
+  return gCap(bits.join(', ')) + '.';
+}
+
+/* A nav group as its own page: a card grid of its tools - gold numeral, the name
+   in Cormorant, a line about what it is for, and then the live figure. Used by
+   My Life and Inspire, whose groups have no overview page of their own. The same
+   tile treatment as the Spaces page: keyline, square, no shadow, one gold accent.
+   (Robin, 2026-12-24.) */
 function renderGroupPage(id) {
   const g = knavGroups().find((x) => x.id === id);
   if (!g) { openHome(); return; }
-  const tools = g.tools || [];
-  const tile = (tItem, i) => { const [label, attrs] = tItem; const d = GROUP_DESC[label] || ''; return `<button class="tool-tile" ${attrs}><span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>${d ? `<span class="tool-tile-d">${esc(d)}</span>` : ''}</button>`; };
-  $('#pane').innerHTML = `${pageCrumb(g.label)}<div class="pane-head"><h1>${esc(g.label)}</h1></div><div class="tools-page"><div class="tools-grid">${tools.map(tile).join('')}</div></div>`;
+  const tile = (tItem, i) => {
+    const [label, attrs] = tItem;
+    const key = toolKey(attrs);
+    const d = GROUP_DESC[key] || '';
+    const s = groupStat(key) || {};
+    const fig = s.n != null
+      ? `<span class="tool-tile-fig"><span class="tool-tile-fn">${s.n}</span><span class="tool-tile-fu">${esc(s.unit || '')}</span></span>` : '';
+    const line = s.line ? `<span class="tool-tile-line">${esc(s.line)}</span>` : '';
+    /* Head and foot are wrapped so a tile that has a whole row to itself can
+       turn on its side - what it is on the left, how it stands on the right -
+       rather than leaving two thirds of the row empty. */
+    return `<button class="tool-tile" ${attrs}><span class="tool-tile-head">`
+      + `<span class="tool-tile-top"><span class="tool-tile-n">${roman(i + 1)}</span><span class="tool-tile-l">${esc(label)}</span></span>`
+      + (d ? `<span class="tool-tile-d">${esc(d)}</span>` : '')
+      + `</span>`
+      + (fig || line ? `<span class="tool-tile-foot">${fig}${line}</span>` : '')
+      + `</button>`;
+  };
+  const mood = groupMood(id);
+  $('#pane').innerHTML = `${pageCrumb(g.label)}`
+    + `<div class="pane-head tools-head"><h1>${esc(g.label)}</h1>`
+    + (mood ? `<div class="kg-mood">${esc(mood)}</div>` : '') + `</div>`
+    + `<div class="tools-page"><div class="tools-grid" style="--cols:${Math.min(4, (g.tools || []).length) || 1}">`
+    + `${(g.tools || []).map(tile).join('')}</div></div>`;
 }
 
 // ── plain countdown Timer ───────────────────────────────────────────────

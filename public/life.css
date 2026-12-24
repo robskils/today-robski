@@ -4659,20 +4659,46 @@ body[data-bg="paisley"], .bg-swatch[data-bg="paisley"] { background-image:var(--
 .tbx-card-d { font-size:12.5px; color:var(--ink-3); line-height:1.4; max-width:20ch; }
 .tbx-card.running { border-color:color-mix(in srgb,var(--accent) 50%,var(--line)); }
 .tbx-card .tbx-run { position:absolute; top:10px; right:12px; }
-/* Tools page: the Tools group as a card grid - gold numeral + Cormorant name + a
-   one-line description, under gold eyebrows. Keyline tiles, square, no shadow, one
-   gold accent on hover. Built from the existing card parts. (Robin, 2026-12-24.) */
-.tools-page { display:flex; flex-direction:column; gap:34px; margin-top:4px; }
+/* Tools page: a nav group as a card grid - gold numeral, the name in Cormorant,
+   a line about what it is for, and the live figure underneath. Keyline tiles,
+   square, no shadow, one gold accent on hover. Nothing new drawn: the figure is
+   the Goals tabs' Cormorant numeral. (Robin, 2026-12-24.) */
+.tools-head { margin-bottom:34px; }
+.tools-head .kg-mood { margin-top:12px; }
+.tools-page { display:flex; flex-direction:column; gap:34px; margin-top:4px; padding-bottom:48px; }
 .tools-sec { display:flex; flex-direction:column; gap:14px; }
 .tools-sec .home-sub-eyebrow { margin:0; }
-.tools-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(214px, 1fr)); gap:12px; }
-.tool-tile { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; text-align:left; padding:16px 18px 18px; background:var(--k-soft); border:1px solid var(--k-line); cursor:pointer; transition:border-color .16s, background .16s; }
+/* The columns follow the number of tools (--cols, set on the element), so a group
+   is one tidy row on a wide screen and never leaves a hole. Narrower, it drops to
+   two, and a lone last tile takes the whole row rather than sitting beside a gap. */
+.tools-grid { display:grid; grid-template-columns:repeat(var(--cols,3), minmax(0,1fr)); gap:14px; max-width:1360px; }
+@media (min-width:621px) and (max-width:1180px) {
+  .tools-grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  /* On its own row it lies on its side - what it is on the left, how it stands on
+     the right - so a whole row is never two thirds empty. */
+  .tools-grid > .tool-tile:last-child:nth-child(odd) { grid-column:1 / -1; flex-direction:row; align-items:flex-end; justify-content:space-between; gap:24px 48px; min-height:0; }
+  /* Ranged right, like the figures on the Take stock ledger, so the column has a
+     clean edge whatever the line beneath happens to say. */
+  .tools-grid > .tool-tile:last-child:nth-child(odd) > .tool-tile-foot { margin-top:0; padding-top:0; width:auto; max-width:46%; text-align:right; }
+  .tools-grid > .tool-tile:last-child:nth-child(odd) .tool-tile-fig { justify-content:flex-end; }
+}
+/* A fixed floor so a tile still reading its figures cannot jump when they land. */
+.tool-tile { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-width:0; min-height:214px; text-align:left; padding:20px 22px 22px; background:var(--k-soft); border:1px solid var(--k-line); cursor:pointer; transition:border-color .16s, background .16s; }
 .tool-tile:hover { border-color:var(--glass-edge); background:var(--k-mine); }
-.tool-tile-top { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.tool-tile-head { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.tool-tile-top { display:flex; align-items:baseline; gap:9px; min-width:0; }
 .tool-tile-n { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:17px; line-height:1; color:var(--k-goldt); flex:none; }
-.tool-tile-l { font-family:var(--k-serif); font-weight:500; font-size:23px; line-height:1.08; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* The name wraps rather than clipping: "Read & Watch" on two lines beats
+   "Read & Wat...", and Robin reads these at arm's length. */
+.tool-tile-l { font-family:var(--k-serif); font-weight:500; font-size:24px; line-height:1.1; color:var(--ink); min-width:0; }
 .tool-tile:hover .tool-tile-l { color:var(--k-goldt); }
-.tool-tile-d { font-family:var(--msans); font-size:13px; line-height:1.45; color:var(--ink-2); }
+.tool-tile-d { font-family:var(--k-sans); font-size:14.5px; line-height:1.5; color:var(--ink-2); max-width:34ch; }
+.tool-tile-foot { display:flex; flex-direction:column; gap:8px; width:100%; min-width:0; margin-top:auto; padding-top:16px; }
+.tool-tile-fig { display:flex; align-items:baseline; gap:10px; min-width:0; }
+.tool-tile-fn { font-family:var(--k-serif); font-weight:300; font-size:40px; line-height:.92; color:var(--k-goldt); flex:none; }
+.tool-tile-fu { font-family:var(--k-sans); font-size:13.5px; line-height:1.3; color:var(--k-mute); min-width:0; }
+.tool-tile-line { font-family:var(--k-sans); font-size:14px; line-height:1.5; color:var(--ink-2); }
+@media (max-width:620px) { .tools-grid { grid-template-columns:minmax(0,1fr); } .tool-tile { min-height:0; } }
 .tbx-panel { margin-top:18px; border:1px solid var(--line); border-radius:0; background:var(--card); box-shadow:var(--shadow); padding:18px; max-width:760px; }
 .tbx-panel-h { display:flex; align-items:center; gap:9px; font-family:var(--k-serif); font-size:20px; font-weight:300; color:var(--ink); margin-bottom:12px; }
 .tbx-hint { margin:22px 2px; color:var(--ink-3); font-size:14.5px; }
