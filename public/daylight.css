@@ -489,11 +489,12 @@
   body[data-view="tracker"] .trk-prow .trk-dot i { font-size:12.5px; }
 }
 
-/* ── Routines rows: three lines at every width ──────────────────────────────
-   Name on line one, the week of dots on its own line, then Link and Edit as
-   matching bordered boxes beneath the dots. Supersedes the older two-line
-   phone layouts above. (Robin, 2026-12-25: "both Link and Edit UNDER the seven
-   boxes ... each entry 3 rows ... it will look good".) */
+/* ── Routines rows ───────────────────────────────────────────────────────────
+   Base (phones): three lines - name, then the week of dots on its own line, then
+   Link and Edit as matching bordered boxes beneath the dots. Supersedes the older
+   two-line phone layouts above. The desktop media query further down lifts Link
+   and Edit onto the name row. (Robin, 2026-12-25: "both Link and Edit UNDER the
+   seven boxes ... each entry 3 rows ... it will look good".) */
 body[data-view="tracker"] .trk-prow { display:flex; flex-wrap:wrap; align-items:center; column-gap:14px; row-gap:10px; }
 body[data-view="tracker"] .trk-prow::after { content:none; }
 body[data-view="tracker"] .trk-pname { order:1; flex:1 1 0%; min-width:0; white-space:normal; }
@@ -509,6 +510,16 @@ body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-hist,
 body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play,
 body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-editp { margin-left:var(--trk-tickx); }
 body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play ~ .trk-editp { margin-left:0; }
+/* Desktop and tablet: Link and Edit ride the name row, right-aligned (the name
+   grows to push them over); only the week of dots drops to a second line, still
+   lined up under the tick. Three short rows look a bit much on a wide screen -
+   phones (<=820px) keep the full stack. (Robin, 2026-12-25.) */
+@media (min-width:821px){
+  body[data-view="tracker"] .trk-prow .trk-play, body[data-view="tracker"] .trk-editp { order:2; }
+  body[data-view="tracker"] .trk-hist { order:3; }
+  body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play,
+  body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-editp { margin-left:0; }
+}
 
 /* Flow: the day on glass; practices and tasks as open rows. No colours, no boxes. */
 :root[data-light] .t2-canvas { background:var(--glass-card); border-color:var(--glass-edge); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
