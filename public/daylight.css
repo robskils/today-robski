@@ -501,6 +501,14 @@ body[data-view="tracker"] .trk-hist { order:2; flex:1 0 100%; width:auto; margin
 body[data-view="tracker"] .trk-prow .trk-play, body[data-view="tracker"] .trk-editp { order:3; align-self:center; }
 body[data-view="tracker"] .trk-editp { width:auto; height:26px; margin:0; padding:0 11px; border:1px solid var(--k-ink); border-radius:0; background:transparent; color:var(--k-ink); font:500 12px/1 'Jost',system-ui,sans-serif; opacity:1; display:inline-flex; align-items:center; justify-content:center; }
 body[data-view="tracker"] .trk-editp:hover { background:var(--k-ink); color:var(--k-bg); border-color:var(--k-ink); }
+/* Manage mode: line the week of dots and the Link / Edit boxes up under the tick
+   box, so the tick, the first day box and the Link box share one vertical edge.
+   The drag grip sits in the gutter to its left. (Robin, 2026-12-25.) */
+body[data-view="tracker"] .trk-prow { --trk-tickx:28px; }
+body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-hist,
+body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play,
+body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-editp { margin-left:var(--trk-tickx); }
+body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play ~ .trk-editp { margin-left:0; }
 
 /* Flow: the day on glass; practices and tasks as open rows. No colours, no boxes. */
 :root[data-light] .t2-canvas { background:var(--glass-card); border-color:var(--glass-edge); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
