@@ -7678,7 +7678,7 @@ function renderPracticeCard() {
   $('#pane').innerHTML = `${crumb}
     <div class="pane-head pc-head" style="--h:${hue}"><h1>${esc(a.title)}${a.avoid ? ' <span class="t2-avoidtag">avoiding</span>' : ''}</h1></div>
     <div class="pc-sumline">${metaBits}</div>
-    <div class="pc-tickrow"><button class="add-btn wide pc-tick ${done ? 'on' : ''}" data-prc-tick="${a.id}">${done ? (a.avoid ? '✕ Slipped today' : '✓ Done today') : (a.avoid ? 'Log a slip today' : '✓ Mark done today')}</button><button type="button" class="pc-setup-btn ${setupClosed ? '' : 'on'}" data-prc-setup-toggle aria-expanded="${!setupClosed}">${setupClosed ? 'Setup' : 'Close'}</button></div>
+    <div class="pc-tickrow"><button class="add-btn wide pc-tick ${done ? 'on' : ''}" data-prc-tick="${a.id}">${done ? (a.avoid ? '✕ Slipped today' : '✓ Done today') : (a.avoid ? 'Log a slip today' : '✓ Mark done today')}</button><button type="button" class="pc-setup-btn ${setupClosed ? '' : 'on'}" data-prc-setup-toggle aria-expanded="${!setupClosed}">${setupClosed ? 'Edit' : 'Close'}</button></div>
     <div class="pc-edit prac-form tracked-on">
       <div class="pc-setup${setupClosed ? ' is-closed' : ''}"><div class="pc-setup-body">${practiceFieldsHtml('setup')}</div></div>
       <div class="pc-cols2">
@@ -18833,7 +18833,7 @@ function t2TrackerHtml(manage) {
         <button class="t2-tick ${marked ? 'on' : ''} ${a.avoid ? 't2-tick-slip' : ''}" data-prc-tick="${a.id}" title="${a.avoid ? (marked ? 'Slipped today - tap to undo' : 'Tap if you slipped today') : 'Done today'}">${a.avoid ? '✕' : '✓'}</button>
         <span class="trk-pname">${nameInner}${streak > 1 && !a.avoid ? `<span class="trk-streak">${streak} days</span>` : ''}${a.avoid ? `<span class="t2-avoidtag">avoiding</span>${streak > 1 ? `<span class="trk-streak trk-clean">${streak} days clean</span>` : ''}` : ''}</span>
         ${a.video ? `<button class="trk-play" data-prc-video="${esc(a.video)}" title="Open and do it now - ${esc(a.title)}">Link</button>` : ''}
-        ${manage ? `<button class="trk-editp" data-prc-edit="${a.id}" title="Edit this routine">Edit</button>` : ''}
+        ${manage ? `<button class="trk-editp" data-prc-edit="${a.id}" title="View this routine">View</button>` : ''}
         <span class="trk-hist"><span class="trk-week">${days.map((d) => `<span class="trk-daycell${d === today ? ' today-col' : d === yesterday ? ' yest-col' : ''}"><span class="trk-dot ${practiceMarked(a.id, d) ? (a.avoid ? 'slip' : 'on') : ''} ${d === today ? 'today' : ''}" data-prc-day="${a.id}:${d}" title="${d === today ? 'Today' : d === yesterday ? 'Yesterday' : kitWhen(d)} · tap to ${practiceMarked(a.id, d) ? 'undo' : 'tick'}"><i>${dow[new Date(d + 'T00:00').getDay()]}</i></span></span>`).join('')}</span></span>
       </div>`;
     }).join('');
@@ -29423,7 +29423,7 @@ function prcToggleSetup(btn) {
   try { localStorage.setItem('life.prc.setup', closed ? '1' : '0'); } catch {}
   btn.setAttribute('aria-expanded', String(!closed));
   btn.classList.toggle('on', !closed);
-  btn.textContent = closed ? 'Setup' : 'Close';
+  btn.textContent = closed ? 'Edit' : 'Close';
 }
 // The search box is always on show now, so load what it searches on first focus,
 // not every time a page opens.
