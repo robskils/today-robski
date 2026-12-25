@@ -489,6 +489,19 @@
   body[data-view="tracker"] .trk-prow .trk-dot i { font-size:12.5px; }
 }
 
+/* ── Routines rows: three lines at every width ──────────────────────────────
+   Name on line one, the week of dots on its own line, then Link and Edit as
+   matching bordered boxes beneath the dots. Supersedes the older two-line
+   phone layouts above. (Robin, 2026-12-25: "both Link and Edit UNDER the seven
+   boxes ... each entry 3 rows ... it will look good".) */
+body[data-view="tracker"] .trk-prow { display:flex; flex-wrap:wrap; align-items:center; column-gap:14px; row-gap:10px; }
+body[data-view="tracker"] .trk-prow::after { content:none; }
+body[data-view="tracker"] .trk-pname { order:1; flex:1 1 0%; min-width:0; white-space:normal; }
+body[data-view="tracker"] .trk-hist { order:2; flex:1 0 100%; width:auto; margin:2px 0 0; justify-content:flex-start; }
+body[data-view="tracker"] .trk-prow .trk-play, body[data-view="tracker"] .trk-editp { order:3; align-self:center; }
+body[data-view="tracker"] .trk-editp { width:auto; height:26px; margin:0; padding:0 11px; border:1px solid var(--k-ink); border-radius:0; background:transparent; color:var(--k-ink); font:500 12px/1 'Jost',system-ui,sans-serif; opacity:1; display:inline-flex; align-items:center; justify-content:center; }
+body[data-view="tracker"] .trk-editp:hover { background:var(--k-ink); color:var(--k-bg); border-color:var(--k-ink); }
+
 /* Flow: the day on glass; practices and tasks as open rows. No colours, no boxes. */
 :root[data-light] .t2-canvas { background:var(--glass-card); border-color:var(--glass-edge); -webkit-backdrop-filter:var(--glass-blur); backdrop-filter:var(--glass-blur); }
 .t2-hour { border-top-color:var(--k-line); }
