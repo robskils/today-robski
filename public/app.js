@@ -1670,9 +1670,14 @@ function crumbNav(trail, areaId, backAttr, opts = {}) {
   // opts.actions: a right-aligned block on the same row as the crumbs (e.g. the
   // Task page's Star · Share · Assign · Delete), so there's no second header row
   // to overlap. The crumb stays a direct #pane child, so its §70 alignment holds.
-  const back = (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : '';
+  const back = crumbBackBtn();
   return `<div class="crumbbar crumbbar-slim">${back}<div class="crumbs">${parts.join('<span class="crumb-dot">/</span>')}</div>${opts.noHelp || typeof guideHelpBtn !== 'function' ? '' : guideHelpBtn()}${opts.actions || ''}${crumbPinHtml()}${crumbToolsHtml()}</div>`;
 }
+// The one back control: a gold ← that steps back through nav history (navBack).
+// Hand-built breadcrumbs that do not go through crumbNav call this too, so every
+// sub-page carries it; hidden only at the root, where there is nothing to go back
+// to. (Robin, 2026-12-25: every page should have a clear back button.)
+function crumbBackBtn() { return (typeof navHist !== 'undefined' && navHist && navHist.length) ? `<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>` : ''; }
 // A quick-capture menu that rides in the breadcrumb row on every page: one "+ New"
 // button opening a small submenu of the things you make. Same quickAdd verbs the
 // Home buttons use, reachable from anywhere without going Home first.
@@ -7653,7 +7658,7 @@ function renderPracticeCard() {
   // Back goes UP one level - to Practices, the folder this practice lives in -
   // not wherever you happened to start (Robin: a sub-page's Back is its parent,
   // not Home). Always shown, since a practice always has Practices above it.
-  const crumb = `<div class="note-crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-practices>${t('nav.practices')}</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(a ? a.title : 'Routine')}</span></div>`;
+  const crumb = `<div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-practices>${t('nav.practices')}</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(a ? a.title : 'Routine')}</span></div>`;
   if (!a) { $('#pane').innerHTML = `${crumb}<div class="home-empty" style="padding:24px">This routine was not found.</div>`; return; }
   // Open straight into the editable content on the practice's own screen - not a
   // read-only guide with an Edit popover. Set up the shared editor state for this
@@ -13524,7 +13529,7 @@ function renderJournalEntry() {
   const sep = '<span class="crumb-sep">›</span>';
   const dateLabel = journalDateLabel((n.props && n.props.date) || n.created_at);
   $('#pane').innerHTML = `
-    <div class="note-crumbs"><button class="crumb" data-view-home>Today</button>${sep}<button class="crumb" data-open-wellbeing>${t('nav.reflect')}</button>${sep}<button class="crumb" ${crumbAttr}>${crumbLbl}</button>${sep}<span class="crumb cur">${esc(dateLabel)}</span>
+    <div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button>${sep}<button class="crumb" data-open-wellbeing>${t('nav.reflect')}</button>${sep}<button class="crumb" ${crumbAttr}>${crumbLbl}</button>${sep}<span class="crumb cur">${esc(dateLabel)}</span>
       <span class="crumb-tools"><button class="note-del ghost" data-del-journal title="Delete this entry">Delete</button></span></div>
     <div class="j-entry">
       <div class="j-entry-head"><h1 class="j-entry-date">${esc(dateLabel)}</h1>${mode ? `<span class="j-card-mode">${mode.icon} ${esc(mode.label)}</span>` : ''}</div>
@@ -26897,7 +26902,7 @@ function renderGoalCardLegacy() {
   const selS = keepTitleFocus ? ta0.selectionStart : null;
   const selE = keepTitleFocus ? ta0.selectionEnd : null;
   $('#pane').innerHTML = `
-    <div class="note-crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-goals>Goals</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(g.title || 'Goal')}</span>
+    <div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-goals>Goals</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(g.title || 'Goal')}</span>
       <span class="crumb-tools"><button class="note-del ghost" data-del-goal="${g.id}">Delete</button></span></div>
     <div class="gc-hero" style="--h:${hueOf(a)}">
       <div class="gc-hero-top">
@@ -27184,7 +27189,7 @@ function renderBucketCard() {
   const areaOpts = `<option value="">No space</option>` + editableAreas().map((x) => `<option value="${x.id}" ${p.area === x.id ? 'selected' : ''}>${esc(x.title)}${sharedTag(x)}</option>`).join('');
   migrateCards(b);
   $('#pane').innerHTML = `
-    <div class="note-crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-bucketlist>Bucket list</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(b.title || 'Bucket list')}</span>
+    <div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-bucketlist>Bucket list</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(b.title || 'Bucket list')}</span>
       <span class="crumb-tools"><button class="ghost" data-bucket-to-goal="${b.id}" title="Turn this into a goal you're actively working towards">🎯 Make a goal</button><button class="note-del ghost" data-del-bucket="${b.id}">Delete</button></span></div>
     <div class="task-focus">
       <button class="bk-done-btn ${p.status === 'done' ? 'on' : ''}" data-bucket-done="${b.id}" title="Mark as done">${p.status === 'done' ? '✓' : '○'}</button>
@@ -27478,7 +27483,7 @@ function renderWheel() {
       <div class="wheeltrack-list">${allAreas.map((a) => { const tracked = !(a.props && a.props.reviewOff); return `<div class="wheeltrack-row" style="--h:${hueOf(a)}"><span class="wt-dot"></span><span class="wheeltrack-n">${esc(a.title)}</span><label class="msec-switch" title="${tracked ? 'Tracked - tap to remove' : 'Not tracked - tap to add'}"><input type="checkbox" data-wheel-track="${a.id}" ${tracked ? 'checked' : ''}><span class="switch-sl"></span></label></div>`; }).join('')}</div>
     </section>` : '';
   $('#pane').innerHTML = `
-    <div class="note-crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-reviews-tool>${t('nav.reviews')}</button><span class="crumb-sep">›</span><span class="crumb cur">Wheel of Life</span></div>
+    <div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-reviews-tool>${t('nav.reviews')}</button><span class="crumb-sep">›</span><span class="crumb cur">Wheel of Life</span></div>
     <div class="pane-head"><h1>Wheel of Life</h1></div>
     ${body}${trackHtml}`;
 }
@@ -28579,7 +28584,7 @@ function renderReviewCard() {
   }).join('');
   const wheelHiddenN = state.areas.length - wheelAreas.length;
   $('#pane').innerHTML = `
-    <div class="note-crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-reviews>Reviews</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(cfg.label)} review</span>
+    <div class="note-crumbs">${crumbBackBtn()}<button class="crumb" data-view-home>Today</button><span class="crumb-sep">›</span><button class="crumb" data-open-reviews>Reviews</button><span class="crumb-sep">›</span><span class="crumb cur">${esc(cfg.label)} review</span>
       <span class="crumb-tools"><button class="note-del ghost" data-del-review="${r.id}">Delete</button></span></div>
     <div class="pane-head rv-cardhead"><h1>${esc(cfg.label)} review</h1><span class="rv-status rv-status-${st}">${st === 'done' ? '✓ Submitted' : '● In progress'}</span>${(() => { const s = reviewSiblings(r); if (s.list.length < 2) return ''; return `<span class="rv-cardnav"><button class="rv-navbtn" ${s.prev ? `data-open-review="${s.prev.id}"` : 'disabled'} title="Older ${esc(cfg.label.toLowerCase())} review">‹</button><span class="rv-navpos">${s.i + 1} of ${s.list.length}</span><button class="rv-navbtn" ${s.next ? `data-open-review="${s.next.id}"` : 'disabled'} title="Newer ${esc(cfg.label.toLowerCase())} review">›</button></span>`; })()}</div>
     ${p.to ? (() => {
