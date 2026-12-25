@@ -11289,6 +11289,12 @@ function renderHome() {
   const _homeShown = !!document.querySelector('.home');
   const _prevWinScroll = _homeShown ? window.scrollY : 0;
   const _prevSideScroll = document.querySelector('.home-aside')?.scrollTop || 0;
+  // In View scrolls on its own - sideways on a phone (.home-feed-flow), down its own box
+  // on desktop (.home-feed-scroll). A rebuild after you action a card would otherwise snap
+  // it back to the first card; remember where it was and put it back, so you land on the
+  // next card, not the beginning of the flow. (Robin, 2026-12-25.)
+  const _prevFeedX = document.querySelector('.home-feed-flow')?.scrollLeft || 0;
+  const _prevFeedY = document.querySelector('.home-feed-scroll')?.scrollTop || 0;
   // Anchor the viewport to the left tab band (Robin: triaging an email from Today
   // must not shift the view). When the glance list below changes height, we re-scroll
   // so the tab band stays at the same place on screen, instead of restoring an
@@ -11369,6 +11375,8 @@ function renderHome() {
     else window.scrollTo(0, _prevWinScroll);
   } else window.scrollTo(0, _prevWinScroll);
   if (_prevSideScroll) { const el = document.querySelector('.home-aside'); if (el) el.scrollTop = _prevSideScroll; }
+  if (_prevFeedX) { const ff = document.querySelector('.home-feed-flow'); if (ff) ff.scrollLeft = _prevFeedX; }
+  if (_prevFeedY) { const fs = document.querySelector('.home-feed-scroll'); if (fs) fs.scrollTop = _prevFeedY; }
 }
 function openTablesList() {
   state.view = { type: 'tables' };
