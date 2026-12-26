@@ -13675,28 +13675,43 @@ async function journalVoiceSend(blob, btn) {
   let b64; try { b64 = await audioToBase64(blob); } catch { jrecPaint(btn, 'idle'); toast('Could not read the recording.'); return; }
   const n = state.journal && state.journal.current; if (!n) { jrecPaint(btn, 'idle'); return; }
   const ed = document.querySelector('.prose[data-prose="journal"]');
+  // Capture the target entry and its text NOW, before the transcription. Gemini
+  // can take several seconds, and the person may navigate away while it works -
+  // so the write-up must land on THIS block whether or not its editor is still
+  // on screen. (Robin, 2026-12-26: recorded, saw "processing", came back to
+  // nothing - the result was only ever written into a live editor that was gone.)
+  const entryId = n.id;
+  const beforeHtml = ed ? ed.innerHTML : (n.body || '');
   const questions = ed ? (ed.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 1800) : '';
   try {
     const r = await api('/api/journal/voice', { method: 'POST', body: JSON.stringify({ audio: b64, mime: blob.type || 'audio/webm', prompt: (n.props && n.props.prompt) || '', mode: (n.props && n.props.mode) || '', questions }) });
-    if (r && r.entry) applyJournalVoice(r.entry);
+    if (r && r.entry) applyJournalVoice(r.entry, entryId, beforeHtml);
     else { jrecPaint(btn, 'idle'); toast('Nothing came back - try again.'); }
   } catch (e) { jrecPaint(btn, 'idle'); toast((e && e.message) || 'Could not transcribe that recording.'); }
 }
-function applyJournalVoice(rawHtml) {
-  const ed = document.querySelector('.prose[data-prose="journal"]');
-  if (!ed) return;
+function applyJournalVoice(rawHtml, entryId, beforeHtml) {
   let clean = ''; try { clean = normalizeProseHtml(sanitizeProse(rawHtml)); } catch { try { clean = sanitizeProse(rawHtml); } catch { clean = '<p>' + esc(String(rawHtml || '').replace(/<[^>]+>/g, ' ')) + '</p>'; } }
-  const n = state.journal && state.journal.current;
-  const promptText = ((n && n.props && n.props.prompt) || '').replace(/\s+/g, ' ').trim();
-  const curText = (ed.innerText || '').replace(/\s+/g, ' ').trim();
+  const J = state.journal || {};
+  // The entry this belongs to, found by the id captured at record time - not
+  // whatever is open now. A slow transcription used to be written only into the
+  // live editor, so leaving the entry during "Writing it up…" lost the result.
+  const entry = (J.entries || []).find((e) => e.id === entryId) || (J.current && J.current.id === entryId ? J.current : null);
+  const promptText = ((entry && entry.props && entry.props.prompt) || '').replace(/\s+/g, ' ').trim();
+  const ed = document.querySelector('.prose[data-prose="journal"]');
+  const showing = !!(ed && J.current && J.current.id === entryId);
+  const priorHtml = showing ? ed.innerHTML : String(beforeHtml || (entry && entry.body) || '');
+  const priorText = priorHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   // Still basically just the prompt (or empty)? The write-up IS the entry. If
   // they had already written, append below a divider so nothing is lost.
-  const basicallyEmpty = !curText || curText.length <= promptText.length + 24;
-  ed.innerHTML = basicallyEmpty ? clean : (ed.innerHTML + '<hr>' + clean);
-  try { saveProse('journal', ed.innerHTML, ed.dataset.blockId); } catch {}
-  if (state.journal && state.journal.current) state.journal.current.body = ed.innerHTML;
-  toast('Written up from your recording ✓');
-  renderJournalEntry();
+  const basicallyEmpty = !priorText || priorText.length <= promptText.length + 24;
+  const merged = basicallyEmpty ? clean : (priorHtml + '<hr>' + clean);
+  if (entry) entry.body = merged;
+  // Persist by block id. saveProse treats the explicit id as authoritative and
+  // saves even when that entry's editor is off screen - so the write-up is kept
+  // no matter where the person has navigated by the time Gemini replies.
+  try { saveProse('journal', merged, entryId); } catch {}
+  if (showing) { ed.innerHTML = merged; renderJournalEntry(); toast('Written up from your recording ✓'); }
+  else toast('Your recording was written up - open the journal entry to read it ✓');
 }
 function audioToBase64(blob) {
   return new Promise((resolve, reject) => {
