@@ -31504,7 +31504,12 @@ document.addEventListener('click', (e) => {
   if (alink && alink.dataset && alink.dataset.extOpen) return;
   if (alink && /^(https?|mailto|tel):/i.test(alink.getAttribute('href') || '')) {
     e.preventDefault();
-    openExternal(alink.getAttribute('href'));
+    const _href = alink.getAttribute('href') || '';
+    // An email address clicked anywhere in Kaya opens Kaya's own composer - never
+    // the browser's mailto: protocol handler, which may still be a stale one left
+    // over from an old domain (robski.daybook.fyi). Keep email inside Kaya.
+    if (/^mailto:/i.test(_href)) { openMailCompose(parseMailto(_href)).catch(() => {}); return; }
+    openExternal(_href);
     return;
   }
   const ate = t.closest('[data-add-table-entry]'); if (ate) { e.stopPropagation(); openTableEntryPicker(); return; }
