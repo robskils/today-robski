@@ -7905,7 +7905,9 @@ function practiceFieldsHtml(which) {
   if (which === 'instructions') return instructions;
   if (which === 'main') return basics + avoidSec + timingSec + attachSec;
   if (which === 'guide') return guide;
-  return basics + avoidSec + timingSec + attachSec + guide;
+  // Linked & attached sits at the very bottom, below Video and Instructions - matching
+  // the routine detail page's order. (Robin, 2026-12-26.)
+  return basics + avoidSec + timingSec + guide + attachSec;
 }
 function practiceEditorHtml() {
   const pe = state.practiceEdit;
