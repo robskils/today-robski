@@ -14814,22 +14814,34 @@ function renderAreasList() {
     <div class="areas-scopeseg">${scopeBtn('all', 'All', 'Spaces you own and spaces shared with you')}${scopeBtn('shared', 'Shared with me', 'Only spaces others have shared with you')}${scopeBtn('sharedby', 'Shared by me', 'Spaces you have shared with others')}</div>
     <label class="areas-sortwrap">Sort <select class="sel areas-sort" data-areas-sort>${AREAS_SORTS.map(([v, l]) => `<option value="${v}" ${sortMode === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
   </div>`;
-  const sections = [];
-  if (scope === 'all' && favAreas.length && canDrag) sections.push(`<section class="home-sec"><div class="home-sec-h">Starred</div><div class="area-cards area-gcards">${favAreas.map(card).join('')}</div></section>`);
   // One unified, sorted grid for the chosen scope. In All, my own spaces and the
   // spaces shared with me sit together and sort together - so a recently-active
   // shared space shows up top, not quarantined at the bottom - each still visually
   // marked as mine or shared. (Robin, 2026-10-14.)
   const listForScope = scope === 'shared' ? applySort(received) : scope === 'sharedby' ? applySort(mineShared) : applySort(mineRanked.concat(received));
-  const header = scope === 'shared' ? `Shared with you · ${listForScope.length}` : scope === 'sharedby' ? `Shared by you · ${listForScope.length}` : `All spaces · ${listForScope.length}`;
-  const grid = listForScope.length ? listForScope.map(renderCard).join('') : `<div class="empty">${scope === 'shared' ? 'Nothing shared with you yet. When someone shares a Space with you, it turns up here.' : scope === 'sharedby' ? "You haven't shared a Space yet. Open one, then give someone access and it turns up here." : 'No spaces yet.'}</div>`;
-  sections.push(`<section class="home-sec"><div class="home-sec-h">${header}</div><div class="area-cards area-gcards">${grid}</div></section>`);
+  // Search filters the current scope by name or vision, flattened to one "matches"
+  // list exactly as Notes and Tables do. (Robin, 2026-12-26: Spaces needs search.)
+  const q = (state.areasQuery || '').trim().toLowerCase();
+  const matchQ = (a) => (a.title || '').toLowerCase().includes(q) || ((a.props && a.props.vision) || '').toLowerCase().includes(q);
+  let sections;
+  if (q) {
+    const matches = listForScope.filter(matchQ);
+    sections = `<section class="home-sec"><div class="home-sec-h">${matches.length} ${matches.length === 1 ? 'match' : 'matches'}</div><div class="area-cards area-gcards">${matches.length ? matches.map(renderCard).join('') : `<div class="empty">Nothing matches “${esc(state.areasQuery)}”.</div>`}</div></section>`;
+  } else {
+    const parts = [];
+    if (scope === 'all' && favAreas.length && canDrag) parts.push(`<section class="home-sec"><div class="home-sec-h">Starred</div><div class="area-cards area-gcards">${favAreas.map(card).join('')}</div></section>`);
+    const header = scope === 'shared' ? `Shared with you · ${listForScope.length}` : scope === 'sharedby' ? `Shared by you · ${listForScope.length}` : `All spaces · ${listForScope.length}`;
+    const grid = listForScope.length ? listForScope.map(renderCard).join('') : `<div class="empty">${scope === 'shared' ? 'Nothing shared with you yet. When someone shares a Space with you, it turns up here.' : scope === 'sharedby' ? "You haven't shared a Space yet. Open one, then give someone access and it turns up here." : 'No spaces yet.'}</div>`;
+    parts.push(`<section class="home-sec"><div class="home-sec-h">${header}</div><div class="area-cards area-gcards">${grid}</div></section>`);
+    sections = parts.join('');
+  }
   $('#pane').innerHTML = `
     ${pageCrumb(t('nav.areas'))}
     <div class="pane-head home-head"><h1>Spaces</h1><button class="add-btn wide" data-new-area>${t('btn.newarea')}</button></div>
     <p class="t2-sub" style="font-style:normal">A Space is a living chapter in your Kaya - everything about what matters, in one place.</p>
+    <div class="cvx-searchrow nx-searchrow"><input class="cvx-search" data-areas-q type="search" placeholder="Search spaces…" value="${esc(state.areasQuery || '')}" autocomplete="off" spellcheck="false"></div>
     ${controls}
-    ${sections.join('')}`;
+    ${sections}`;
 }
 async function openArea(id) {
   state.view = { type: 'area', id };
@@ -31452,6 +31464,7 @@ document.addEventListener('input', (e) => {
   if (e.target.matches('[data-mail-q]')) { state.mail.query = e.target.value; clearTimeout(window.__mailSearchT); window.__mailSearchT = setTimeout(() => { state.mail.limit = 40; loadMessages(true); }, 500); }
   if (e.target.matches('[data-notes-q]')) { const s = e.target.selectionStart; state.notesQuery = e.target.value; renderNotesList(); const i = document.querySelector('[data-notes-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
   if (e.target.matches('[data-tables-q]')) { const s = e.target.selectionStart; state.tablesQuery = e.target.value; renderTablesList(); const i = document.querySelector('[data-tables-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
+  if (e.target.matches('[data-areas-q]')) { const s = e.target.selectionStart; state.areasQuery = e.target.value; renderAreasList(); const i = document.querySelector('[data-areas-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
   if (e.target.matches('[data-beside-pickq]')) { if (state.split) state.split.q = e.target.value; besideRenderPickResults(); }
   // Signature bar colour: live-recolour the bar; swatch and hex box stay synced.
   if (e.target.matches('[data-sig-hex]')) applySigColor(e.target.dataset.sigHex, e.target.value, 'hex');
