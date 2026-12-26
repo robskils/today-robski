@@ -7629,7 +7629,10 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 function vimeoId(url) { const m = String(url || '').match(/vimeo\.com\/(?:video\/)?(\d{6,12})/); return m ? m[1] : null; }
-function instagramPath(url) { const m = String(url || '').match(/instagram\.com\/(p|reel|tv)\/([A-Za-z0-9_-]+)/); return m ? `${m[1]}/${m[2]}` : null; }
+// Accept an optional username before the type, so a reel copied as
+// instagram.com/<user>/reel/<id> embeds too, not only instagram.com/reel/<id>.
+// The embed endpoint needs only type/id, so the username is dropped. (Robin, 2026-12-26.)
+function instagramPath(url) { const m = String(url || '').match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/); if (!m) return null; const type = m[1] === 'reels' ? 'reel' : m[1]; return `${type}/${m[2]}`; }
 // Embeddable media for a practice's "video or link" field: a YouTube or Vimeo player,
 // or an Instagram post/reel - shown right in the practice's own screen, edit and all.
 // Anything else isn't embedded (it still opens as a plain link). (Robin, 2026-11-12.)
