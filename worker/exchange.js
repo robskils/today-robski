@@ -116,7 +116,7 @@ export async function browseExchange(env, opts = {}) {
   const filter = ['note', 'routine'].includes(opts.filter) ? opts.filter : 'all';
   const sort = opts.sort === 'appreciated' ? 'appreciated' : 'recent';
   const binds = [env.uid];
-  let sql = `SELECT e.id, e.owner_id, e.token, e.anon, e.title, e.preview, e.submitted_at, e.reviewed_at,
+  let sql = `SELECT e.id, e.owner_id, e.block_id, e.token, e.anon, e.title, e.preview, e.submitted_at, e.reviewed_at,
                     COALESCE(e.kind,'note') AS kind, e.activity_id, e.meta,
                     u.name AS owner_name, u.subdomain AS owner_sub,
                     (SELECT COUNT(*) FROM exchange_kudos k WHERE k.exchange_id = e.id) AS kudos,
@@ -146,6 +146,9 @@ function shelfItem(r, env, taken) {
     handle: r.anon ? '' : (r.owner_sub || ''),
     when: r.reviewed_at || r.submitted_at,
     mine: r.owner_id === env.uid,
+    // The author gets a jump back to their own original card - a routine by its activity
+    // id, a note by its block id. Others never see a source id. (Robin, 2026-12-26.)
+    srcId: r.owner_id === env.uid ? (kind === 'routine' ? (r.activity_id != null ? Number(r.activity_id) : null) : r.block_id) : null,
     took: taken.has(r.id),
     kudos: Number(r.kudos) || 0,
     kudoed: !!Number(r.mine_kudo),

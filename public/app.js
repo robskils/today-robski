@@ -13923,8 +13923,13 @@ async function openExchange(opts = {}) {
   renderExchange();
 }
 function exchangeCardHtml(it, owner) {
+  // Your own entry: a jump to the real card in your account (editable), not only the
+  // read-only "as others see it" preview. (Robin, 2026-12-26.)
+  const openOrig = (it.mine && it.srcId != null)
+    ? `<button class="xch-ghost" ${it.kind === 'routine' ? `data-prc-open="${esc(String(it.srcId))}"` : `data-open-note="${esc(String(it.srcId))}"`} title="Open your original ${it.kind === 'routine' ? 'routine' : 'note'}">Open original</button>`
+    : '';
   const act = it.mine
-    ? '<span class="xch-tag">Yours</span>'
+    ? `${openOrig}<span class="xch-tag">Yours</span>`
     : it.took
       ? `<span class="xch-tag xch-tag-done">${it.kind === 'routine' ? 'In your Routines ✓' : 'In your Notes ✓'}</span>`
       : `<button class="xch-take" data-exchange-take="${it.id}">Take a copy</button>`;
