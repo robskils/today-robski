@@ -15396,6 +15396,22 @@ async function areaV3Archive() {
   try { await api(`/api/blocks/${a.id}`, { method: 'PATCH', body: JSON.stringify({ archived: 1 }) }); state.areas = (state.areas || []).filter((x) => x.id !== a.id); toast('Space archived'); openAreasList(); }
   catch (e) { toast(e.message); }
 }
+// Leave a Space someone shared WITH you: removes only your own access (the owner
+// keeps it). For your own Spaces the menu shows Archive instead, never this.
+async function leaveSharedArea() {
+  const a = state.area_open && state.area_open.area; if (!a || !a.sharedBy) return;
+  if (state.areaV4) state.areaV4.menu = false;
+  const ok = await uiConfirm(`You'll no longer see “${a.title || 'this Space'}” or anything in it. ${a.sharedBy} keeps the Space and can add you again later.`, { title: 'Leave this Space', okLabel: 'Leave', danger: true });
+  if (!ok) { renderArea(); return; }
+  try {
+    await api(`/api/blocks/${a.id}/leave`, { method: 'POST' });
+    state.sharedAreas = (state.sharedAreas || []).filter((x) => String(x.id) !== String(a.id));
+    state.areas = (state.areas || []).filter((x) => String(x.id) !== String(a.id));
+    toast('You left the Space');
+    renderNav();
+    openAreasList();
+  } catch (e) { toast(e.message); }
+}
 // Tick a task from its Space card: flip the Space's own block copy for instant
 // feedback (the Space's blocks are fetched separately from state.tasks), then
 // persist. Kit nudges are excluded from the Space list, so a plain done is right.
@@ -15663,13 +15679,15 @@ function renderAreaV4() {
   const strip = stripB.length ? `<div class="av3-strip">${stripB.join('')}</div>` : '';
 
   const addMenu = canEdit ? `<span class="addnew av3-addnew"><button class="av3-add" data-addnew-toggle aria-haspopup="true" aria-expanded="false">+ Add to this Space</button><div class="addnew-menu" hidden><button class="addnew-item" data-area-add-task>Task</button><button class="addnew-item" data-area-add-note>Note</button><button class="addnew-item" data-area-add-table>Table</button><button class="addnew-item" data-area-add-event>Event</button><button class="addnew-item" data-area-add-goal>Goal</button><button class="addnew-item" data-area-add-contact>Contact</button></div></span>` : '';
-  const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="Rename, archive">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy ? '' : '<button class="av3-mm" data-area-invite>Share this Space</button>'}<button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button></div>` : ''}</span>`;
+  const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="${area.sharedBy ? 'Shared Space options' : 'Rename, archive'}">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy
+    ? `<div class="av3-mm-info">Shared by ${esc(area.sharedBy)}</div><button class="av3-mm av3-mm-leave" data-area-leave>Leave this Space</button>`
+    : `<button class="av3-mm" data-area-invite>Share this Space</button><button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button>`}</div>` : ''}</span>`;
 
   $('#pane').innerHTML = `
     <div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-areas>Spaces</button><span class="crumb-dot">/</span><span class="crumb cur">${esc(area.title || 'Space')}</span></div>${crumbToolsHtml()}</div>
     <div class="kwrap kpage kpage-area av3 av4">
       <div class="av3-head">
-        <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(num)}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>
+        <div class="av3-head-main"><div class="av3-eyebrow">Space ${esc(num)}${area.sharedBy ? ` · shared by ${esc(area.sharedBy)}` : ''}</div><h1 class="av3-title">${esc(area.title || 'Untitled')}</h1></div>
         <div class="av3-head-act"><span class="av4-vlink" data-av4-tab="vision">Vision</span><span class="av4-vlink" data-av4-tab="vision">Goals ${goals.length}</span>${addMenu}${moreMenu}</div>
       </div>
       ${strip}
@@ -31902,6 +31920,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-av3-more]')) { e.stopPropagation(); const st = state.areaV4 = state.areaV4 || {}; st.menu = !st.menu; renderArea(); return; }
   if (t.closest('[data-av3-rename]')) { areaV3Rename(); return; }
   if (t.closest('[data-av3-archive]')) { areaV3Archive(); return; }
+  if (t.closest('[data-area-leave]')) { leaveSharedArea(); return; }
   // §64: the readings' "Open" must open the tool on today's reading, not just
   // toggle the row - so it's handled before the row's expand (data-home-read).
   { const ro = t.closest('[data-home-read-open]'); if (ro) { e.preventDefault(); e.stopPropagation(); const k = ro.dataset.homeReadOpen; if (k === 'iching') openIChing(currentIching()); else if (k === 'spirit') openSpiritCards(); else if (k === 'tarot') openTarotReading(); else if (k === 'horo') openHoroscope(); else if (k === 'compass') openCompass(); return; } }

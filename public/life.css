@@ -13051,6 +13051,8 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .av3-moremenu { position:absolute; right:0; top:100%; z-index:30; margin-top:8px; min-width:150px; background:var(--k-bg); border:1px solid var(--k-line); padding:6px 0; }
 .av3-mm { display:block; width:100%; text-align:left; background:none; border:0; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:14px; color:var(--k-ink); padding:9px 18px; }
 .av3-mm:hover { background:var(--k-soft); }
+.av3-mm-info { padding:8px 18px 9px; font-family:var(--k-sans); font-size:12.5px; color:var(--k-mute); border-bottom:1px solid var(--k-line); margin-bottom:4px; }
+.av3-mm-leave { color:var(--k-goldt); }
 .av3-strip { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:12px 48px; margin-top:28px; padding:16px 0; border-top:1px solid var(--k-ink); border-bottom:1px solid var(--k-line); }
 @media (max-width:620px) { .av3-strip { grid-template-columns:1fr; } .av3-strip-people { justify-self:start !important; text-align:left !important; justify-content:flex-start !important; margin-left:0 !important; } }
 .av3-strip-b { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px; min-width:0; }

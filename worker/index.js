@@ -3,7 +3,7 @@ import { LANES, laneForArea } from '../shared/lanes.js';
 import { isAuthed, isAllowed, resolveUser, requestCode, verifyCode, verifyTotp, verifyJWT, signJWT } from './auth.js';
 import { inviteInfo, handleSignup, getUserByEmail, hasPendingInvite, listInvites, createInvite, resendInvite, cancelInvite, giftsUsed, GIFT_LIMIT, getAccount, patchAccount, addAlias, removeAlias, verifyAlias, sendAliasCode, setPrimaryEmail, closeAccount } from './accounts.js';
 import { touchPresence, getFriends, friendStatus, requestFriend, acceptFriend, removeFriend, getMessages, sendMessage, reactMessage, unreadCounts, messageThreads, searchPeople, isOnline, isActivelyPresent } from './friends.js';
-import { shareBlock, unshareBlock, listBlockShares, listBlockViewers, sharedWithMe, sharedByMe, shareContact, unshareContact, listContactShares, contactsSharedWithMe } from './sharing.js';
+import { shareBlock, unshareBlock, leaveBlock, listBlockShares, listBlockViewers, sharedWithMe, sharedByMe, shareContact, unshareContact, listContactShares, contactsSharedWithMe } from './sharing.js';
 import { assignTask, listTaskAssignees, unassign, myAssignments, assignedByMe, acceptAssignment, declineAssignment } from './assignments.js';
 import { aiKey, aiIsOff, aiNeedsKey, logAiUsage, setAiKey, setAiProvider, detectProvider, callAI, encryptSecret, decryptSecret } from './ai.js';
 import { randomSecret, totpVerify, otpauthURI, makeRecoveryCodes, hashRecovery } from './totp.js';
@@ -6345,6 +6345,12 @@ export default {
           if (request.method === 'POST') return json(await shareBlock(env, bid, b.friendId, b.canEdit), request, 201);
           if (request.method === 'DELETE') return json(await unshareBlock(env, bid, b.friendId), request);
         } catch (e) { return err(e.message, request, 400); }
+      }
+      // A member leaving a Space (note/table) shared WITH them: drops only their
+      // own share row, so the owner's block is untouched. (Robin, 2026-12-26.)
+      const leaveMatch = path.match(/^\/api\/blocks\/([\w-]+)\/leave$/);
+      if (leaveMatch && request.method === 'POST') {
+        try { return json(await leaveBlock(env, leaveMatch[1]), request); } catch (e) { return err(e.message, request, 400); }
       }
       // Sharing ONE contact with a friend, minus the private fields. Separate from
       // the block `shares` path above because it carries a per-recipient field

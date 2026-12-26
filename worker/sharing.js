@@ -43,6 +43,16 @@ export async function unshareBlock(env, blockId, friendId) {
   return listBlockShares(env, blockId);
 }
 
+// A member stepping OUT of a block that was shared WITH them (a Space, note or
+// table they joined): removes only their own share row, so they lose access
+// while the owner keeps the block untouched. Deliberately NOT an owner action
+// and needs no ownsBlock check - it can only ever delete the caller's own row.
+// (Robin, 2026-12-26: leave a Space you were invited to.)
+export async function leaveBlock(env, blockId) {
+  const r = await env.DB.prepare('DELETE FROM shares WHERE block_id = ? AND friend_id = ?').bind(blockId, env.uid).run();
+  return { ok: true, left: (r.meta && r.meta.changes) || 0 };
+}
+
 // Who an owned block is currently shared with. Owner-only: a recipient can see
 // they have access, but not the rest of the guest list.
 export async function listBlockShares(env, blockId) {
