@@ -5855,6 +5855,8 @@ button.t2-newrow:hover { border-color:var(--accent); color:var(--accent); }
 .adm-req-email { display:block; font-size:13.5px; color:var(--accent); text-decoration:none; margin-top:1px; }
 .adm-req-email:hover { text-decoration:underline; }
 .adm-req-why { margin:8px 0 0; font-size:14.5px; color:var(--ink-2); line-height:1.5; border-left:2px solid color-mix(in srgb,var(--accent) 40%,var(--line)); padding-left:11px; }
+.adm-req-heard { margin:7px 0 0; font-size:13px; color:var(--ink-3); }
+.adm-req-heard b { color:var(--ink-2); font-weight:600; }
 .adm-fb-page { font-size:11.5px; color:var(--ink-3); text-transform:uppercase; letter-spacing:.05em; font-weight:600; margin:2px 0; }
 .adm-fb-body { white-space:pre-wrap; }
 .adm-req-acts { display:flex; align-items:center; gap:8px; flex:none; }

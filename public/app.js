@@ -2891,6 +2891,7 @@ function renderAdmin() {
         <div class="adm-req-top"><span class="adm-req-nm">${esc(r.name || 'Someone')}</span>${r.created_at ? `<span class="adm-req-when">${timeAgo(new Date(r.created_at).getTime())}</span>` : ''}</div>
         <a class="adm-req-email" href="mailto:${esc(r.email)}">${esc(r.email)}</a>
         ${r.why ? `<p class="adm-req-why">${esc(r.why)}</p>` : ''}
+        ${r.heard ? `<p class="adm-req-heard">Heard via <b>${esc(r.heard)}</b></p>` : ''}
       </div>
       <div class="adm-req-acts"><button class="add-btn wide" data-req-invite="${r.id}" data-req-email="${esc(r.email)}">✦ Invite</button><button class="ghost adm-req-x" data-req-dismiss="${r.id}" title="Dismiss this request">Dismiss</button></div>
     </div>`;

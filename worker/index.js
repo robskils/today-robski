@@ -5048,7 +5048,12 @@ async function handleInviteRequest(request, env, json, err) {
   const name = String(b.name || '').trim().slice(0, 120);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 200);
   const why = String(b.why || '').trim().slice(0, 1200);
+  const heard = String(b.heard || '').trim().slice(0, 600);
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Please add your name and a valid email.', request, 400);
+  // Both are now asked for: a line on why they want in, and how they heard about
+  // Kaya. The form enforces it too; this is the backstop for a direct post. (Robin.)
+  if (!why) return err('Please tell us a little about why you would like to join.', request, 400);
+  if (!heard) return err('Please let us know how you heard about Kaya.', request, 400);
   // Already on Kaya? Don't queue them for a place they already have - tell them to
   // sign in instead (no password; a one-time code goes to their inbox). This is the
   // trap where someone already a member kept "requesting to join" forever. (Robin.)
@@ -5061,8 +5066,8 @@ async function handleInviteRequest(request, env, json, err) {
   if (pendingDup) return json({ ok: true, duplicate: true }, request);
   let stored = false, mailed = false;
   try {
-    await env.DB.prepare('INSERT INTO invite_requests (name, email, why, source, created_at) VALUES (?,?,?,?,?)')
-      .bind(name, email, why, String(b.source || '').slice(0, 300), new Date().toISOString()).run();
+    await env.DB.prepare('INSERT INTO invite_requests (name, email, why, heard, source, created_at) VALUES (?,?,?,?,?,?)')
+      .bind(name, email, why, heard, String(b.source || '').slice(0, 300), new Date().toISOString()).run();
     stored = true;
   } catch (e) { console.error('invite-request store:', e.message); }
   try {
@@ -5070,13 +5075,14 @@ async function handleInviteRequest(request, env, json, err) {
     const first = name.split(/\s+/)[0];
     const bodyHtml = `<p style="margin:0">${escHtml(name)} would like a Kaya invite. Their email, to reply when you're ready:</p>
       <p style="margin:13px 0 0;font-size:18px"><a href="mailto:${email}" style="color:#a8844a;text-decoration:none;font-weight:600">${escHtml(email)}</a></p>
-      ${why ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0"><tr><td style="border-left:2px solid #d8cdb6;padding:2px 0 2px 16px;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;line-height:1.4;color:#574e44">${escHtml(why)}</td></tr></table>` : ''}`;
+      ${why ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0 0"><tr><td style="border-left:2px solid #d8cdb6;padding:2px 0 2px 16px;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-style:italic;font-size:20px;line-height:1.4;color:#574e44">${escHtml(why)}</td></tr></table>` : ''}
+      ${heard ? `<p style="margin:18px 0 0;font-size:15px;color:#6b6358">Heard about Kaya via <strong style="color:#574e44">${escHtml(heard)}</strong></p>` : ''}`;
     const html = brandedSystemEmail({
       home: 'https://kaya.so', eyebrow: 'Invite request', headline: `${first} would like in.`,
       bodyHtml, ctaHref: `mailto:${email}`, ctaLabel: `Reply to ${first}`,
       preheader: `${name} <${email}>${why ? ' - ' + why.slice(0, 90) : ''}`, title: `Kaya invite request — ${name}`,
     });
-    await sendSystemMail(env, { to, subject: `Kaya invite request — ${name}`, html, text: `${name} <${email}> would like a Kaya invite.\n\n${why ? why + '\n\n' : ''}Reply to them at ${email}.` });
+    await sendSystemMail(env, { to, subject: `Kaya invite request — ${name}`, html, text: `${name} <${email}> would like a Kaya invite.\n\n${why ? 'Why they want to join:\n' + why + '\n\n' : ''}${heard ? 'How they heard: ' + heard + '\n\n' : ''}Reply to them at ${email}.` });
     mailed = true;
   } catch (e) { console.error('invite-request mail:', e.message); }
   // Lost both ways: say so, so the form can offer the email address, not a false "thank you".
@@ -5096,7 +5102,7 @@ async function adminInviteRequests(env) {
   // Every stored request is still pending - inviting or dismissing it deletes the
   // row - so the count is simply how many are left to deal with. The home alert
   // persists until they're all handled. (Robin, 2026-10-14.)
-  const { results } = await env.DB.prepare('SELECT rowid AS id, name, email, why, created_at FROM invite_requests ORDER BY created_at DESC LIMIT 100').all().catch(() => ({ results: [] }));
+  const { results } = await env.DB.prepare('SELECT rowid AS id, name, email, why, heard, created_at FROM invite_requests ORDER BY created_at DESC LIMIT 100').all().catch(() => ({ results: [] }));
   return { count: (results || []).length, requests: results || [] };
 }
 // Has this period's review of type rt already been filed? Mirrors the client's

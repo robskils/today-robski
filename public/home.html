@@ -18,7 +18,7 @@ return localStorage.getItem(k)!=='1';}catch(e){return true;}})();</script>
 <link rel="alternate" hreflang="de" href="https://kaya.so/de">
 <link rel="alternate" hreflang="x-default" href="https://kaya.so/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="icon" href="/favicon.svg?v=202612261301">
+<link rel="icon" href="/favicon.svg?v=202612261406">
 <meta name="theme-color" content="#0D1220" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1220" media="(prefers-color-scheme: dark)">
 <!-- Open Graph -->
@@ -325,9 +325,10 @@ h1, h2, h3 { font-weight: 500; }
 .invite-form #if-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .inv-field { border-bottom: 1px solid var(--k-deepline); }
 .inv-field + .inv-field { margin-top: 4px; }
-.inv-field input { width: 100%; background: transparent; border: 0; padding: 15px 2px; font-family: var(--k-sans); font-size: 18px; color: var(--k-ondeep); }
-.inv-field input::placeholder { color: var(--k-ondeep); opacity: .84; }
-.inv-field input:focus { outline: none; }
+.inv-field input, .inv-field textarea { width: 100%; background: transparent; border: 0; padding: 15px 2px; font-family: var(--k-sans); font-size: 18px; color: var(--k-ondeep); }
+.inv-field textarea { resize: vertical; line-height: 1.5; min-height: 2.9em; }
+.inv-field input::placeholder, .inv-field textarea::placeholder { color: var(--k-ondeep); opacity: .84; }
+.inv-field input:focus, .inv-field textarea:focus { outline: none; }
 .inv-field:focus-within { border-bottom-color: var(--k-gold); }
 .invite-form .if-actions { display: flex; justify-content: center; margin-top: 26px; }
 .invite-form .if-note { margin-top: 16px; font-size: 16px; color: var(--k-gold); text-align: center; }
@@ -408,7 +409,7 @@ h1, h2, h3 { font-weight: 500; }
   else if (d !== 'denied') { if (document.readyState !== 'loading') banner(); else document.addEventListener('DOMContentLoaded', banner); }
 })();
 </script>
-<link rel="stylesheet" href="/site-night.css?v=202612261301">
+<link rel="stylesheet" href="/site-night.css?v=202612261406">
 <!-- Visitor analytics (VisitorTracking) -->
 <script>if(window.KAYA_TRACK!==false){var vt=document.createElement('script');vt.async=true;vt.defer=true;vt.src='https://app.visitortracking.com/assets/js/tracer.js';document.head.appendChild(vt);}</script>
 <script>
@@ -420,7 +421,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
 <nav>
   <div class="wrap nav-in">
     <a class="brand" href="#top">
-      <img class="brand-mark" src="/brand/kaya-seal.svg?v=202612261301" width="30" height="30" alt="" aria-hidden="true"><span class="brand-word">Kaya</span>
+      <img class="brand-mark" src="/brand/kaya-seal.svg?v=202612261406" width="30" height="30" alt="" aria-hidden="true"><span class="brand-word">Kaya</span>
     </a>
     <ul class="nav-links">
       <li><a href="#idea">The idea</a></li>
@@ -603,7 +604,8 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="inv-field"><input id="if-name" placeholder="Your name" autocomplete="name" required></div>
       <div class="inv-field"><input id="if-email" type="email" placeholder="Your email" autocomplete="email" required></div>
-      <div class="inv-field"><input id="if-heard" placeholder="How did you hear about Kaya? (optional)" autocomplete="off"></div>
+      <div class="inv-field"><textarea id="if-why" placeholder="Why would you like to join Kaya? A line or two is plenty." rows="2" required></textarea></div>
+      <div class="inv-field"><input id="if-heard" placeholder="How did you hear about Kaya?" autocomplete="off" required></div>
       <div class="if-actions"><button class="btn btn-primary" type="submit" id="if-submit">Request an invite →</button></div>
       <p class="if-note" id="if-note" hidden></p>
     </form>
@@ -616,7 +618,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     <div class="foot-top">
       <div class="foot-brand">
         <a class="brand" href="#top">
-          <img class="brand-mark" src="/brand/kaya-seal.svg?v=202612261301" width="30" height="30" alt="" aria-hidden="true"><span class="brand-word">Kaya</span>
+          <img class="brand-mark" src="/brand/kaya-seal.svg?v=202612261406" width="30" height="30" alt="" aria-hidden="true"><span class="brand-word">Kaya</span>
         </a>
         <span class="foot-tag">For a life well lived</span>
       </div>
@@ -756,6 +758,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     e.preventDefault();
     var name = document.getElementById('if-name').value.trim();
     var email = document.getElementById('if-email').value.trim();
+    var why = document.getElementById('if-why').value.trim();
     var heard = document.getElementById('if-heard').value.trim();
     var hp = document.getElementById('if-hp').value;
     var note = document.getElementById('if-note');
@@ -763,8 +766,10 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     var fail = function (m) { note.textContent = m; note.hidden = false; btn.disabled = false; btn.textContent = 'Request an invite →'; };
     if (!name) return fail('A name, please.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('A valid email, please.');
+    if (!why) return fail('A line about why you\'d like to join, please.');
+    if (!heard) return fail('And how you heard about Kaya, please.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Sending…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: heard, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, heard: heard, hp: hp, source: document.referrer || '' }) })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (d) { if (d && d.already) { invForm.innerHTML = '<div class="invite-thanks"><h3>You\'re already on Kaya.</h3><p>No account to wait for - and no password. Just sign in and we\'ll email you a one-time code.</p><p style="margin-top:18px"><button type="button" class="btn btn-primary" id="if-signin">Sign in →</button></p></div>'; var b2 = document.getElementById('if-signin'); if (b2) b2.addEventListener('click', function () { var se = document.getElementById('signin-email'); if (se) se.value = email; openSignin(); }); return; } invForm.innerHTML ='<div class="invite-thanks"><h3>Thank you.</h3><p>We\'ll be in touch soon. Kaya grows by word of mouth - if you know someone who\'d love it, send them our way.</p></div>'; })
       .catch(function () { fail('Something went wrong - email contact@kaya.so and we\'ll sort you out.'); });

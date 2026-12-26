@@ -367,6 +367,7 @@ CREATE TABLE IF NOT EXISTS invite_requests (
   name       TEXT,
   email      TEXT,
   why        TEXT,
+  heard      TEXT,
   source     TEXT,
   handled    INTEGER DEFAULT 0,
   created_at TEXT NOT NULL
