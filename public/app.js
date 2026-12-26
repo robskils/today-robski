@@ -534,7 +534,17 @@ const state = {
 
 // ── Markdown (prose, no bullet lists) ────────────────
 function mdToHtml(md) {
-  let s = esc(md || '');
+  // Pull fenced code blocks (``` … ```) out FIRST and keep them verbatim: their
+  // line breaks and spacing must survive the Markdown passes below, which would
+  // otherwise collapse them to one run-on line. Each becomes a real <pre> code box;
+  // a private-use placeholder holds its spot so the line loop never wraps it in a
+  // <p>. (Robin, 2026-12-26: respect what goes in a code box - keep the breaks.)
+  const fences = [];
+  const held = String(md || '').replace(/(^|\n)[ \t]*```[^\n]*\n([\s\S]*?)\n[ \t]*```[ \t]*(?=$|\n)/g, (m, pre, code) => {
+    const i = fences.push(`<pre>${esc(code)}</pre>`) - 1;
+    return `${pre}\uE000${i}\uE000`;
+  });
+  let s = esc(held);
   s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
@@ -549,6 +559,8 @@ function mdToHtml(md) {
   // section break.
   const out = [];
   for (const ln of s.split('\n')) {
+    const fm = ln.trim().match(/^\uE000(\d+)\uE000$/);
+    if (fm) { out.push(fences[+fm[1]]); continue; }
     const h = ln.match(/^(#{1,3})\s+(.*)$/);
     if (h) { const l = h[1].length + 1; out.push(`<h${l}>${h[2]}</h${l}>`); continue; }
     if (/^>\s?/.test(ln)) { out.push(`<blockquote>${ln.replace(/^>\s?/, '')}</blockquote>`); continue; }
@@ -624,7 +636,7 @@ function bodyToHtml(body) {
   // Only the rich editor's own output (block-wrapped) is treated as HTML.
   // Imported bodies are Markdown that may contain an inline <a>, so keying on
   // block tags avoids mis-rendering a whole note as raw HTML.
-  const isHtml = /<(p|h[1-3]|blockquote|div|ul|ol|details)[\s>]/i.test(s);
+  const isHtml = /<(p|h[1-3]|blockquote|div|ul|ol|details|pre)[\s>]/i.test(s);
   // A non-block body is Markdown. Heal any stray inline formatting tags that a
   // rich paste once dropped in (strong/em/b/i/u/span/font, &nbsp;): left in, the
   // Markdown pass escapes them and they show as literal "<strong>"/"&nbsp;" text.
@@ -1306,7 +1318,7 @@ document.addEventListener('pointercancel', (e) => { if (!cardDrag || e.pointerId
 // Keep saved HTML clean: a small whitelist, unwrap everything else, drop all
 // attributes but a link's href. Content is Robin's own, so this is about
 // tidiness (stray pasted styles) more than security.
-const PROSE_OK = { P: 1, H1: 1, H2: 1, H3: 1, STRONG: 1, EM: 1, A: 1, BLOCKQUOTE: 1, BR: 1, CODE: 1, UL: 1, OL: 1, LI: 1, DETAILS: 1, SUMMARY: 1, TABLE: 1, THEAD: 1, TBODY: 1, TFOOT: 1, TR: 1, TH: 1, TD: 1, CAPTION: 1, IMG: 1 };
+const PROSE_OK = { P: 1, H1: 1, H2: 1, H3: 1, STRONG: 1, EM: 1, A: 1, BLOCKQUOTE: 1, BR: 1, CODE: 1, PRE: 1, UL: 1, OL: 1, LI: 1, DETAILS: 1, SUMMARY: 1, TABLE: 1, THEAD: 1, TBODY: 1, TFOOT: 1, TR: 1, TH: 1, TD: 1, CAPTION: 1, IMG: 1 };
 function sanitizeProse(html) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   // Fold chevrons are live-DOM only (injected on render): remove them so their
@@ -31088,7 +31100,7 @@ function mdPasteHtml(text) {
     if (!line.trim()) { i++; continue; }
     const h = line.match(/^(#{1,3})\s+(.*)$/);
     if (h) { out.push(`<h${h[1].length}>${mdInline(h[2])}</h${h[1].length}>`); i++; continue; }
-    if (/^```/.test(line)) { i++; const buf = []; while (i < lines.length && !/^```/.test(lines[i])) { buf.push(esc(lines[i])); i++; } i++; out.push(`<p><code>${buf.join('<br>')}</code></p>`); continue; }
+    if (/^```/.test(line)) { i++; const buf = []; while (i < lines.length && !/^```/.test(lines[i])) { buf.push(esc(lines[i])); i++; } i++; out.push(`<pre>${buf.join('\n')}</pre>`); continue; }
     if (/^>\s?/.test(line)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^>\s?/, '')); i++; } out.push(`<blockquote>${mdInline(buf.join(' '))}</blockquote>`); continue; }
     if (/\|/.test(line) && i + 1 < lines.length && /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(lines[i + 1])) {
       const header = mdSplitRow(line); i += 2; const rows = [];
@@ -35534,7 +35546,7 @@ function tidyPasteText(text) {
 function evenProseLines(html) {
   try {
     const box = document.createElement('div'); box.innerHTML = html;
-    const structural = 'img,table,ul,ol,details,blockquote,hr,figure,.ncols,.ncol';
+    const structural = 'img,table,ul,ol,pre,details,blockquote,hr,figure,.ncols,.ncol';
     [...box.children].forEach((el) => {
       if (el.tagName !== 'P' && el.tagName !== 'DIV') return;
       if (el.querySelector(structural)) return;
