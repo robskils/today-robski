@@ -2131,6 +2131,7 @@ body[data-view="reviewcard"] .rv-freewrite-h { color:var(--accent); }
    specificity keeps it visible when opened, past the mobile .list-search hide. */
 .tbl-stickytop .tbl-toolbar .tbl-search { display:block; flex:0 1 300px; width:auto; max-width:300px; min-width:0; margin:0; }
 .tbl-add-row { flex:none; white-space:nowrap; }
+.tbl-add-btm { margin:14px 0 0; }
 /* The square magnifier button that opens the search field. */
 .tbl-toolbar .tbl-icn-btn { flex:none; width:50px; min-width:50px; padding:0; border-radius:0; border:1px solid var(--line-2); background:var(--card); color:var(--ink-2); transition:border-color .12s,color .12s,background .12s; }
 .tbl-toolbar .tbl-icn-btn:hover { border-color:var(--accent); color:var(--accent); }

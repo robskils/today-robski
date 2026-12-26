@@ -30378,6 +30378,7 @@ function renderTable() {
     <div class="tbl-scroll"><table class="recs fixed">${colgroup}
       <thead><tr><th class="th-open"></th>${head}${addCol}</tr></thead>
       <tbody id="tbl-body">${tableBodyHtml()}</tbody></table></div>
+    ${(t.sharedBy && !t.canEdit) ? '' : `<div class="tbl-add-btm"><button class="add-btn wide tbl-add-row" data-add-row title="Add a new row">+ New</button></div>`}
     ${vw.colMenu ? colMenuHtml(vw.colMenu) : ''}`;
   if (vw.addingCol) { const n = $('#cn-name'); if (n) n.focus(); }
   queueTableSize();
