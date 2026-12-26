@@ -30613,7 +30613,7 @@ function palNavTargets() {
   add('Spaces', () => openAreasList(), 'life space spaces area areas folios pillars overview all your spaces');
   add('My Life', () => openMyLife(), 'my life routines day planner goals bucket list days plans');
   add('Inspire', () => openInspire(), 'inspire library read watch local events exchange inspiration');
-  if (modOn('notes')) { add('Notes', () => openNotesList(), 'note write'); add('Tables', () => openNotesList(), 'table spreadsheet'); }
+  if (modOn('notes')) { add('Notes', () => openNotesList(), 'note write'); add('Tables', () => openTablesList(), 'table spreadsheet'); }
   if (modOn('mail')) add('Mail', () => openMail(), 'email inbox');
   if (modOn('contacts')) add('Contacts', () => openContacts(), 'people connect address book');
   if (modOn('contacts')) add('Shared', () => openSharedHub(), 'shared with me by me notes tasks life spaces assigned');
