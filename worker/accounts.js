@@ -416,8 +416,8 @@ async function sendInviteMail(env, { to, code, message }) {
     // Same sender as the morning brief: a real Purelymail mailbox, so SPF/DKIM
     // pass natively with no Resend domain to verify (see CLAUDE.md).
     const acct = {
-      email: env.BRIEF_FROM || 'contact@daybook.fyi', name: 'Kaya',
-      username: env.BRIEF_SMTP_USER || 'contact@daybook.fyi',
+      email: env.BRIEF_FROM || 'contact@kaya.so', name: 'Kaya',
+      username: env.BRIEF_SMTP_USER || 'contact@kaya.so',
       smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS,
     };
     try {
@@ -602,7 +602,7 @@ async function sendPrimaryChangedMail(env, { to, newEmail }) {
   </div>`;
   const text = `The sign-in email on your Kaya account was changed to ${newEmail}.\n\nThis address still works as a sign-in too, so you won't be locked out.\n\nIf you didn't make this change, reply to this email right away.`;
   if (env.BRIEF_SMTP_PASS) {
-    const acct = { email: env.BRIEF_FROM || 'contact@daybook.fyi', name: 'Kaya', username: env.BRIEF_SMTP_USER || 'contact@daybook.fyi', smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS };
+    const acct = { email: env.BRIEF_FROM || 'contact@kaya.so', name: 'Kaya', username: env.BRIEF_SMTP_USER || 'contact@kaya.so', smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS };
     try {
       await smtpSend(env, acct, { rcpts: [to], raw: buildMessage(acct, { to, subject, html, text }) });
       return;

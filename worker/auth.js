@@ -327,14 +327,14 @@ export async function sendCodeMail(env, email, code, kind) {
     ? `Enter ${code} in Kaya to add this address to your account. It expires in 30 minutes.`
     : `Your Kaya sign-in code is ${code}. It expires in 30 minutes.`;
 
-  // Primary path: Purelymail SMTP as contact@daybook.fyi - a real mailbox on a
+  // Primary path: Purelymail SMTP as contact@kaya.so - a real mailbox on a
   // fully-aligned domain (SPF+DKIM+DMARC), so the code lands in the inbox and
   // carries the Kaya address. Same transport and secret as the invite and the
   // morning brief. Falls back to Cloudflare Email Service if SMTP fails or isn't set.
   if (env.BRIEF_SMTP_PASS) {
     const acct = {
-      email: env.BRIEF_FROM || 'contact@daybook.fyi', name: 'Kaya',
-      username: env.BRIEF_SMTP_USER || 'contact@daybook.fyi',
+      email: env.BRIEF_FROM || 'contact@kaya.so', name: 'Kaya',
+      username: env.BRIEF_SMTP_USER || 'contact@kaya.so',
       smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS,
     };
     try {

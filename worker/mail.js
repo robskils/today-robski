@@ -524,7 +524,7 @@ export function buildMessage(acct, msg) {
     msg.replyTo ? `Reply-To: ${String(msg.replyTo).replace(/[\r\n]/g, '')}` : null,
     `Subject: ${subj}`,
     `Date: ${new Date().toUTCString()}`,
-    `Message-ID: <${crypto.randomUUID()}@${addr.split('@')[1] || 'daybook.fyi'}>`,
+    `Message-ID: <${crypto.randomUUID()}@${addr.split('@')[1] || 'kaya.so'}>`,
     msg.inReplyTo ? `In-Reply-To: ${msg.inReplyTo}` : null,
     msg.inReplyTo ? `References: ${msg.inReplyTo}` : null,
     'MIME-Version: 1.0',

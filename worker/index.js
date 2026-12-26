@@ -3314,12 +3314,12 @@ async function sendEventReminderMail(env, { to, title, when, whenPhrase, locatio
   await sendSystemMail(env, { to, subject, html, text });
 }
 // Shared sender for the small system emails (surface note, review reminder):
-// contact@daybook.fyi over Purelymail SMTP, falling back to Resend.
+// contact@kaya.so over Purelymail SMTP, falling back to Resend.
 async function sendSystemMail(env, { to, subject, html, text }) {
   if (env.BRIEF_SMTP_PASS) {
     const acct = {
-      email: env.BRIEF_FROM || 'contact@daybook.fyi', name: 'Kaya',
-      username: env.BRIEF_SMTP_USER || 'contact@daybook.fyi',
+      email: env.BRIEF_FROM || 'contact@kaya.so', name: 'Kaya',
+      username: env.BRIEF_SMTP_USER || 'contact@kaya.so',
       smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS,
     };
     const raw = buildMessage(acct, { to, subject, html, text });
@@ -3440,12 +3440,12 @@ async function runDailyBrief(env, { force = false, user = null } = {}) {
     const html = briefEmail(payload);
     let sent = false;
     if (env.BRIEF_SMTP_PASS) {
-      // Send as contact@daybook.fyi through Purelymail SMTP. daybook.fyi's mail
+      // Send as contact@kaya.so through Purelymail SMTP. kaya.so's mail
       // lives on Purelymail (SPF+DKIM+DMARC aligned), so a real mailbox there
       // passes natively - no Resend domain to verify, and nothing off robski.uk.
       const acct = {
-        email: env.BRIEF_FROM || 'contact@daybook.fyi', name: 'Kaya',
-        username: env.BRIEF_SMTP_USER || 'contact@daybook.fyi',
+        email: env.BRIEF_FROM || 'contact@kaya.so', name: 'Kaya',
+        username: env.BRIEF_SMTP_USER || 'contact@kaya.so',
         smtp_host: 'smtp.purelymail.com', smtp_port: 465, pass: env.BRIEF_SMTP_PASS,
       };
       const text = `Your morning brief for ${now.date}.\n\nOpen ${home} for the full day.`;
@@ -5071,7 +5071,7 @@ async function handleInviteRequest(request, env, json, err) {
     stored = true;
   } catch (e) { console.error('invite-request store:', e.message); }
   try {
-    const to = env.BRIEF_EMAIL || 'contact@daybook.fyi';
+    const to = env.BRIEF_EMAIL || 'contact@kaya.so';
     const first = name.split(/\s+/)[0];
     const bodyHtml = `<p style="margin:0">${escHtml(name)} would like a Kaya invite. Their email, to reply when you're ready:</p>
       <p style="margin:13px 0 0;font-size:18px"><a href="mailto:${email}" style="color:#a8844a;text-decoration:none;font-weight:600">${escHtml(email)}</a></p>
