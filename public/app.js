@@ -13811,7 +13811,7 @@ async function journalCoach() {
   if (!aiClientOn()) {
     const msg = 'Coaching is one of the optional AI helpers, and AI is off right now. Turn it on in Settings → Plan to work through whatever is on your mind together - your journal works just the same without it.';
     const empty = ed && !(ed.innerText || '').trim();
-    if (ed && empty) { ed.insertAdjacentHTML('beforeend', `<blockquote class="j-coach">🧭 ${esc(msg)}</blockquote><p><br></p>`); saveProse('journal', ed.innerHTML, ed.dataset.blockId); }
+    if (ed && empty) { ed.innerHTML = `<blockquote class="j-coach">🧭 ${esc(msg)}</blockquote><p><br></p>`; saveProse('journal', ed.innerHTML, ed.dataset.blockId); }
     else toast(msg);
     return;
   }
@@ -13822,7 +13822,12 @@ async function journalCoach() {
   try {
     const { reply } = await api('/api/journal/coach', { method: 'POST', body: JSON.stringify({ mode: n.props && n.props.mode, prompt: n.props && n.props.prompt, text }) });
     if (ed && reply) {
-      ed.insertAdjacentHTML('beforeend', `<blockquote class="j-coach">🧭 ${esc(reply).replace(/\n+/g, '<br>')}</blockquote><p><br></p>`);
+      const block = `<blockquote class="j-coach">🧭 ${esc(reply).replace(/\n+/g, '<br>')}</blockquote><p><br></p>`;
+      // A fresh session holds only the empty seed paragraph: replace it so the coach's
+      // opening message sits at the very top, with no blank line above it. A continuing
+      // session keeps its content and the reply is appended. (Robin, 2026-12-26.)
+      if (!(ed.innerText || '').trim() && !ed.querySelector('blockquote')) ed.innerHTML = block;
+      else ed.insertAdjacentHTML('beforeend', block);
       saveProse('journal', ed.innerHTML, ed.dataset.blockId);
       const p = ed.lastElementChild;
       if (p) { const r = document.createRange(); r.selectNodeContents(p); r.collapse(true); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); ed.focus(); p.scrollIntoView({ block: 'center' }); }
