@@ -2893,7 +2893,7 @@ function renderAdmin() {
         ${r.why ? `<p class="adm-req-why">${esc(r.why)}</p>` : ''}
         ${r.heard ? `<p class="adm-req-heard">Heard via <b>${esc(r.heard)}</b></p>` : ''}
       </div>
-      <div class="adm-req-acts"><button class="add-btn wide" data-req-invite="${r.id}" data-req-email="${esc(r.email)}">✦ Invite</button><button class="ghost adm-req-x" data-req-dismiss="${r.id}" title="Dismiss this request">Dismiss</button></div>
+      <div class="adm-req-acts"><button class="add-btn wide" data-req-invite="${r.id}" data-req-email="${esc(r.email)}">✦ Invite</button><button class="ghost adm-req-msg" data-req-message="${esc(r.email)}" title="Email them before you decide">Message</button><button class="ghost adm-req-x" data-req-dismiss="${r.id}" title="Dismiss this request">Dismiss</button></div>
     </div>`;
   const FILTERS = [
     ['today', 'Active today', users.filter(BUCKET.today).length],
@@ -31967,6 +31967,10 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-admin-invite]')) { adminInvite(); return; }
   const ri = t.closest('[data-req-invite]'); if (ri) { const id = ri.dataset.reqInvite; adminInvite(ri.dataset.reqEmail || '', () => dismissRequest(id)); return; }
   const rd = t.closest('[data-req-dismiss]'); if (rd) { dismissRequest(rd.dataset.reqDismiss); return; }
+  // Write to someone before deciding on their invite: opens the in-app composer
+  // addressed to them, so their reply lands in your inbox. The request stays
+  // pending - you still Invite or Dismiss it afterwards. (Robin, 2026-12-26.)
+  const rm = t.closest('[data-req-message]'); if (rm) { openMailCompose({ to: rm.dataset.reqMessage || '', subject: 'About joining Kaya' }); return; }
   { const rs = t.closest('[data-invite-resend]'); if (rs) { resendInvitation(rs.dataset.inviteResend); return; } }
   { const at = t.closest('[data-adm-tab]'); if (at) { state.admin = state.admin || {}; state.admin.tab = at.dataset.admTab; renderAdmin(); return; } }
   { const af = t.closest('[data-adm-fold]'); if (af) { admTog(af.dataset.admFold); return; } }
@@ -36815,7 +36819,11 @@ function showRequired2fa() {
     const _h = location.hostname;
     if (_h !== 'kaya.so' && _h !== 'www.kaya.so' && /(?:daybook|lifebook)\.fyi$/.test(_h)) {
       const tk = token();
-      location.replace('https://kaya.so/app' + (tk ? '#t=' + encodeURIComponent(tk) : ''));
+      // Carry the query across, so a deep link that still points at an old host -
+      // above all a stale mailto: protocol handler firing ?mailto=… from when Kaya
+      // lived on <sub>.daybook.fyi - lands on the app and opens, instead of being
+      // dropped on a bare /app. The token still rides in the fragment. (Robin, 2026-12-26.)
+      location.replace('https://kaya.so/app' + (location.search || '') + (tk ? '#t=' + encodeURIComponent(tk) : ''));
       return;
     }
   } catch {}
