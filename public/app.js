@@ -35511,16 +35511,52 @@ function tidyProseHtml(html) {
 function tidyPasteText(text) {
   return String(text || '').replace(/\r\n/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').replace(/^\n+|\n+$/g, '');
 }
+// For the explicit "Tidy up formatting" action only: give every line the same
+// gap. A note typed or pasted in a hurry ends up with some lines split by <br>
+// (a tight break, no gap) and others by Enter (a paragraph, a 14px gap), so a
+// block like WWW / Email / Password renders unevenly - a wide gap, then a tight
+// one. The passive render path keeps a <br> as a deliberate tight line, but when
+// Robin asks to tidy he wants the rows evenly spread. So split each plain
+// paragraph's <br>-separated lines into their own paragraphs, dropping blank
+// lines, and drop stray empty paragraphs. Paragraphs holding real structure -
+// images, tables, lists, cards, a blockquote - are left untouched. (Robin,
+// 2026-12-26: "I'd like the three rows to be evenly distributed.")
+function evenProseLines(html) {
+  try {
+    const box = document.createElement('div'); box.innerHTML = html;
+    const structural = 'img,table,ul,ol,details,blockquote,hr,figure,.ncols,.ncol';
+    [...box.children].forEach((el) => {
+      if (el.tagName !== 'P' && el.tagName !== 'DIV') return;
+      if (el.querySelector(structural)) return;
+      if (!el.querySelector('br')) return;
+      const lines = []; let cur = [];
+      [...el.childNodes].forEach((n) => { if (n.nodeType === 1 && n.tagName === 'BR') { lines.push(cur); cur = []; } else cur.push(n); });
+      lines.push(cur);
+      const frag = document.createDocumentFragment(); let made = false;
+      lines.forEach((nodes) => {
+        if (!nodes.some((n) => (n.textContent || '').replace(/\s/g, '') !== '')) return;   // a blank line adds no empty paragraph
+        const p = document.createElement('p'); nodes.forEach((n) => p.appendChild(n)); frag.appendChild(p); made = true;
+      });
+      if (made) el.replaceWith(frag); else el.remove();
+    });
+    // Drop a fully-empty top-level block the editor left behind, so a stray blank
+    // paragraph can't reintroduce an uneven gap. Separation is by heading or ---.
+    [...box.children].forEach((el) => {
+      if ((el.tagName === 'P' || el.tagName === 'DIV') && !el.querySelector(structural) && (el.textContent || '').replace(/\s/g, '') === '') el.remove();
+    });
+    return box.innerHTML;
+  } catch { return html; }
+}
 // Save a rich-text region back to whichever block it belongs to.
 // "Tidy up formatting" (the note ⋯ menu): re-run the note body through the clean
-// render pipeline - sanitize (drop stray attributes/styles, fix columns), normalize
-// spacing, re-inflate chips/cards/images, re-apply indents and folds - then save.
-// Sorts out a note whose formatting has drifted from pasting or editing. (Robin,
-// 2026-11-10: a refresh that sorts out all the formatting.)
+// render pipeline - sanitize (drop stray attributes/styles, fix columns), even out
+// the line spacing, re-inflate chips/cards/images, re-apply indents and folds -
+// then save. Sorts out a note whose formatting has drifted from pasting or
+// editing. (Robin, 2026-11-10: a refresh that sorts out all the formatting.)
 function tidyNoteFormat() {
   const prose = document.querySelector('.note-body .prose[contenteditable="true"][data-block-id]');
   if (!prose) { toast('Open a note to tidy it'); return; }
-  const clean = sanitizeProse(prose.innerHTML);
+  const clean = evenProseLines(sanitizeProse(prose.innerHTML));
   prose.innerHTML = decorateProse(bodyToHtml(clean));
   try { applyProseIndent(prose); } catch {}
   try { setupFolds(); } catch {}
