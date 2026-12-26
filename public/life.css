@@ -5234,16 +5234,20 @@ body[data-bg="paisley"], .bg-swatch[data-bg="paisley"] { background-image:var(--
 .trk-s-none b { color:var(--ink-3); }
 .trk-prow .trk-week { flex:none; }
 .trk-prow .trk-dot { width:17px; height:17px; }
-.trk-area { background:var(--card); border:1px solid var(--line); border-left:3px solid hsl(var(--h,220) 55% 55%); border-radius:0; padding:13px 15px 8px; box-shadow:var(--shadow); display:block; width:100%; margin:0 0 14px; }
+.trk-area { position:relative; background:var(--card); border:1px solid var(--line); border-left:3px solid hsl(var(--h,220) 55% 55%); border-radius:0; padding:13px 15px 8px; box-shadow:var(--shadow); display:block; width:100%; margin:0 0 14px; }
 .trk-area-h { display:flex; align-items:center; gap:9px; padding-bottom:9px; margin-bottom:6px; border-bottom:1px solid var(--line); flex-wrap:wrap; cursor:pointer; }
-/* Drag a space group to reorder (Routines). The grip is the handle; a dragged-over
-   group shows a gold line at its top, where the dragged group will land. */
+/* Drag a space group to reorder (Routines). The grip is the handle; a bold gold line
+   shows exactly where it will land - above or below the group you are over - drawn as a
+   pseudo-element so the theme's box-shadow:none can't cancel it, as it did before. */
 .trk-area-grip { cursor:grab; color:var(--accent); font-size:19px; line-height:1; margin-right:4px; flex:none; user-select:none; touch-action:none; opacity:1; transition:color .15s; padding:4px 5px 4px 0; }
 body.trk-reordering { user-select:none; cursor:grabbing; }
 .trk-area-h:hover .trk-area-grip { color:var(--accent); }
 .trk-area-grip:active { cursor:grabbing; }
-.trk-area.trk-area-dragging { opacity:.45; }
-.trk-area.trk-area-over { box-shadow:inset 0 3px 0 0 var(--accent), var(--shadow); }
+.trk-area.trk-area-dragging { opacity:.4; }
+.trk-area.trk-drop-before::before,
+.trk-area.trk-drop-after::after { content:''; position:absolute; left:0; right:0; height:3px; background:var(--accent); pointer-events:none; z-index:3; }
+.trk-area.trk-drop-before::before { top:-16px; }
+.trk-area.trk-drop-after::after { bottom:-16px; }
 .trk-area-h .acw-chev { font-size:12px; color:var(--ink-3); flex:none; }
 .trk-area-h .cd { width:11px; height:11px; border-radius:0; background:hsl(var(--h,220) 55% 55%); flex:none; }
 .trk-area-name { font-family:var(--k-serif); font-size:21px; font-weight:300; color:var(--ink); }

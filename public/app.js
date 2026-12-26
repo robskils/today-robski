@@ -451,16 +451,23 @@ document.addEventListener('pointermove', (ev) => {
   if (!_trkDrag) return;
   const under = document.elementFromPoint(ev.clientX, ev.clientY);
   const area = under && under.closest && under.closest('[data-trk-area-key]');
-  document.querySelectorAll('.trk-area-over').forEach((e) => e.classList.remove('trk-area-over'));
-  _trkDrag.overKey = (area && area.getAttribute('data-trk-area-key') !== _trkDrag.key) ? area.getAttribute('data-trk-area-key') : null;
-  if (_trkDrag.overKey && area) area.classList.add('trk-area-over');
+  document.querySelectorAll('.trk-area-over, .trk-drop-before, .trk-drop-after').forEach((e) => e.classList.remove('trk-area-over', 'trk-drop-before', 'trk-drop-after'));
+  if (area && area.getAttribute('data-trk-area-key') !== _trkDrag.key) {
+    // Which half of the group you are over decides where the line shows - and so where
+    // the dragged space lands: top half drops it above, bottom half below (so you can
+    // also drop past the last one). (Robin, 2026-12-26: show a line, as we do.)
+    const r = area.getBoundingClientRect();
+    _trkDrag.before = ev.clientY < r.top + r.height / 2;
+    _trkDrag.overKey = area.getAttribute('data-trk-area-key');
+    area.classList.add('trk-area-over', _trkDrag.before ? 'trk-drop-before' : 'trk-drop-after');
+  } else { _trkDrag.overKey = null; }
 });
 function trkDragFinish() {
   if (!_trkDrag) return;
   const d = _trkDrag; _trkDrag = null;
   document.body.classList.remove('trk-reordering');
-  document.querySelectorAll('.trk-area-over, .trk-area-dragging').forEach((e) => e.classList.remove('trk-area-over', 'trk-area-dragging'));
-  if (d.overKey && d.overKey !== d.key) trkReorderAreas(d.key, d.overKey);
+  document.querySelectorAll('.trk-area-over, .trk-drop-before, .trk-drop-after, .trk-area-dragging').forEach((e) => e.classList.remove('trk-area-over', 'trk-drop-before', 'trk-drop-after', 'trk-area-dragging'));
+  if (d.overKey && d.overKey !== d.key) trkReorderAreas(d.key, d.overKey, d.before);
 }
 document.addEventListener('pointerup', trkDragFinish);
 document.addEventListener('pointercancel', trkDragFinish);
@@ -14984,12 +14991,14 @@ function trkAreaOrderGet() {
   try { const v = JSON.parse(localStorage.getItem('life.trk.areaorder') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 function trkAreaOrderSet(keys) { try { localStorage.setItem('life.trk.areaorder', JSON.stringify(keys)); } catch {} api('/api/kv/trk_areaorder', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(keys) }) }).catch(() => {}); }
-function trkReorderAreas(fromKey, toKey) {
+function trkReorderAreas(fromKey, toKey, before) {
   const keys = [...document.querySelectorAll('.trk-dash [data-trk-area-key]')].map((e) => e.getAttribute('data-trk-area-key'));
   const fi = keys.indexOf(fromKey); if (fi === -1) return;
   keys.splice(fi, 1);
-  const ti = keys.indexOf(toKey);
-  keys.splice(ti === -1 ? keys.length : ti, 0, fromKey);   // land just above the group dropped on
+  let ti = keys.indexOf(toKey);
+  if (ti === -1) ti = keys.length;                         // dropped past the end
+  else if (before === false) ti += 1;                      // the line sat below the group: land after it
+  keys.splice(ti, 0, fromKey);
   trkAreaOrderSet(keys);
   if (state.view && state.view.type === 'tracker') renderTracker();
 }
