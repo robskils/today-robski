@@ -13833,7 +13833,10 @@ async function journalCoach() {
 async function delJournalEntry() {
   const n = state.journal && state.journal.current; if (!n) return;
   if (!(await uiConfirm('Delete this journal entry?', { title: 'Delete entry', okLabel: 'Delete', danger: true }))) return;
-  try { await api(`/api/blocks/${n.id}`, { method: 'DELETE' }); if (state.journal.entries) state.journal.entries = state.journal.entries.filter((e) => e.id !== n.id); state.journal.current = null; await openJournal(); } catch (e) { toast(e.message); }
+  // A coaching session belongs to the Insight page, so return there after deleting
+  // it, not to the Journal list. Other entries still go back to Journal. (Robin, 2026-12-26.)
+  const coaching = !!(n.props && n.props.mode === 'coaching');
+  try { await api(`/api/blocks/${n.id}`, { method: 'DELETE' }); if (state.journal.entries) state.journal.entries = state.journal.entries.filter((e) => e.id !== n.id); state.journal.current = null; if (coaching) await openWellbeing(); else await openJournal(); } catch (e) { toast(e.message); }
 }
 
 // ── Library (bookmarks) ─────────────────────────
