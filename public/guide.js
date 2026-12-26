@@ -165,24 +165,24 @@ const GUIDE_ANSWERS = {
 
   phone: { title: 'Put Kaya on your phone', lead: 'It installs from your browser in a moment, with no app store, and opens full screen like any other app.', installed: 'phone', parts: [
     ['iPhone', [
-      'Open <b>koyeba.co</b> in <b>Safari</b> and sign in.',
+      'Open <b>kaya.so</b> in <b>Safari</b> and sign in.',
       'Tap <b>Share</b>, the square with an arrow, at the bottom of the screen.',
       'Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.',
     ]],
     ['Android', [
-      'Open <b>koyeba.co</b> in <b>Chrome</b> and sign in.',
+      'Open <b>kaya.so</b> in <b>Chrome</b> and sign in.',
       'Tap the <b>⋮</b> menu at the top right.',
       'Tap <b>Install app</b> or <b>Add to Home screen</b>, then <b>Install</b>.',
     ]],
   ], note: 'Open it from your home screen from now on. The +, the Menu and Search sit along the bottom. To get a buzz when a message or mail arrives, turn on notifications next.', next: ['notifications', 'desktop', 'set-down'] },
   desktop: { title: 'Put Kaya on your computer', lead: 'It opens in its own clean window, from your Dock or taskbar, with no browser tabs or address bar.', installed: 'computer', parts: [
     ['Mac, in Safari', [
-      'Open <b>koyeba.co</b> in Safari and sign in.',
+      'Open <b>kaya.so</b> in Safari and sign in.',
       'Click <b>Share</b>, the square with an arrow, in the toolbar.',
       'Choose <b>Add to Dock</b>. This needs a recent version of macOS.',
     ]],
     ['Mac or Windows, in Chrome or Edge', [
-      'Open <b>koyeba.co</b> and sign in.',
+      'Open <b>kaya.so</b> and sign in.',
       'Click the <b>install icon</b>, a small screen with a down arrow, at the right-hand end of the address bar.',
       'Click <b>Install</b>.',
       'No icon? In Chrome, open the <b>⋮</b> menu at the top right and look for <b>Install Kaya</b>. Menu wording changes between browser versions, so it may sit under <b>Cast, save and share</b>. In Edge, it is under <b>Apps</b> in the <b>…</b> menu.',
@@ -315,7 +315,7 @@ function renderGuideIndex() {
   const rhythm = `<section>${guideFold('rhythm', 'Your rhythm')}${guideOpen('rhythm') ? `<div class="g-tiles">${GUIDE_RHYTHM.map((r) => `<button type="button" class="g-tile" data-help-open="${r.id}"><span class="g-tile-t">${r.title}</span><span class="g-tile-s">${r.lead}</span></button>`).join('')}</div>` : ''}</section>`;
   const how = `<section>${guideFold('how', 'How do I…')}${guideOpen('how') ? GUIDE_HOW.map(([label, ids]) => `<div class="g-group"><h3 class="g-group-h">${label}</h3><div class="g-rows">${ids.map((id) => guideRow(id)).join('')}</div></div>`).join('') : ''}</section>`;
   const tools = `<section>${guideFold('tools', 'Every tool')}${guideOpen('tools') ? `<div class="g-tiles">${GUIDE_TOOLS.map((x) => `<button type="button" class="g-tile" data-help-open="${x.id}"><span class="g-tile-b">${esc(x.title)}</span><span class="g-tile-s">${esc(x.sub)}</span></button>`).join('')}</div>` : ''}</section>`;
-  const yours = `<section>${guideFold('yours', 'Your data and our promise')}${guideOpen('yours') ? `<div class="g-body"><p>Kaya is paid for by its subscribers, never by advertisers or by selling what you put in. We don't read your notes, pass on your information or use it to train AI.</p><p class="g-links"><a class="g-link" href="https://koyeba.co/privacy" target="_blank" rel="noopener">Privacy Policy</a><a class="g-link" href="https://koyeba.co/terms" target="_blank" rel="noopener">Terms of Service</a><a class="g-link" href="mailto:contact@koyeba.co">contact@koyeba.co</a></p></div>` : ''}</section>`;
+  const yours = `<section>${guideFold('yours', 'Your data and our promise')}${guideOpen('yours') ? `<div class="g-body"><p>Kaya is paid for by its subscribers, never by advertisers or by selling what you put in. We don't read your notes, pass on your information or use it to train AI.</p><p class="g-links"><a class="g-link" href="https://kaya.so/privacy" target="_blank" rel="noopener">Privacy Policy</a><a class="g-link" href="https://kaya.so/terms" target="_blank" rel="noopener">Terms of Service</a><a class="g-link" href="mailto:contact@kaya.so">contact@kaya.so</a></p></div>` : ''}</section>`;
   $('#pane').innerHTML = `${crumbNav([{ label: 'Home', attr: 'data-view-home' }, { label: 'Guide' }], null, null, { omitGroup: true, noHelp: true })}
     <div class="g-page">
       <h1 class="g-title">The Guide</h1>

@@ -2704,7 +2704,7 @@ async function downloadExport() {
     const res = await fetch('/api/export', { headers: { Authorization: `Bearer ${localStorage.getItem('today.token')}` } });
     if (!res.ok) throw new Error('Export failed');
     const blob = await res.blob(); const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = `lifebook-export-${new Date().toISOString().slice(0, 10)}.json`;
+    const a = document.createElement('a'); a.href = url; a.download = `kaya-export-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     toast('Your data is downloading');
   } catch (e) { toast(e.message); }
