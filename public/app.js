@@ -3353,7 +3353,9 @@ function openMessages() {
 // alert persists until each request is actually dealt with (invited/dismissed),
 // not merely seen. (Robin, 2026-10-14.)
 function openRequests() {
-  state.admin = state.admin || {}; state.admin.tab = 'invites';
+  // Land straight on Members → Requests, the segment where join requests live now
+  // (the old 'invites' tab is gone). (Robin, 2026-12-26: the alert opens Requests.)
+  state.admin = state.admin || {}; state.admin.tab = 'members'; state.admin.memberFilter = 'requests'; state.admin.openMember = null;
   openAdmin().catch(() => {});
 }
 // Remove a join request from the list (after inviting them, or to clear spam).
