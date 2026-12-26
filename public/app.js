@@ -13571,6 +13571,7 @@ function renderJournalEntry() {
       ${(n.sharedBy && !n.canEdit) ? '' : `<div class="j-voice"><button type="button" class="ghost j-rec-btn" data-journal-dictate title="Record - speak and it is written up for you"><span class="j-rec-dot"></span><span class="j-rec-lbl">Record</span></button><span class="j-voice-hint">Prefer to talk it out? Tap, speak, then tap to stop - it transcribes and writes up your entry.</span></div>`}
       <div class="note-body">${proseEditor(n.body, 'journal', n.id)}</div>
       ${(n.props && n.props.mode) === 'dailyreview' ? '' : `<div class="j-deeper-bar">
+        ${(n.sharedBy && !n.canEdit) ? '' : `<button type="button" class="ghost j-rec-btn" data-journal-dictate title="Record - speak and it is written up for you"><span class="j-rec-dot"></span><span class="j-rec-lbl">Record</span></button>`}
         ${(n.props && n.props.mode) === 'coaching'
           ? `<button class="add-btn j-coach-btn" data-journal-coach>🧭 Continue session</button>
              <span class="j-deeper-hint">Write your reply above, then continue - the coach reads the whole session and responds. Keep going as long as you like.</span>`
