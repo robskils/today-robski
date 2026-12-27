@@ -10567,7 +10567,7 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
 .tool-foot { margin-top:44px; padding-top:20px; border-top:1px solid var(--k-line); display:flex; }
 .tool-foot-link { background:none; border:0; padding:0; font-family:var(--k-sans); font-weight:500; font-size:14px; letter-spacing:.01em; color:var(--k-goldt); cursor:pointer; }
 .tool-foot-link:hover { color:var(--k-gold); }
-.mail-tb-write { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.22em; text-transform:uppercase; padding:12px 17px; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
+.mail-tb-write { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.22em; text-transform:uppercase; padding:12px 17px; cursor:pointer; white-space:nowrap; flex:1 1 0; }
 .mail-tb-write:hover { background:color-mix(in oklab,var(--accent),var(--ink) 16%); }
 .mail-tb-searchbtn.on { border-color:var(--accent); color:var(--accent); }
 .mail-srch { margin:12px 0 2px; padding:16px 18px; background:var(--card); display:flex; flex-direction:column; gap:14px; }
