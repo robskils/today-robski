@@ -309,6 +309,15 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && capState().open && !document.getElementById('flyer')) { ev.preventDefault(); capCancel(); return; }
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && state.notepad && state.notepad.open) { ev.preventDefault(); toggleNotepad(false); } });
+// A click anywhere outside the open Notepad folds it away, like Esc. The panel
+// itself and the open toggle are spared - the toggle's own click closes it, so
+// letting this fire there would reopen it. (Robin, 2026-12-27.)
+document.addEventListener('pointerdown', (ev) => {
+  const np = notepadState(); if (!np.open) return;
+  const t = ev.target; if (!t || !t.closest) return;
+  if (t.closest('#notepad-panel') || t.closest('[data-notepad-open]')) return;
+  toggleNotepad(false);
+});
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && state.home && state.home.newMenu) { ev.preventDefault(); state.home.newMenu = false; try { renderNewPop(); renderNav(); } catch {} } });
 // §24 The Today location editor: Enter sets the typed city, Escape closes it.
 document.addEventListener('keydown', (ev) => { const i = ev.target; if (i && i.matches && i.matches('[data-home-loc-input]')) { if (ev.key === 'Enter') { ev.preventDefault(); setHomePlace(i.value); } else if (ev.key === 'Escape') { ev.preventDefault(); if (state.home) state.home.locEdit = false; renderHome(); } } });
@@ -5740,25 +5749,27 @@ function knavGroups() {
   ] : [];
   // §71 (Robin, 2026-11-05): Mail · Calendar · Tasks · Notes left the groups and
   // stand in the bar as one-click primaries.
-  // Six groups in the rail's 2-up grid (Robin, 2026-12-24): Spaces · My Life /
-  // Inspire · Money / Insight · Reviews. The old "Tools" umbrella is gone - its
+  // Six groups in the rail's 2-up grid (Robin, 2026-12-27): Spaces · My Life /
+  // Money · Reviews / Inspire · Insight. The old "Tools" umbrella is gone - its
   // rows became four of these groups. Each tab opens a page: My Life and Inspire
   // are card grids (renderGroupPage); Spaces, Money, Insight and Reviews have
   // their own pages. Array order is the grid's reading order (fills row by row).
+  // Reviews is its own module toggle; when off it falls out of the grid (null,
+  // filtered below) and the rows beneath close up. It sits at position 4 so the
+  // reading order is Spaces·My Life / Money·Reviews / Inspire·Insight.
+  // (Robin, 2026-11-12 / 2026-12-24 / 2026-12-27.)
   const groups = [
     { id: 'spaces', label: 'Spaces', about: 'Each part of your life', attr: 'data-open-areas', tools: areaTools },
     { id: 'mylife', label: 'My Life', about: 'Your days and how they go', attr: 'data-open-mylife', tools: [
       ['Routines', 'data-open-practices', ''], ['Day Planner', 'data-open-today', ''], ['Goals', 'data-open-goals', ''], ['Bucket list', 'data-open-bucketlist', ''] ] },
-    { id: 'inspire', label: 'Inspire', about: 'To read, watch and explore', attr: 'data-open-inspire', tools: [
-      [rwName(), 'data-open-readwatch', ''], ['Local Events', 'data-open-discover', ''], ['The Exchange', 'data-open-exchange', ''] ] },
     { id: 'money', label: 'Money', about: 'Your money at a glance', attr: 'data-open-money', tools: [
       ['Overview', 'data-open-money', ''], ['Spending', 'data-open-financial data-fin-tab="spending"', ''], ['Investments', 'data-open-financial data-fin-tab="portfolio"', ''], ['Advice', 'data-open-financial data-fin-tab="advice"', ''] ] },
+    modOn('reviews') ? { id: 'reviews', label: 'Reviews', about: 'Look back and take stock', attr: 'data-open-reviews-tool', tools: revTools } : null,
+    { id: 'inspire', label: 'Inspire', about: 'To read, watch and explore', attr: 'data-open-inspire', tools: [
+      [rwName(), 'data-open-readwatch', ''], ['Local Events', 'data-open-discover', ''], ['The Exchange', 'data-open-exchange', ''] ] },
     { id: 'inner', label: 'Insight', about: 'Room for the rest of you', attr: 'data-open-wellbeing', tools: [
       ['Overview', 'data-open-wellbeing', ''], ['Spirit Cards', 'data-spirit-open', ''], ['I Ching', 'data-open-iching', ''], ['Tarot', 'data-open-tarot', ''], ['Horoscope', 'data-open-horo', ''], ['Journal', 'data-open-journal', ''], ['Dreams', 'data-open-dreams', ''], ['Coaching', 'data-open-coaching', ''], ['Compass', 'data-open-compass', ''], ['Insights', 'data-open-insights', ''] ] },
-  ];
-  // Reviews is its own module toggle; when off it drops out of the nav entirely
-  // (as its rows used to leave the old Tools group). (Robin, 2026-11-12 / 2026-12-24.)
-  if (modOn('reviews')) groups.push({ id: 'reviews', label: 'Reviews', about: 'Look back and take stock', attr: 'data-open-reviews-tool', tools: revTools });
+  ].filter(Boolean);
   return groups;
 }
 // Which group the current view belongs to, so its name shows ink in the top line.
