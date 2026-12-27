@@ -8211,19 +8211,34 @@ function homeMsgAlertHtml() {
     <span class="hma-go" aria-hidden="true">→</span>
   </button>`;
 }
+// How far the owner has X-ed away the Today invite-request alert: the highest
+// request id they hid. A newer request (higher id) brings it back. This only
+// hides the Today surface - the requests stay in Admin until actually handled.
+function reqHiddenMax() { try { return Number(localStorage.getItem('life.reqHiddenMax')) || 0; } catch { return 0; } }
+function hideReqAlert() {
+  const reqs = (state.inviteReq && state.inviteReq.requests) || [];
+  const ids = reqs.map((x) => Number(x.id)).filter(Boolean);
+  const mx = ids.length ? Math.max(...ids) : ((state.inviteReq && state.inviteReq.count) || 0);
+  try { localStorage.setItem('life.reqHiddenMax', String(mx)); } catch {}
+  renderHomeSoon();
+}
 // Admin-only: a new invite request wants your attention. Sits at the top of Home
 // alongside the message alert. Owner only for now; other admins later. (Robin.)
+// The ✕ hides it from Today without dismissing the request (Robin, 2026-12-27).
 function homeReqAlertHtml() {
   if (!(state.me && state.me.id === 1)) return '';
   const r = state.inviteReq; const n = (r && r.count) || 0;
   if (!n) return '';
+  const ids = ((r.requests) || []).map((x) => Number(x.id)).filter(Boolean);
+  const maxId = ids.length ? Math.max(...ids) : 0;
+  if (maxId && maxId <= reqHiddenMax()) return '';   // hidden from Today until a newer request arrives
   const first = (r.requests && r.requests[0] && r.requests[0].name) || '';
   const title = n > 1 ? `${n} new invite requests` : (first ? `${esc(first)} wants to join Kaya` : 'New invite request');
   const sub = n > 1 ? 'People asking to join · tap to see' : 'Someone wants an invite · tap to see';
   return `<button class="home-msgalert home-reqalert" data-open-requests>
     <span class="hma-ic">✦</span>
     <span class="hma-body"><span class="hma-t">${title}</span><span class="hma-sub">${sub}</span></span>
-    <span class="hma-go" aria-hidden="true">→</span>
+    <span class="hma-x" data-req-hide role="button" tabindex="0" title="Hide from Today" aria-label="Hide from Today">✕</span>
   </button>`;
 }
 // The "Getting started" card on Home: the single, low-friction doorway into the
@@ -31769,7 +31784,8 @@ document.addEventListener('click', (e) => {
   { const mr = t.closest('[data-mp-react]'); if (mr) { mpReact(mr.dataset.mpReact); return; } }
   { const mt = t.closest('[data-mp-turn]'); if (mt) { mpTurnInto(mt.dataset.mpTurn); return; } }
   if (t.closest('[data-open-messages]') && !t.closest('[data-msg-arrival-dismiss]')) { openMessages(); return; }
-  if (t.closest('[data-open-requests]')) { openRequests(); return; }
+  if (t.closest('[data-open-requests]') && !t.closest('[data-req-hide]')) { openRequests(); return; }
+  { const rh = t.closest('[data-req-hide]'); if (rh) { e.preventDefault(); hideReqAlert(); return; } }
   { const dz = t.closest('[data-shared-dismiss]'); if (dz) { const id = dz.getAttribute('data-shared-dismiss'); const arr = state.sharesDismissed = (state.sharesDismissed || []); if (!arr.map(String).includes(String(id))) arr.push(id); renderHome(); api('/api/shared/dismiss', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {}); return; } }
   // §70 The feed: filter chips, "mark all seen", and the "what next" prompt.
   { const ff = t.closest('[data-feed-filter]'); if (ff) { e.preventDefault(); state.home = state.home || {}; state.home.feedF = ff.dataset.feedFilter; renderHome(); return; } }
