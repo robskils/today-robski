@@ -10563,6 +10563,17 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
 .tool-foot-link:hover { color:var(--k-gold); }
 .mail-tb-write { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.22em; text-transform:uppercase; padding:12px 17px; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
 .mail-tb-write:hover { background:color-mix(in oklab,var(--accent),var(--ink) 16%); }
+.mail-tb-searchbtn.on { border-color:var(--accent); color:var(--accent); }
+.mail-srch { margin:12px 0 2px; padding:16px 18px; background:var(--card); display:flex; flex-direction:column; gap:14px; }
+.mail-srch-fields { display:flex; flex-wrap:wrap; gap:12px 28px; }
+.mail-srch-f { display:flex; flex-direction:column; gap:5px; flex:1 1 220px; min-width:0; }
+.mail-srch-l { font-family:var(--msans); font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); }
+.mail-srch-f .cx-search { width:auto; }
+.mail-srch-foot { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.mail-srch-where { font-family:var(--msans); font-size:13px; color:var(--ink-2); }
+.mail-srch-acts { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.mail-srch-go { background:var(--accent); color:var(--accent-ink); border:0; font-family:var(--msans); font-weight:500; font-size:11px; letter-spacing:.22em; text-transform:uppercase; padding:11px 20px; cursor:pointer; white-space:nowrap; }
+.mail-srch-go:hover { background:color-mix(in oklab,var(--accent),var(--ink) 16%); }
 
 /* The folder/pile selector: a grid of individual filled buttons, not plain text -
    each pile is its own tile with its count, the open one lifted and gold-rimmed with
@@ -14317,8 +14328,8 @@ body.mailsheet-open { overflow:hidden; }
      open) over the scrolling message list, with "Mail settings" pinned at the foot. In
      reading mode the title and search give way so the piles sit at the very top. */
   .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-left:16px; padding-right:20px; border-right:1px solid var(--k-line); }
-  .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow { flex:0 0 auto; }
-  .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow { display:none; }
+  .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow, .mail-twopane .mail-srch { flex:0 0 auto; }
+  .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow, .mail-twopane.reading .mail-srch { display:none; }
   .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding:16px 12px 20px; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the

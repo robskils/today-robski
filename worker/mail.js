@@ -210,16 +210,28 @@ async function imapOpen(env, acct) {
     // verification" matches a subject like "Kinesis - Account Verification" where
     // the words aren't adjacent. CHARSET UTF-8 first for accented terms, falling
     // back to a plain search if the server rejects the charset.
-    async search(q, limit) {
+    async search(opts, limit) {
       // 45s, not the usual 20: a body SEARCH over a big folder legitimately takes
       // half a minute, and timing it out returns an empty folder rather than an
       // error - which reads as "nothing found".
-      const words = String(q || '').trim().split(/\s+/).filter(Boolean);
-      // Each word: subject OR from OR to OR cc OR body - so a recipient's name finds
-      // the mail you SENT them, not only mail from them. Concatenated words are ANDed.
-      const crit = words.length
-        ? words.map((w) => `OR SUBJECT ${imapStr(w)} OR FROM ${imapStr(w)} OR TO ${imapStr(w)} OR CC ${imapStr(w)} BODY ${imapStr(w)}`).join(' ')
-        : `TEXT ${imapStr(q)}`;
+      // opts is either a plain query string (legacy single box - searches every
+      // field) or { q, from, text } from the advanced search: a sender box and/or
+      // a content box, combined. (Robin, 2026-12-27.)
+      const o = (typeof opts === 'string') ? { q: opts } : (opts || {});
+      const fromWords = String(o.from || '').trim().split(/\s+/).filter(Boolean);
+      const broad = !o.from && !o.text && !!o.q;   // the legacy single box searches every field
+      const content = String(o.text || (o.from ? '' : o.q) || '').trim();
+      const contentWords = content.split(/\s+/).filter(Boolean);
+      const parts = [];
+      // Content words: the message itself - subject OR body. The legacy single box
+      // also matches sender/recipients, so a name typed into it finds their mail too.
+      for (const w of contentWords) parts.push(broad
+        ? `OR SUBJECT ${imapStr(w)} OR FROM ${imapStr(w)} OR TO ${imapStr(w)} OR CC ${imapStr(w)} BODY ${imapStr(w)}`
+        : `OR SUBJECT ${imapStr(w)} BODY ${imapStr(w)}`);
+      // Sender words: each ANDed as FROM, so the whole name/address must match.
+      for (const w of fromWords) parts.push(`FROM ${imapStr(w)}`);
+      if (!parts.length) return [];
+      const crit = parts.join(' ');
       let s = await cmd(`UID SEARCH CHARSET UTF-8 ${crit}`, 45000);
       if (!s.ok) s = await cmd(`UID SEARCH ${crit}`, 45000);
       const raw = (s.lines.find((l) => /^\* SEARCH/i.test(l)) || '').replace(/^\* SEARCH/i, '').trim();
@@ -1226,6 +1238,13 @@ export async function handleMail(request, env, url, json, err) {
       const flagged = url.searchParams.get('flagged') === '1';   // Starred view
       const unseen = url.searchParams.get('unseen') === '1';      // Unread view
       const q = (url.searchParams.get('q') || '').trim();
+      const from = (url.searchParams.get('from') || '').trim();
+      const text = (url.searchParams.get('text') || '').trim();
+      // The advanced search sends `from` (sender) and/or `text` (content); the
+      // legacy single box still sends `q`. Gmail gets one query string (its own
+      // syntax); the generic IMAP search gets the structured object. (Robin, 2026-12-27.)
+      const gmailQ = from ? `from:(${from})${text ? ` ${text}` : ''}` : (text || q);
+      const searchArg = { q, from, text };
       const limit = Number(url.searchParams.get('limit')) || 40;
       const offset = Number(url.searchParams.get('offset')) || 0;
       const blocked = new Set(blockedList(acct).map(normAddr));
@@ -1235,7 +1254,7 @@ export async function handleMail(request, env, url, json, err) {
         // Search sweeps every folder (Inbox, Archive/All Mail, Sent, Trash, custom
         // labels) EXCEPT Spam/Junk, newest first, de-duped by Message-ID so Gmail's
         // "All Mail" overlap with Inbox/Sent collapses to one hit.
-        if (q) {
+        if (q || from || text) {
           // Scope a search to ONE folder (e.g. just your Sent mail) when the client
           // asks, instead of the whole-account sweep below. (Robin, 2026-12-11:
           // "can I search just my sent folder".)
@@ -1243,7 +1262,7 @@ export async function handleMail(request, env, url, json, err) {
             const box = await resolveMailbox(im, mailbox);
             const cap = Math.max(limit, 60);
             let msgs = [];
-            if (box && await im.select(box)) msgs = (await im.search(q, cap)).map((mm) => ({ ...mm, mailbox: box }));
+            if (box && await im.select(box)) msgs = (await im.search(searchArg, cap)).map((mm) => ({ ...mm, mailbox: box }));
             msgs.sort((a, c) => new Date(c.date || 0) - new Date(a.date || 0));
             return json({ total: msgs.length, unseen: 0, offset: 0, messages: msgs.slice(0, cap), searchedAll: true, failed: [] }, request);
           }
@@ -1259,7 +1278,7 @@ export async function handleMail(request, env, url, json, err) {
           if (isGmail) {
             const allBox = boxes.find((b) => /\\All/i.test(b.flags || '')) || boxes.find((b) => /All Mail/i.test(b.path || ''));
             if (allBox && await im.select(allBox.path)) {
-              const found = await im.searchGmailRaw(q, cap);
+              const found = await im.searchGmailRaw(gmailQ, cap);
               if (found) {   // null => X-GM-RAW rejected; fall through to the generic sweep
                 const seen = new Set(); const out = [];
                 const add = (list, box) => { for (const m of list) { const k = m.messageId || `${box}:${m.uid}`; if (!seen.has(k)) { seen.add(k); out.push({ ...m, mailbox: box }); } } };
@@ -1268,7 +1287,7 @@ export async function handleMail(request, env, url, json, err) {
                 // email can land in Spam. Each is another quick X-GM-RAW index lookup.
                 for (const re of [/\\Junk/i, /\\Trash/i]) {
                   const box = boxes.find((b) => re.test(b.flags || ''));
-                  if (box && await im.select(box.path)) add((await im.searchGmailRaw(q, cap)) || [], box.path);
+                  if (box && await im.select(box.path)) add((await im.searchGmailRaw(gmailQ, cap)) || [], box.path);
                 }
                 out.sort((a, c) => new Date(c.date || 0) - new Date(a.date || 0));
                 return json({ total: out.length, unseen: 0, offset: 0, messages: out.slice(0, cap), searchedAll: true, failed: [] }, request);
@@ -1300,7 +1319,7 @@ export async function handleMail(request, env, url, json, err) {
             try {
               const t = await im.select(b.path);
               if (!t) continue;
-              const found = await im.search(q, cap);
+              const found = await im.search(searchArg, cap);
               for (const m of found) {
                 const key = m.messageId || `${b.path}:${m.uid}`;
                 if (seen.has(key)) continue; seen.add(key);

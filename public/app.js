@@ -374,7 +374,7 @@ document.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter') return; c
 // Enter in the mail search box runs the search now, rather than waiting for the
 // typing-pause debounce - pressing Enter felt dead before (no handler at all).
 // (Robin, 2026-11-09.)
-document.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' || !ev.target.closest) return; const mq = ev.target.closest('[data-mail-q]'); if (!mq || !state.mail) return; ev.preventDefault(); clearTimeout(window.__mailSearchT); state.mail.query = mq.value; state.mail.limit = 40; loadMessages(true); });
+document.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' || !ev.target.closest) return; const mq = ev.target.closest('[data-mail-q],[data-mail-from],[data-mail-text]'); if (!mq || !state.mail) return; ev.preventDefault(); clearTimeout(window.__mailSearchT); if (mq.matches('[data-mail-from]')) state.mail.fromQuery = mq.value; else if (mq.matches('[data-mail-text]')) state.mail.textQuery = mq.value; else state.mail.query = mq.value; state.mail.limit = 40; loadMessages(true); });
 // A plain Enter in a compose header field (From, To, Cc, Bcc, Subject) must never
 // fire the email. Those are form controls, so a bare Enter implicitly submits the
 // form - picking a From address with Enter sent a half-written message. Mail only
@@ -20584,22 +20584,25 @@ async function loadMessages(quiet, force) {
   state.mail.open = null; state.mail.composing = false; state.mail.selected = new Set(); state.mail.moveMenu = null; state.mail.hover = null;
   const f = mailFolder(); state.mail.mailbox = f.mailbox;
   const q = (state.mail.query || '').trim();
+  const fromQ = (state.mail.fromQuery || '').trim();   // advanced search: sender box
+  const textQ = (state.mail.textQuery || '').trim();   // advanced search: content box
+  const anyQ = q || fromQ || textQ;                    // searching if any box has content
   // A search spans every account, and the worker sweeps every folder - so you find
   // a mail wherever it lives, whatever tab you're on. (Robin, 2026-11-09.)
   // BUT searching from a specific folder tab (Sent, Archive, Spam, Bin) searches
   // JUST that folder - "search just my sent folder". From the inbox or a triage
   // pile it still sweeps everything. (Robin, 2026-12-11.)
-  const scoped = !!q && !!f.mailbox && f.mailbox !== 'INBOX' && !f.local;
-  const all = state.mail.account === 'all' || !!q;
+  const scoped = !!anyQ && !!f.mailbox && f.mailbox !== 'INBOX' && !f.local;
+  const all = state.mail.account === 'all' || !!anyQ;
   const accts = all ? (state.mail.accounts || []) : (state.mail.accounts || []).filter((a) => a.id === state.mail.account);
   const limit = state.mail.limit || 40;
   // Stale-while-revalidate: show the last list for this view instantly, then
   // refresh behind it, so switching folders/accounts or going back feels snappy.
-  const viewKey = `${state.mail.account}|${f.mailbox}|${f.flagged ? 'F' : ''}${f.unseen ? 'U' : ''}|${q}|${limit}`;
+  const viewKey = `${state.mail.account}|${f.mailbox}|${f.flagged ? 'F' : ''}${f.unseen ? 'U' : ''}|${q}|${fromQ}|${textQ}|${limit}`;
   state.mail._viewKey = viewKey;
   state.mail.listCache = state.mail.listCache || {};
   const cached = state.mail.listCache[viewKey];
-  const isDefaultInbox = !q && !f.flagged && !f.unseen && f.mailbox === 'INBOX' && limit <= 40;
+  const isDefaultInbox = !anyQ && !f.flagged && !f.unseen && f.mailbox === 'INBOX' && limit <= 40;
   let painted = false;
   // 1) In-memory cache is freshest within a session (reflects this session's triage).
   if (cached && !quiet) { state.mail.messages = cached; state.mail.error = null; state.mail.acctErrors = []; renderMail(); painted = true; }
@@ -20625,7 +20628,7 @@ async function loadMessages(quiet, force) {
     return;
   }
   // 3) Nothing cached: a loader while the live fetch runs.
-  if (q) state.mail.messages = [];   // nothing stale under a search
+  if (anyQ) state.mail.messages = [];   // nothing stale under a search
   if (!painted) { if (quiet) renderMailList(true); else renderMail(true); }
   state.mail.unseen = {};
   const acctErrors = [];
@@ -20642,7 +20645,7 @@ async function loadMessages(quiet, force) {
   // unfiltered inbox, and leaving them under a search box is exactly what makes
   // search look broken. Worse, a search that errors or times out never replaces
   // them, so the inbox sits there for good, looking like the result.
-  if (!q) for (const mm of (state.mail.messages || [])) (bucket[mm._acct] = bucket[mm._acct] || []).push(mm);
+  if (!anyQ) for (const mm of (state.mail.messages || [])) (bucket[mm._acct] = bucket[mm._acct] || []).push(mm);
   const rebuild = () => {
     let msgs = accts.flatMap((a) => bucket[a.id] || []);
     if (all) msgs = msgs.sort((x, y) => new Date(y.date || 0) - new Date(x.date || 0));
@@ -20656,12 +20659,12 @@ async function loadMessages(quiet, force) {
   };
   const loadOne = async (a) => {
     try {
-      const r = await mailApi(`/messages?account=${a.id}&mailbox=${encodeURIComponent(f.mailbox)}&limit=${limit}${f.flagged ? '&flagged=1' : ''}${f.unseen ? '&unseen=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${scoped ? '&scope=folder' : ''}`);
+      const r = await mailApi(`/messages?account=${a.id}&mailbox=${encodeURIComponent(f.mailbox)}&limit=${limit}${f.flagged ? '&flagged=1' : ''}${f.unseen ? '&unseen=1' : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${fromQ ? `&from=${encodeURIComponent(fromQ)}` : ''}${textQ ? `&text=${encodeURIComponent(textQ)}` : ''}${scoped ? '&scope=folder' : ''}`);
       if (state.mail._gen !== gen) return;
       state.mail.unseen[a.id] = r.unseen || 0;
       // Live IMAP unseen count, kept apart from the cache-poll number so a
       // background /unread refresh can't stomp the stray-unread banner signal.
-      if (f.mailbox === 'INBOX' && !f.flagged && !q) { state.mail.liveUnseen = state.mail.liveUnseen || {}; state.mail.liveUnseen[a.id] = r.unseen || 0; }
+      if (f.mailbox === 'INBOX' && !f.flagged && !anyQ) { state.mail.liveUnseen = state.mail.liveUnseen || {}; state.mail.liveUnseen[a.id] = r.unseen || 0; }
       // A search sweeps every folder, so each hit carries its own mailbox; key by
       // it too, since UIDs are only unique within a mailbox.
       bucket[a.id] = applyMailReads((r.messages || []).map((x) => { const mb = x.mailbox || f.mailbox; return { ...x, _acct: a.id, _acctName: a.name || a.email, _mailbox: mb, _key: `${a.id}:${mb}:${x.uid}` }; }));
@@ -21891,7 +21894,7 @@ function prettyMailbox(p) {
   if (/^INBOX$/i.test(s)) return 'Inbox';
   return s.split(/[/.]/).filter(Boolean).pop() || s;
 }
-const mailSearching = () => !!(state.mail && state.mail.query && state.mail.query.trim());
+const mailSearching = () => !!(state.mail && (((state.mail.query || '').trim()) || ((state.mail.fromQuery || '').trim()) || ((state.mail.textQuery || '').trim())));
 const folderChip = (x) => (mailSearching() && x._mailbox && !/^INBOX$/i.test(x._mailbox)) ? `<span class="mail-folder-chip">${esc(prettyMailbox(x._mailbox))}</span>` : '';
 // One message row. `count` (>1) shows a quiet conversation tally, Spark-style -
 // no chevrons or badges, the thread just reads as one row.
@@ -22156,7 +22159,7 @@ function mailVisibleThreads() {
   let threads = buildThreads(m.messages || []);
   const qf = m.quadFilter;
   // When SEARCHING, show every match - never apply the inbox-triage/bucket filter.
-  const inboxCtx = !m.query && ['inbox', 'unread', 'starred'].includes(m.folder || 'inbox');
+  const inboxCtx = !mailSearching() && ['inbox', 'unread', 'starred'].includes(m.folder || 'inbox');
   if (inboxCtx) {
     if (qf && qf.size) {
       // A bucket view (Urgent / Important / …): its remembered snapshots + any loaded
@@ -22171,13 +22174,18 @@ function mailVisibleThreads() {
   // A search reaches into every bucket, not just the tab you're on: fold in the
   // Urgent / Important / Later emails that match. They're archived, so the server
   // sweep usually finds them too - this guarantees it, deduped. (Robin, 2026-11-09.)
-  if (m.query && m.query.trim()) {
-    const ql = m.query.trim().toLowerCase();
+  if (mailSearching()) {
+    const fromL = (m.fromQuery || '').trim().toLowerCase();
+    const textL = (m.textQuery || m.query || '').trim().toLowerCase();
     const have = new Set((m.messages || []).map((x) => x.messageId || x._key));
     const extra = [];
     for (const quad of ['urgent', 'important', 'chilled']) for (const mm of mailQuadMsgs(quad)) {
       const id = mm.messageId || mm._key; if (have.has(id)) continue;
-      if (`${mailFrom(mm) || ''} ${mm.subject || ''} ${mm.preview || ''}`.toLowerCase().includes(ql)) { have.add(id); extra.push(mm); }
+      const sender = (mailFrom(mm) || '').toLowerCase();
+      const body = `${mm.subject || ''} ${mm.preview || ''}`.toLowerCase();
+      const okFrom = !fromL || sender.includes(fromL);
+      const okText = !textL || body.includes(textL) || sender.includes(textL);
+      if (okFrom && okText) { have.add(id); extra.push(mm); }
     }
     if (extra.length) threads = buildThreads([...(m.messages || []), ...extra]);
   }
@@ -22704,6 +22712,7 @@ function renderMail(loading) {
   const toSort = mailToSortCount();
   const undo = (m.undo && m.undo.label) ? `<div class="mail-undo"><span>${esc(m.undo.label)}</span><button class="mail-undo-btn" data-mail-undo>Undo</button></div>` : '';
   const emptyHtml = !threads.length ? (loading ? '<div class="mail-empty2">Loading…</div>'
+    : mailSearching() ? '<div class="mail-empty2"><div class="mail-empty2-t">No matches.</div><div class="mail-empty2-s">Try a different name or word, or another account.</div></div>'
     : isSort ? '<div class="mail-empty2"><div class="mail-empty2-t">Nothing left to sort.</div><div class="mail-empty2-s">Start with First – it’s waiting for you.</div></div>'
     : '<div class="mail-empty2"><div class="mail-empty2-t">Nothing here.</div><div class="mail-empty2-s">Try another word, or another account.</div></div>') : '';
   const err = m.error
@@ -22735,10 +22744,11 @@ function renderMail(loading) {
             </div>
             <div class="mail-tb-act">
               ${accScope}
-              <div class="mail-tb-search"><input class="cvx-search" data-mail-q type="search" placeholder="${searchPlaceholder}" value="${esc(m.query || '')}" autocomplete="off"></div>
+              <button class="cx-searchbtn mail-tb-searchbtn${m.searchOpen ? ' on' : ''}" data-mail-search-toggle title="Search your mail" aria-label="Search your mail" aria-expanded="${m.searchOpen ? 'true' : 'false'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg><span>Search</span></button>
               <button class="mail-tb-write" data-mail-compose>Write</button>
             </div>
           </div>
+          ${m.searchOpen ? mailSearchRowHtml() : ''}
           ${mailPilesRowHtml()}
           ${err}
           <div class="mail-listcol">
@@ -22761,6 +22771,22 @@ function renderMail(loading) {
     ${m.taskMenu ? mailTaskMenuHtml() : ''}`;
   if (_mailListScroll != null) { const el = document.querySelector('.mail-listpane'); if (el) el.scrollTop = _mailListScroll; }
   if (m.open && m.open.html && !m.plain && !m.translated) { const f = document.getElementById('mail-body-frame'); if (f) f.srcdoc = wrapEmailHtml(m.open.html, mailImagesBlocked(m.open)); }
+}
+// The advanced mail search: a second row under the title, opened by the search
+// icon. A sender box and/or a content box - fill either or both. Replaces the old
+// single box, which could only ever match one term at a time. (Robin, 2026-12-27.)
+function mailSearchRowHtml() {
+  const m = state.mail;
+  const scope = { sent: 'Sent', archive: 'Archive', spam: 'Spam', trash: 'Bin' }[mailFolder().key];
+  const where = scope ? `just ${scope}` : 'all your mail, every folder';
+  const has = !!((m.fromQuery || '').trim() || (m.textQuery || '').trim() || (m.query || '').trim());
+  return `<div class="mail-srch">
+    <div class="mail-srch-fields">
+      <label class="mail-srch-f"><span class="mail-srch-l">From</span><span class="cx-search"><input data-mail-from type="search" placeholder="who it's from" value="${esc(m.fromQuery || '')}" autocomplete="off" spellcheck="false"></span></label>
+      <label class="mail-srch-f"><span class="mail-srch-l">Contains</span><span class="cx-search"><input data-mail-text type="search" placeholder="words in the message" value="${esc(m.textQuery || '')}" autocomplete="off" spellcheck="false"></span></label>
+    </div>
+    <div class="mail-srch-foot"><span class="mail-srch-where">Searches ${where}</span><span class="mail-srch-acts">${has ? '<button type="button" class="ghost mail-srch-clear" data-mail-search-clear>Clear</button>' : ''}<button type="button" class="mail-srch-go" data-mail-search-run>Search</button></span></div>
+  </div>`;
 }
 
 // The full add-task form markup (area, priority, duration, surface-on, repeat,
@@ -31507,6 +31533,8 @@ document.addEventListener('input', (e) => {
   // Live search: refresh only the list (quiet), so the box you're typing in is
   // never rebuilt and keeps focus. Debounced so it fires when you pause.
   if (e.target.matches('[data-mail-q]')) { state.mail.query = e.target.value; clearTimeout(window.__mailSearchT); window.__mailSearchT = setTimeout(() => { state.mail.limit = 40; loadMessages(true); }, 500); }
+  if (e.target.matches('[data-mail-from]')) { state.mail.fromQuery = e.target.value; clearTimeout(window.__mailSearchT); window.__mailSearchT = setTimeout(() => { state.mail.limit = 40; loadMessages(true); }, 500); }
+  if (e.target.matches('[data-mail-text]')) { state.mail.textQuery = e.target.value; clearTimeout(window.__mailSearchT); window.__mailSearchT = setTimeout(() => { state.mail.limit = 40; loadMessages(true); }, 500); }
   if (e.target.matches('[data-notes-q]')) { const s = e.target.selectionStart; state.notesQuery = e.target.value; renderNotesList(); const i = document.querySelector('[data-notes-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
   if (e.target.matches('[data-tables-q]')) { const s = e.target.selectionStart; state.tablesQuery = e.target.value; renderTablesList(); const i = document.querySelector('[data-tables-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
   if (e.target.matches('[data-areas-q]')) { const s = e.target.selectionStart; state.areasQuery = e.target.value; renderAreasList(); const i = document.querySelector('[data-areas-q]'); if (i) { i.focus(); try { i.setSelectionRange(s, s); } catch {} } return; }
@@ -32431,6 +32459,9 @@ document.addEventListener('click', (e) => {
   const mclose = t.closest('[data-mail-closemsg]'); if (mclose) { e.preventDefault(); if (state.mail) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); } return; }
   const mo = t.closest('[data-mail-open]'); if (mo) { if (mo.classList.contains('mail-ident') && window.getSelection && String(window.getSelection()).trim()) return; if (Date.now() - mailTapOpenedAt < 600) return; if (Date.now() - mailDragSuppressClick < 400) return; if (state.mail.selected && state.mail.selected.size) { mailToggleSelect(mo.dataset.mailOpen); return; } if (mo.classList.contains('mail-conv2-it') && state.mail.open && state.mail.open._key === mo.dataset.mailOpen) return; if (state.mail.open && state.mail.open._key === mo.dataset.mailOpen) { const _restore = pinMailHeader(mo.dataset.mailOpen, mo); state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); _restore(); return; } openMessage(mo.dataset.mailOpen); return; }
   if (t.closest('[data-mail-back]')) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); return; }
+  if (t.closest('[data-mail-search-toggle]')) { state.mail.searchOpen = !state.mail.searchOpen; renderMail(); if (state.mail.searchOpen) { const el = document.querySelector('[data-mail-from]'); if (el) el.focus(); } return; }
+  if (t.closest('[data-mail-search-run]')) { clearTimeout(window.__mailSearchT); const ff = document.querySelector('[data-mail-from]'); const tf = document.querySelector('[data-mail-text]'); if (ff) state.mail.fromQuery = ff.value; if (tf) state.mail.textQuery = tf.value; state.mail.query = ''; state.mail.limit = 40; loadMessages(true); return; }
+  if (t.closest('[data-mail-search-clear]')) { state.mail.fromQuery = ''; state.mail.textQuery = ''; state.mail.query = ''; state.mail.limit = 40; renderMail(); loadMessages(true); return; }
   if (t.closest('[data-mail-compose]')) { startCompose(); return; }
   if (t.closest('[data-mail-stray-hide]')) { state.mail.strayHidden = state.mail._stray || 0; renderMail(); return; }
   if (t.closest('[data-mail-reconcile]')) { mailReconcileUnread(); return; }
