@@ -14330,12 +14330,14 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-split { display:grid; grid-template-columns:clamp(320px,34%,460px) minmax(0,1fr); align-items:stretch; gap:0; flex:1 1 auto; min-height:0; }
   .mail-twopane .mail-ar { margin:0; }
 
-  /* Left column: a fixed header (the piles, plus the title + search when no message is
-     open) over the scrolling message list, with "Mail settings" pinned at the foot. In
-     reading mode the title and search give way so the piles sit at the very top. */
+  /* Left column: a fixed header (the account/search/write row + piles) over the scrolling
+     message list, with "Mail settings" pinned at the foot. The controls and the advanced
+     search panel stay put in reading mode too, so the row is always reachable (Robin,
+     2026-12-27: "we can have All Accounts, Search and Write on this screen too"); only the
+     legacy Cormorant search row gives way. */
   .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-left:16px; padding-right:20px; border-right:1px solid var(--k-line); }
   .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow, .mail-twopane .mail-srch { flex:0 0 auto; }
-  .mail-twopane.reading .mail-titleblock, .mail-twopane.reading .mail-searchrow, .mail-twopane.reading .mail-srch { display:none; }
+  .mail-twopane.reading .mail-searchrow { display:none; }
   .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding:16px 12px 20px; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the
