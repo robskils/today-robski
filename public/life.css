@@ -10549,8 +10549,14 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
    Write content-sized at the right; align-items:flex-end lines up the two underlines and the
    button's foot. (Robin, 2026-12-22: same row, then "all accounts a bit narrower, search a
    little bit wider".) */
-.mail-tb-act { display:flex; align-items:flex-end; gap:10px; flex-wrap:nowrap; padding-bottom:6px; }
-.mail-tb-acctsel { border:0; border-bottom:1px solid var(--line); background:none; padding:8px 12px 8px 12px; font-family:var(--msans); font-size:15px; color:var(--ink); cursor:pointer; max-width:none; flex:2 1 0; min-width:0; }
+.mail-tb-act { display:flex; align-items:flex-end; gap:8px; flex-wrap:nowrap; padding-bottom:6px; }
+/* The account / search / write controls share the piles' 3-column rhythm: equal
+   flex basis + the same 8px gap line each one up over the pile tile below it. With
+   a single account (no scope select) the two that remain split the row cleanly.
+   (Robin, 2026-12-27: "make the top 3 the same width as the ones underneath".) */
+.mail-tb-act > * { flex:1 1 0; min-width:0; }
+.mail-tb-acctsel { border:0; border-bottom:1px solid var(--line); background:none; padding:8px 12px 8px 12px; font-family:var(--msans); font-size:15px; color:var(--ink); cursor:pointer; max-width:none; min-width:0; }
+.mail-tb-searchbtn { justify-content:center; }
 /* The search keeps the Cormorant-underline style (Rule 20); it just lives in the row now,
    and shrinks to whatever the row leaves it so the three controls stay on one line. */
 .mail-tb-search { flex:3 1 0; min-width:0; border-bottom:1px solid var(--line); }
