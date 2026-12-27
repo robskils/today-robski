@@ -6012,24 +6012,14 @@ function navGroupsHtml(v) {
   // ── Contents overlay (groups only; a quiet utility footer) ──
   let contents = '';
   if (kn.contents) {
-    // The mobile Menu lists the groups in Robin's order: My Life, Spaces, Inspire,
-    // Money, Insight, Reviews - distinct from the desktop bar. The six groups
-    // lead with My Life (2026-12-24), so the daily-tools band sits under a
-    // day-to-day heading. The Roman numerals follow this order.
-    const MOB_GROUP_ORDER = ['mylife', 'spaces', 'inspire', 'money', 'inner', 'reviews'];
-    const mobGroups = [...groups].sort((a, b) => {
-      const ia = MOB_GROUP_ORDER.indexOf(a.id), ib = MOB_GROUP_ORDER.indexOf(b.id);
-      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    });
-    // The daily tools as big one-tap buttons - so a phone, whose bottom bar only
-    // holds five, reaches them all. (Robin, 2026-11-05; Tables joined them 2026-12-24
-    // when the Tools group that used to carry it went away.) On a phone they lead
-    // the first group (knav-tools-prims); on desktop they stay at the top of the
-    // Menu (knav-prims-top). CSS shows one or the other per breakpoint.
+    // The Menu mirrors the bar's methodology: the one-tap primaries are their own
+    // section at the top (knav-prims-top, desktop and mobile alike), then the groups
+    // in the bar's own order - Spaces, My Life, Money, Reviews, Inspire, Insight - no
+    // longer re-sorted or carrying the primaries inside the first group. (Robin,
+    // 2026-12-27: "the mobile menu needs to match the current menu methodology".)
     const cPrims = mobilePrimsHtml((v && v.type) || '', true);
-    const cols = mobGroups.map((g, i) => `<div class="knav-c-group">
+    const cols = groups.map((g, i) => `<div class="knav-c-group">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
-      ${i === 0 ? `<div class="knav-c-prims knav-tools-prims">${cPrims}</div>` : ''}
       <div class="knav-c-tools">${g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
     </div>`).join('');
     contents = `<div class="knav-contents">

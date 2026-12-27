@@ -11360,13 +11360,13 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 .knav-c-prim { border:1px solid var(--k-gold); background:none; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:15px; color:var(--k-ink); padding:15px 10px; text-align:center; transition:border-color .16s,color .16s,background .16s; }
 .knav-c-prim:hover { border-color:var(--k-goldt); color:var(--k-goldt); }
 .knav-c-prim.here { background:var(--k-gold); border-color:var(--k-gold); color:var(--k-ongold); }
-/* Mobile only: the six one-tap primaries lead the Menu's Tools group and repeat on
-   Today under the tabs. On desktop they stay at the top of the Menu (knav-prims-top)
-   and neither mobile copy shows. (Robin, 2026-12-09.) */
-.knav-tools-prims, .home-mob-prims, .home-mob-tools { display:none; }
+/* The one-tap primaries are their own section at the top of the Menu, the same on
+   desktop and mobile (knav-prims-top), mirroring the bar: primaries, then the groups.
+   They also repeat on Today under the tabs (home-mob-prims). (Robin, 2026-12-27:
+   the mobile menu should match the current menu methodology.) */
+.home-mob-prims, .home-mob-tools { display:none; }
 @media (max-width:820px){
-  .knav-prims-top { display:none; }
-  .knav-tools-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0 2px; }
+  .knav-prims-top { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
   .home-mob-tools { display:block; margin-top:34px; }
   .home-mob-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 4px; }
 }
