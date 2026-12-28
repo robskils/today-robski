@@ -1488,6 +1488,7 @@ function mobileBackHtml() {
   return navHist.length ? '<button class="knav-back mtop-back" data-nav-back title="Back" aria-label="Back">‹</button>' : '';
 }
 function openView(v) {
+  hideBubble();   // never let the selection bubble survive a navigation (Robin, 2026-12-28)
   switch (v.type) {
     case 'tasks': return openTasks(); case 'taskcard': return openTaskCard(v.id);
     case 'calendar': return openCalendar(); case 'mail': return openMail(v.open); case 'today': return openToday(); case 'tracker': return openTracker();
@@ -23148,6 +23149,7 @@ async function unfav(id) {
   try { await api(`/api/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ props: { fav: false } }) }); } catch (e) { toast(e.message); }
 }
 function rerenderCurrent() {
+  hideBubble();   // the pane is about to be rebuilt; a stale selection bubble must not linger
   const v = state.view.type;
   if (v === 'tasks') renderTasks(); else if (v === 'note') renderNote();
   else if (v === 'table') renderTable(); else if (v === 'tables') openTablesList();
@@ -35948,6 +35950,12 @@ function ensureBubble() {
     <button data-fmt="link" title="Add link">&#8599;</button>`;
   document.body.appendChild(b); return b;
 }
+// Force the selection bubble away. It lives on <body> and otherwise only re-checks
+// itself on selectionchange, so anything that moves you on WITHOUT changing the
+// selection - switching tab, opening another page - would strand it mid-screen.
+// Callers: any press outside a prose editor, and every navigation. (Robin,
+// 2026-12-28: "rogue floating style menu gets stuck middle of the screen".)
+function hideBubble() { const b = document.getElementById('bubble'); if (b) b.hidden = true; }
 function activeProse() {
   const sel = window.getSelection(); if (!sel || !sel.rangeCount) return null;
   let n = sel.getRangeAt(0).startContainer; n = n.nodeType === 1 ? n : n.parentElement;
@@ -36151,8 +36159,15 @@ document.addEventListener('toggle', (e) => {
 }, true);
 document.addEventListener('selectionchange', positionBubble);
 document.addEventListener('mousedown', (e) => {
-  const fb = e.target.closest && e.target.closest('#bubble [data-fmt]');
-  if (fb) { e.preventDefault(); applyFmt(fb.dataset.fmt); }
+  if (!e.target || !e.target.closest) return;
+  const fb = e.target.closest('#bubble [data-fmt]');
+  if (fb) { e.preventDefault(); applyFmt(fb.dataset.fmt); return; }
+  // A press anywhere that isn't the bubble itself or inside a prose editor
+  // dismisses it at once - a click on a tab, the nav, or empty space no longer
+  // strands it. A press inside .prose keeps it (selectionchange then repositions
+  // or hides as the selection changes). (Robin, 2026-12-28.)
+  if (e.target.closest('#bubble') || e.target.closest('.prose')) return;
+  hideBubble();
 });
 // A new line should start clean: after Enter, drop any inherited bold/italic and
 // turn a continued heading or quote back into a normal paragraph, so formatting
