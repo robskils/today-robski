@@ -13189,7 +13189,7 @@ body.night .av4-search, :root[data-theme='dark'] .av4-search { background:var(--
 /* The tab bar pins flush under the header when you scroll - no gap above it.
    top tracks the real header height (--navh), not a fixed 68px that mismatched
    the shorter mobile header. (Robin, 2026-11-11.) */
-.av4-tabs { position:sticky; top:var(--navh,68px); z-index:10; background:var(--k-bg); margin-top:0; border-bottom:1px solid var(--k-line); display:flex; flex-wrap:wrap; gap:0 clamp(20px,3vw,44px); align-items:flex-end; }
+.av4-tabs { position:sticky; top:var(--navh,68px); z-index:10; background:var(--k-bg); margin-top:0; border-bottom:1px solid var(--k-line); display:flex; flex-wrap:wrap; gap:0 clamp(14px,2vw,28px); align-items:flex-end; }
 /* On a phone the seven-tab row wraps into an untidy block, so it becomes a dropdown
    (starts on "Latest", which shows the whole Space, newest first). (Robin, 2026-11-27.) */
 .av4-tabsel { display:none; }
@@ -13198,11 +13198,11 @@ body.night .av4-search, :root[data-theme='dark'] .av4-search { background:var(--
   .av4-tabsel { display:block; width:100%; box-sizing:border-box; position:sticky; top:var(--navh,68px); z-index:10; margin:14px 0 18px; background:var(--k-bg); color:var(--k-ink); border:1px solid var(--k-line); border-radius:0; padding:13px 46px 13px 15px; font-family:var(--k-serif); font-weight:500; font-size:20px; line-height:1.2; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23c79a40' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6.5l4 4 4-4'/></svg>"); background-repeat:no-repeat; background-position:right 15px center; background-size:15px; }
   .av4-tabsel:focus { outline:none; border-color:var(--k-gold); }
 }
-.av4-tab { display:flex; align-items:baseline; gap:8px; padding:18px 0 14px; border-bottom:2px solid transparent; margin-bottom:-1px; cursor:pointer; white-space:nowrap; color:var(--k-mute); transition:color .2s ease; }
+.av4-tab { display:flex; align-items:baseline; gap:6px; padding:18px 0 14px; border-bottom:2px solid transparent; margin-bottom:-1px; cursor:pointer; white-space:nowrap; color:var(--k-mute); transition:color .2s ease; }
 .av4-tab:hover { color:var(--k-ink); }
 .av4-tab.on { color:var(--k-ink); border-bottom-color:var(--k-gold); }
-.av4-tab-num { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:16px; color:var(--k-gold); }
-.av4-tab-l { font-family:var(--k-sans); font-weight:500; font-size:17px; }
+.av4-tab-num { font-family:var(--k-serif); font-style:italic; font-weight:300; font-size:15px; color:var(--k-gold); }
+.av4-tab-l { font-family:var(--k-sans); font-weight:500; font-size:16px; }
 .av4-tab-n { font-family:var(--k-sans); font-weight:600; font-size:12.5px; color:var(--k-goldt); }
 .av4-content { animation:kfade .35s ease; margin-top:clamp(22px,2.6vw,34px); }
 .av4-pane { padding:30px 0 28px; }

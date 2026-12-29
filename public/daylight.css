@@ -580,7 +580,7 @@ body[data-view="tracker"] .trk-prow:has(.trk-grip) .trk-play ~ .trk-editp { marg
 @media (max-width:767px) { [data-open-today] { display:none !important; } }
 
 /* A Space's tab bar: frosted glass, with room around the tabs. */
-:root[data-light] .av4-tabs { background:var(--glass-card); border:1px solid var(--glass-edge); padding:0 20px; -webkit-backdrop-filter:blur(22px) saturate(1.7); backdrop-filter:blur(22px) saturate(1.7); }
+:root[data-light] .av4-tabs { background:var(--glass-card); border:1px solid var(--glass-edge); padding:0 16px; -webkit-backdrop-filter:blur(22px) saturate(1.7); backdrop-filter:blur(22px) saturate(1.7); }
 
 /* Today's calendar: event names in the serif, larger now there's room. */
 .home-cal-t { font-family:'Cormorant Garamond',serif; font-weight:500; font-size:25px; line-height:1.2; }
