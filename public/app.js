@@ -8565,20 +8565,8 @@ function lifebookFeedInner() {
   const dismissed = lbDismissedMap();
   const gone = (k) => Object.prototype.hasOwnProperty.call(dismissed, k);
   const items = [];   // { ts, html }
-  // Two-factor reminder: as the three-month deadline nears, warn in the feed so it
-  // never comes as a surprise when it becomes required. Sits at the top, not
-  // dismissible (it's a security deadline); it disappears the moment 2FA is on, and
-  // past 90 days the full-screen step takes over. (Robin, 2026-10-15.)
-  if (state.me && !state.me.totp_enabled && state.me.created_at) {
-    const daysLeft = Math.ceil(90 - (Date.now() - Date.parse(state.me.created_at)) / 86400000);
-    if (daysLeft > 0 && daysLeft <= 30) {
-      const when = daysLeft <= 1 ? 'required by tomorrow' : `required in ${daysLeft} days`;
-      items.push({ ts: Date.now() + 10000, html:
-        `<div class="lb-item lb-click" data-lb-2fa role="button" tabindex="0" title="Set up two-factor authentication">
-          <span class="lb-ic">🔐</span>
-          <span class="lb-b"><span class="lb-t">Turn on two-factor authentication</span><span class="lb-m">A second lock for your Kaya - ${when}. It takes about a minute.</span></span></div>` });
-    }
-  }
+  // Two-factor is optional, with no deadline, so the feed never nags about it or counts
+  // down to a cutoff. Anyone can turn it on in Settings whenever they like. (Robin, 2026-12-29.)
   // Tasks back from hiding - tick to complete, × to clear.
   (alerts.surfaced || []).forEach((tk) => {
     items.push({ ts: Date.now() + 5000, html:
@@ -37089,10 +37077,9 @@ function showRequired2fa() {
       // Now we know whether they're the admin: a member is pinned to the automatic
       // day/night theme, so re-resolve in case they'd previously chosen one. (Robin.)
       try { if (themeLocked()) applyTheme(false); } catch {}
-      // Two-factor becomes required three months after an account opens. Past that,
-      // a member without it set up must turn it on before using Kaya. Sign-out
-      // is always offered, so this asks firmly but can never lock anyone out.
-      if (!me.user.totp_enabled && me.user.created_at && (Date.now() - Date.parse(me.user.created_at)) > 90 * 86400000) { showRequired2fa(); return; }
+      // Two-factor is entirely optional - anyone can turn it on in Settings, nobody is
+      // ever made to. No deadline and no forced-setup gate. (Robin, 2026-12-29: "it's
+      // optional", for everyone, not only the owner.)
     }
   } catch {}
   try {
