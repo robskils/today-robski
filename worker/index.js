@@ -4436,8 +4436,8 @@ const CSP = [
 // its session token lives in localStorage and must never be reachable by a
 // third-party script. Only pass MARKETING_CSP to the public pages. (Robin, 2026-11-10.)
 const MARKETING_CSP = CSP
-  .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://app.visitortracking.com https://*.visitortracking.com https://static.cloudflareinsights.com")
-  .replace("connect-src 'self'", "connect-src 'self' https://app.visitortracking.com https://*.visitortracking.com https://cloudflareinsights.com https://static.cloudflareinsights.com");
+  .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://app.visitortracking.com https://*.visitortracking.com https://static.cloudflareinsights.com https://www.googletagmanager.com")
+  .replace("connect-src 'self'", "connect-src 'self' https://app.visitortracking.com https://*.visitortracking.com https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com");
 
 // Cloudflare Web Analytics (RUM): a cookieless, privacy-first page beacon that
 // rides ONLY on the public marketing pages (the ones served with MARKETING_CSP) -
@@ -4451,6 +4451,15 @@ const CF_WA_TOKEN = 'ce3c3984290443c4ac75b816d5007341';
 // never loads it. Self-contained check so pages without the gate are covered too.
 const CF_WA_BEACON = CF_WA_TOKEN
   ? `<script>(function(){try{if(window.KAYA_TRACK===false||localStorage.getItem('kaya_notrack')==='1')return;}catch(e){}var cf=document.createElement('script');cf.defer=true;cf.src='https://static.cloudflareinsights.com/beacon.min.js';cf.setAttribute('data-cf-beacon','{"token": "${CF_WA_TOKEN}"}');document.head.appendChild(cf);})();</script>`
+  : '';
+// Google Tag Manager (container GTM-TX6528FJ) on the public marketing pages only. Added
+// the same way as the CF beacon: injected by script so the /notrack/ gate (Robin's own
+// visits never count) skips it, and only where the response carries MARKETING_CSP - never
+// the signed-in app, whose CSP stays closed to third-party scripts. GA4 collection rides
+// inside the container. Empty GTM_ID = OFF. (Robin, 2026-12-29.)
+const GTM_ID = 'GTM-TX6528FJ';
+const GTM_BEACON = GTM_ID
+  ? `<script>(function(){try{if(window.KAYA_TRACK===false||localStorage.getItem('kaya_notrack')==='1')return;}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());var g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';document.head.appendChild(g);})();</script>`
   : '';
 // Robin's own visits never count (2026-11-27). /notrack/ sets this cookie (and the
 // localStorage flag); /notrack/?undo=1 clears both. _logEvent skips requests carrying it.
@@ -4473,8 +4482,8 @@ function withHsts(res, csp) {
   // The Cloudflare Web Analytics beacon rides only on the public marketing pages,
   // recognised by their marketing CSP - never the app's strict-CSP shell. No-op
   // until CF_WA_TOKEN is set (CF_WA_BEACON is empty).
-  if (isHtml && CF_WA_BEACON && csp === MARKETING_CSP) {
-    return new HTMLRewriter().on('head', { element(el) { el.append(CF_WA_BEACON, { html: true }); } }).transform(out);
+  if (isHtml && csp === MARKETING_CSP && (CF_WA_BEACON || GTM_BEACON)) {
+    return new HTMLRewriter().on('head', { element(el) { if (CF_WA_BEACON) el.append(CF_WA_BEACON, { html: true }); if (GTM_BEACON) el.append(GTM_BEACON, { html: true }); } }).transform(out);
   }
   return out;
 }
