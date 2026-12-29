@@ -7604,7 +7604,7 @@ function cadenceStreak(daysDesc, cad, today) {
 }
 function savePracticeMarks() { if (!state.practices) return; api('/api/kv/practice_marks', { method: 'PUT', body: JSON.stringify({ value: JSON.stringify(state.practices.marks) }) }).catch(() => {}); }
 const practiceMarked = (id, day) => !!(state.practices && state.practices.marks[`${id}:${day}`]);
-function rerenderPractices() { const v = state.view.type; if (v === 'home') renderHome(); else if (v === 'practices') renderPractices(); else if (v === 'tracker') renderTracker(); else if (v === 'today') renderToday(); else if (v === 'toolbox') renderToolbox(); else if (v === 'practicecard') renderPracticeCard(); }
+function rerenderPractices() { const v = state.view.type; if (v === 'home') renderHome(); else if (v === 'practices') renderPractices(); else if (v === 'tracker') renderTracker(); else if (v === 'today') renderToday(); else if (v === 'toolbox') renderToolbox(); else if (v === 'practicecard') renderPracticeCard(); else if (v === 'area') renderArea(); }
 // Practices and Tracker are ONE tool now. Every data-open-practices link lands on
 // the merged view (rename inline, drag to reorder, ✎ for details, tick + streaks).
 async function openPractices() { return openTracker(); }
@@ -14882,6 +14882,10 @@ async function openArea(id) {
       if (state.view.type === 'area') renderArea();
     }).catch(() => { if (state.area_open && String(state.area_open.area.id) === String(id) && state.area_open.calEvents == null) { state.area_open.calEvents = []; } }); }
   renderNav(); renderArea();
+  // Routines (practices) filed to this Space get their own tab. They live apart
+  // from the Space's blocks (state.practices, not /api/blocks?area=), so load them
+  // once so the Routines tab's count and cards are ready. (Robin, 2026-12-29.)
+  if (!state.practices) loadPractices().then(() => { if (state.area_open && String(state.area_open.area.id) === String(id) && state.view.type === 'area') renderArea(); }).catch(() => {});
   // Private (per-user) Notepad: load this person's own pad for the space. (Robin.)
   if (!wallShared(area)) api('/api/folio-note?area=' + encodeURIComponent(id)).then((r) => { if (state.area_open && state.area_open.area.id === id) { state.area_open.myWall = (r && r.value) || ''; if (state.view.type === 'area') renderArea(); } }).catch(() => {});
   // People connected: who this area is shared with (async, non-blocking).
@@ -15479,7 +15483,7 @@ document.addEventListener('change', (e) => {
   const gt = e.target.closest && e.target.closest('[data-av4-goal-title]'); if (gt) { const id = gt.dataset.av4GoalTitle; const v = gt.value.trim(); const b = ((state.area_open && state.area_open.blocks) || []).find((x) => x.id === id); if (b) b.title = v; const gg = (state.goals || []).find((x) => x.id === id); if (gg) gg.title = v; api(`/api/blocks/${id}`, { method: 'PATCH', body: JSON.stringify({ title: v }) }).catch(() => {}); renderArea(); return; }
 });
 // ── §65 Space v4: the tabbed Space ───────────────────────────────────────────
-const AV4_TABS = [['overview', 'Latest'], ['vision', 'Vision & goals'], ['tasks', 'Tasks'], ['notes', 'Notes'], ['tables', 'Tables'], ['mail', 'Mail'], ['calendar', 'Calendar'], ['contacts', 'Contacts']];
+const AV4_TABS = [['overview', 'Latest'], ['vision', 'Vision & goals'], ['tasks', 'Tasks'], ['routines', 'Routines'], ['notes', 'Notes'], ['tables', 'Tables'], ['mail', 'Mail'], ['calendar', 'Calendar'], ['contacts', 'Contacts']];
 // On mobile the tab row becomes a dropdown (see .av4-tabsel). Switching it changes
 // the Space section, exactly like tapping a tab. (Robin, 2026-11-27.)
 document.addEventListener('change', (e) => {
@@ -15526,6 +15530,9 @@ function renderAreaV4() {
   const goals = blocks.filter((b) => b.kind === 'goal' && (gp(b).status || 'active') !== 'done');
   const contacts = blocks.filter((b) => b.kind === 'contact');
   const tables = blocks.filter((b) => b.kind === 'table');
+  // Routines filed to this Space. They are not blocks - they live in state.practices
+  // (loaded async in openArea), keyed by the activity's own `area`. (Robin, 2026-12-29.)
+  const routines = (state.practices && state.practices.activities || []).filter((a) => String(a.area) === String(area.id));
   const num = areaNumeral(area.id);
 
   // Shared builders
@@ -15655,6 +15662,27 @@ function renderAreaV4() {
   } else if (st.tab === 'tasks') {
     const list = [...openTs, ...doneTs];
     content = `<div class="av4-pane">${addBar('New task', 'data-area-add-task')}${list.length ? `<div class="av3-cards">${list.map(taskCard).join('')}</div>` : `<div class="av3-empty">No tasks here yet.${canEdit ? ' <span class="av3-empty-add" data-area-add-task>+ Task</span>' : ''}</div>`}</div>`;
+  } else if (st.tab === 'routines') {
+    // The things you do again and again in this Space. The card opens the routine's
+    // own page, where you tick it and see its run of days; ticking lives there, not
+    // here, so a Space reads calmly rather than nagging. (Robin, 2026-12-29.)
+    const prcToday = dayKey(new Date());
+    const routineCard = (a) => {
+      const streak = practiceStreak(a.id);
+      const when = a.avoid
+        ? (streak > 0 ? `${streak} clean day${streak === 1 ? '' : 's'}` : '')
+        : (practiceMarked(a.id, prcToday) ? 'Kept today' : (streak > 0 ? `${streak}-day streak` : ''));
+      const exBits = [];
+      if (a.timed && a.duration) exBits.push(`${a.duration} min`);
+      if (a.video) exBits.push('Video');
+      const ex = exBits.join(' · ');
+      return `<div class="av3-ncard" data-prc-open="${a.id}" role="button" tabindex="0"><div class="av3-nc-top"><span class="av3-nc-tag">${a.avoid ? 'Avoiding' : 'Routine'}</span>${when ? `<span class="av3-nc-when">${esc(when)}</span>` : ''}</div><div class="av3-nc-title">${esc(a.title || 'Untitled')}</div>${ex ? `<div class="av3-nc-ex">${esc(ex)}</div>` : ''}</div>`;
+    };
+    content = `<div class="av4-pane">${addBar('New routine', `data-prc-new-area="${area.id}"`)}${
+      !state.practices ? '<div class="av3-empty">Loading routines…</div>'
+      : routines.length ? `<div class="av3-cards">${routines.map(routineCard).join('')}</div><button class="av3-all" data-open-practices>Open in Routines →</button>`
+      : `<div class="av3-empty">No routines in this Space yet.${canEdit ? ` <span class="av3-empty-add" data-prc-new-area="${area.id}">+ Routine</span>` : ''}</div>`
+    }</div>`;
   } else if (st.tab === 'notes') {
     const sortChip = (key, label) => { const on = st.sort.key === key; const arrow = on ? (st.sort.dir === 1 ? '↓' : '↑') : ''; return `<span class="av4-nsort${on ? ' on' : ''}" data-av4-sort="${key}">${label} <span class="av4-nsort-a">${arrow}</span></span>`; };
     content = `<div class="av4-pane">${addBar('New note', 'data-area-add-note')}${notes.length ? `<div class="av4-nsorts"><span class="av4-lbl">Sort</span>${sortChip('new', 'Recent')}${sortChip('az', 'A to Z')}</div><div class="av3-cards">${nsort.map(noteCard).join('')}</div>${noteReaderHtml()}` : `<div class="av3-empty">No notes here yet.${canEdit ? ' <span class="av3-empty-add" data-area-add-note>+ Note</span>' : ''}</div>`}</div>`;
@@ -15682,7 +15710,7 @@ function renderAreaV4() {
   }
 
   // Tabs row
-  const tabCount = { calendar: events.length, tasks: openTs.length, notes: notes.length, tables: tables.length, mail: emails.length, contacts: contacts.length };
+  const tabCount = { calendar: events.length, tasks: openTs.length, routines: routines.length, notes: notes.length, tables: tables.length, mail: emails.length, contacts: contacts.length };
   const tabsHtml = AV4_TABS.map(([k, label], i) => {
     const on = st.tab === k && !q; const n = tabCount[k];
     return `<div class="av4-tab${on ? ' on' : ''}" data-av4-tab="${k}"><span class="av4-tab-num">${kToRoman(i + 1)}</span><span class="av4-tab-l">${esc(label)}</span>${n ? `<span class="av4-tab-n">${n}</span>` : ''}</div>`;
@@ -15695,7 +15723,7 @@ function renderAreaV4() {
   if (contacts.length) stripB.push(`<div class="av3-strip-b av3-strip-people"><span class="av3-strip-l">People</span>${contacts.slice(0, 3).map((c) => `<span class="av3-strip-it"><span class="av3-strip-t" ${c.id ? `data-open-contact="${c.id}"` : ''} role="button">${esc(c.title || 'Someone')}</span></span>`).join('')}</div>`);
   const strip = stripB.length ? `<div class="av3-strip">${stripB.join('')}</div>` : '';
 
-  const addMenu = canEdit ? `<span class="addnew av3-addnew"><button class="av3-add" data-addnew-toggle aria-haspopup="true" aria-expanded="false">+ Add to this Space</button><div class="addnew-menu" hidden><button class="addnew-item" data-area-add-task>Task</button><button class="addnew-item" data-area-add-note>Note</button><button class="addnew-item" data-area-add-table>Table</button><button class="addnew-item" data-area-add-event>Event</button><button class="addnew-item" data-area-add-goal>Goal</button><button class="addnew-item" data-area-add-contact>Contact</button></div></span>` : '';
+  const addMenu = canEdit ? `<span class="addnew av3-addnew"><button class="av3-add" data-addnew-toggle aria-haspopup="true" aria-expanded="false">+ Add to this Space</button><div class="addnew-menu" hidden><button class="addnew-item" data-area-add-task>Task</button><button class="addnew-item" data-prc-new-area="${area.id}">Routine</button><button class="addnew-item" data-area-add-note>Note</button><button class="addnew-item" data-area-add-table>Table</button><button class="addnew-item" data-area-add-event>Event</button><button class="addnew-item" data-area-add-goal>Goal</button><button class="addnew-item" data-area-add-contact>Contact</button></div></span>` : '';
   const moreMenu = `<span class="av3-morewrap"><button class="av3-more" data-av3-more title="${area.sharedBy ? 'Shared Space options' : 'Rename, archive'}">···</button>${st.menu ? `<div class="av3-moremenu">${area.sharedBy
     ? `<div class="av3-mm-info">Shared by ${esc(area.sharedBy)}</div><button class="av3-mm av3-mm-leave" data-area-leave>Leave this Space</button>`
     : `<button class="av3-mm" data-area-invite>Share this Space</button><button class="av3-mm" data-av3-rename>Rename</button><button class="av3-mm" data-av3-archive>Archive</button>`}</div>` : ''}</span>`;
