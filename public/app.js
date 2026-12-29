@@ -433,6 +433,7 @@ document.addEventListener('click', (ev) => {
   const tk = t.closest('[data-beside-tick]'); if (tk) { ev.preventDefault(); ev.stopPropagation(); besideTickRow(tk.getAttribute('data-beside-tick')); return; }
   const row = t.closest('[data-beside-row]'); if (row) { ev.preventDefault(); besideToggleRow(row.getAttribute('data-beside-row')); return; }
   if (t.closest('[data-beside-undo]')) { ev.preventDefault(); besideUndoLast(); return; }
+  if (t.closest('[data-send-undo]')) { ev.preventDefault(); cancelPendingSend(); return; }
 });
 document.addEventListener('dragstart', (ev) => {
   const row = ev.target.closest && ev.target.closest('[data-mail-drag]'); if (!row) return;
@@ -20929,27 +20930,76 @@ async function mailSend(to, cc, bcc, subject, bodyHtml, inReplyTo) {
     const text = htmlToPlain(bodyHtml) + (sig ? `\n\n${sigToText(sig)}` : '');
     const html = `<div style="font-family:-apple-system,Segoe UI,Inter,sans-serif;font-size:15px;line-height:1.55;color:#1b1820">${sanitizeEmailHtml(bodyHtml || '')}</div>${sig ? `<br>${sig}` : ''}`;
     const payload = { account: from, to, cc, bcc, subject, text, html, inReplyTo, attachments };
-    // Close the compose at once and send in the background - a slow SMTP round-trip
-    // shouldn't leave the draft screen sitting open. If it fails, put the draft back
-    // with its content intact. (Robin, 2026-11-04: "after sending the draft should close".)
+    // Close the compose at once (Robin, 2026-11-04: "after sending the draft should
+    // close") and hold the message for a 30s undo window rather than firing now:
+    // queueSend shows the undo bar and does the real POST when the window elapses, or
+    // at once if you leave the page. The draft stays in Drafts until it truly sends,
+    // so a cancel or a crash never loses it. (Robin, 2026-12-29.)
     state.mail.composing = false; renderMail();
-    toast('Sending…');
-    mailApi('/send', { method: 'POST', body: JSON.stringify(payload) })
-      .then(() => {
-        const addr = (String(to || '').match(/[\w.+-]+@[\w.-]+\.[\w-]+/) || [])[0]; if (addr) kitAutoRoll({ email: addr });   // §48: emailing resets their keep-in-touch clock
-        // Remove THIS draft by the id we captured before closing the composer.
-        // clearDraft() read state.mail.composing, but we set that false on line ~19528
-        // to close the screen at once, so by the time this send resolves it's gone and
-        // the draft was never cleared - which is why sent mail piled up in Drafts.
-        removeDraft(draft._draftId); toast('Sent');
-      })
-      .catch((e) => {
-        state.mail.composing = draft;
-        if (state.view && state.view.type === 'mail') renderMail();
-        toast(e && e.message ? `Not sent - draft restored (${e.message})` : 'Could not send - your draft is back');
-      });
+    queueSend(payload, draft);
   } catch (e) { state.mail.composing = draft; if (state.view && state.view.type === 'mail') renderMail(); toast(e && e.message ? e.message : 'Could not send'); }
 }
+// ── Undo send ────────────────────────────────────────────────────────────────
+// A sent message waits UNDO_SEND_MS behind an Undo bar before it actually goes. The
+// SMTP POST fires only when the window elapses (flushPendingSend), or at once with
+// keepalive if the page is leaving (so closing the tab never drops the mail). Undo
+// reopens the draft intact. Only one send is ever held: sending another lets the
+// first go immediately. The draft is removed from Drafts only when the message truly
+// sends, so nothing is lost if you cancel or the app is killed mid-window.
+const UNDO_SEND_MS = 30000;
+function queueSend(payload, draft) {
+  if (!state.mail) return;
+  if (state.mail.pendingSend) flushPendingSend();   // only one in flight: release the previous
+  const pending = { payload, draft, deadline: Date.now() + UNDO_SEND_MS, timer: null, tick: null };
+  state.mail.pendingSend = pending;
+  pending.timer = setTimeout(() => flushPendingSend(), UNDO_SEND_MS);
+  showSendBar(pending);
+}
+function showSendBar(pending) {
+  let el = document.getElementById('send-undo'); if (el) el.remove();
+  el = document.createElement('div'); el.id = 'send-undo'; el.className = 'sendbar';
+  el.innerHTML = '<span class="sendbar-msg">Sending… <b class="sendbar-count"></b></span><button type="button" class="sendbar-undo" data-send-undo>Undo</button>';
+  document.body.appendChild(el);
+  const paint = () => { const left = Math.max(0, Math.ceil((pending.deadline - Date.now()) / 1000)); const c = el.querySelector('.sendbar-count'); if (c) c.textContent = left + 's'; };
+  paint(); pending.tick = setInterval(paint, 500);
+}
+function removeSendBar() { const el = document.getElementById('send-undo'); if (el) el.remove(); }
+function flushPendingSend(opts) {
+  const p = state.mail && state.mail.pendingSend; if (!p) return;
+  // Claim it first, so the timer and a pagehide can never both fire the POST.
+  state.mail.pendingSend = null; clearTimeout(p.timer); clearInterval(p.tick); removeSendBar();
+  const { payload, draft } = p;
+  if (opts && opts.beacon) {
+    // The page is leaving: send now (keepalive outlives the unload) and drop the
+    // draft synchronously. No UI to update - we're on the way out.
+    try { removeDraft(draft._draftId); } catch {}
+    try { mailApi('/send', { method: 'POST', body: JSON.stringify(payload), keepalive: true }); } catch {}
+    return;
+  }
+  toast('Sending…');
+  mailApi('/send', { method: 'POST', body: JSON.stringify(payload) })
+    .then(() => {
+      const addr = (String(payload.to || '').match(/[\w.+-]+@[\w.-]+\.[\w-]+/) || [])[0]; if (addr) kitAutoRoll({ email: addr });   // §48: emailing resets their keep-in-touch clock
+      removeDraft(draft._draftId); toast('Sent');
+    })
+    .catch((e) => {
+      state.mail.composing = draft;
+      if (state.view && state.view.type === 'mail') renderMail();
+      toast(e && e.message ? `Not sent - draft restored (${e.message})` : 'Could not send - your draft is back');
+    });
+}
+async function cancelPendingSend() {
+  const p = state.mail && state.mail.pendingSend; if (!p) return;
+  clearTimeout(p.timer); clearInterval(p.tick); state.mail.pendingSend = null; removeSendBar();
+  // Reopen the held message as the open draft (it never left Drafts), bringing Mail
+  // forward first if you had wandered off.
+  state.mail.composing = p.draft;
+  if (!(state.view && state.view.type === 'mail')) { try { await openMail(); } catch {} state.mail.composing = p.draft; }
+  renderMail();
+  toast('Send cancelled - your draft is back');
+}
+// Leaving the page while a send is held: let it go now rather than lose it.
+window.addEventListener('pagehide', () => { if (state.mail && state.mail.pendingSend) flushPendingSend({ beacon: true }); });
 // Upload a File to the mail attachment store; returns {id,name,type,size}.
 async function mailUploadAttachment(file) {
   const from = composeAcctId();
