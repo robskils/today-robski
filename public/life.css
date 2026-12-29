@@ -8668,10 +8668,11 @@ body[data-view="mail"] .pane:has(.mail2-compose) { padding:0; }
   .nav-k { display:none; }
   body.util-open .nav-k { display:none; }
   .pane { padding:20px 18px 96px; }
-  /* Mail list rows hug the screen on mobile - the ~38px side gutters were wasting
-     width (Robin, 2026-11-13). Only the collapsed list tightens; the open email keeps
-     its comfortable reading inset. Text still clears the edge (~14px). */
-  .mail-ar:not(.open) { margin-left:-18px; margin-right:-18px; padding-left:6px; padding-right:6px; }
+  /* Mail list rows line up with the folder tiles above them, not bled out to the screen
+     edge - the full-bleed read "a bit too wide". No negative margin now: the card sits at
+     the pane inset, the same left/right as the tiles, a touch more space each side.
+     (Robin, 2026-11-13; aligned to the tiles, 2026-12-29.) */
+  .mail-ar:not(.open) { margin-left:0; margin-right:0; padding-left:6px; padding-right:6px; }
   .mail-ar:not(.open) .mail-ar-head.mailv2ar { padding-left:8px; padding-right:8px; }
   /* The breadcrumb pins just below the fixed brand header (--navh tracks the
      header's height, so it sits correctly whether the tools bar is open or shut).
