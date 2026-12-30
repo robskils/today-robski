@@ -139,6 +139,7 @@ FROM_EMAIL = "Kaya <today@incremento.co>"
 # BRIEF_SMTP_PASS secret is contact@kaya.so's own mailbox password (verified over
 # Purelymail SMTP, 235 OK). The Purelymail domain + DKIM/SPF/DMARC are set up.
 BRIEF_FROM = "contact@kaya.so"
+BACKUP_FROM = "Kaya <contact@kaya.so>"
 BRIEF_SMTP_USER = "contact@kaya.so"
 
 # Per-member Google Calendar connect (worker/gcal.js). This is the PUBLIC client
