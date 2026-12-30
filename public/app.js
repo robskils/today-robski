@@ -5783,6 +5783,23 @@ function knavGroups() {
   ].filter(Boolean);
   return groups;
 }
+// The Spaces menu, most-recently-used first: areas ordered by their place in the
+// recent list (opening a space bubbles it up), the rest keeping their own order
+// after. Used by the phone menu, which shows the recent few and then More.
+// (Robin, 2026-12-30.)
+function spacesByRecency() {
+  const rank = new Map();
+  (typeof recentItems === 'function' ? recentItems() : []).forEach((r) => {
+    if (r && r.kind === 'area' && r.id != null && !rank.has(String(r.id))) rank.set(String(r.id), rank.size);
+  });
+  const areas = (state.areas || []).slice();
+  areas.sort((a, b) => {
+    const ra = rank.has(String(a.id)) ? rank.get(String(a.id)) : 1e9;
+    const rb = rank.has(String(b.id)) ? rank.get(String(b.id)) : 1e9;
+    return ra - rb;
+  });
+  return areas.map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`]);
+}
 // Which group the current view belongs to, so its name shows ink in the top line.
 const KNAV_VIEW = {
   area: 'spaces', areas: 'spaces', visioncard: 'spaces', visionwall: 'spaces',
@@ -6029,10 +6046,28 @@ function navGroupsHtml(v) {
     // longer re-sorted or carrying the primaries inside the first group. (Robin,
     // 2026-12-27: "the mobile menu needs to match the current menu methodology".)
     const cPrims = mobilePrimsHtml((v && v.type) || '', true);
-    const cols = groups.map((g, i) => `<div class="knav-c-group">
+    // Spaces can run long. On the phone menu, show the most recently used first,
+    // capped to three rows of the 3-col grid (nine), with a quiet "More" that
+    // reveals the rest in place. Desktop keeps the full list in its own order.
+    // (Robin, 2026-12-30: "show like 3 rows of them with a More underneath".)
+    const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width:820px)').matches;
+    const SPACES_CAP = 9;
+    const cTool = ([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`;
+    const cols = groups.map((g, i) => {
+      let tools = g.tools, extra = '', capCls = '';
+      if (g.id === 'spaces' && phone) {
+        tools = spacesByRecency();
+        if (tools.length > SPACES_CAP) {
+          capCls = kn.spacesAll ? '' : ' cap';
+          extra = `<button class="knav-c-more" data-knav-spaces-more>${kn.spacesAll ? 'Show fewer' : 'More'}</button>`;
+        }
+      }
+      return `<div class="knav-c-group${g.id === 'spaces' ? ' knav-c-spaces' : ''}${capCls}">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
-      <div class="knav-c-tools">${g.tools.map(([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`).join('')}</div>
-    </div>`).join('');
+      <div class="knav-c-tools">${tools.map(cTool).join('')}</div>
+      ${extra}
+    </div>`;
+    }).join('');
     contents = `<div class="knav-contents">
       <div class="knav-c-head"><span class="eyebrow">Menu</span><span class="knav-c-hint">${PK('⌘/')} · type to search</span><button class="knav-c-x" data-knav-contents aria-label="Close" title="Close">Close</button></div>
       <div class="knav-c-prims knav-prims-top">${cPrims}</div>
@@ -31757,7 +31792,11 @@ document.addEventListener('click', (e) => {
   { const kg = t.closest('[data-knav-group]'); if (kg) { const id = kg.dataset.knavGroup; const kn = state.knav || (state.knav = {}); kn.group = null; kn.contents = false; kn.find = false; if (id === 'spaces') { openAreasList().catch((x) => toast(x.message)); return; } if (id === 'mylife') { openMyLife(); return; } if (id === 'inspire') { openInspire(); return; } if (id === 'money') { openMoney().catch((x) => toast(x.message)); return; } if (id === 'inner') { openWellbeing().catch((x) => toast(x.message)); return; } if (id === 'reviews') { openReviews().catch((x) => toast(x.message)); return; } renderNav(); return; } }
   if (t.closest('[data-open-mylife]')) { openMyLife(); return; }
   if (t.closest('[data-open-inspire]')) { openInspire(); return; }
-  if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; renderNav(); return; }
+  // Expand / collapse the capped Spaces list in the phone menu, in place - no
+  // re-render, so the whole overlay doesn't re-animate on the tap. The state is
+  // kept on knav so a background rebuild preserves it. (Robin, 2026-12-30.)
+  { const sm = t.closest('[data-knav-spaces-more]'); if (sm) { const kn = state.knav || (state.knav = {}); kn.spacesAll = !kn.spacesAll; const grp = sm.closest('.knav-c-spaces'); if (grp) grp.classList.toggle('cap', !kn.spacesAll); sm.textContent = kn.spacesAll ? 'Show fewer' : 'More'; return; } }
+  if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; kn.spacesAll = false; renderNav(); return; }
   if (t.closest('[data-knav-find]')) { const kn = state.knav || (state.knav = {}); const op = !kn.find; kn.find = op; kn.group = null; kn.contents = false; kn.q = ''; kn.results = []; kn.resultsFor = ''; kn.searching = false; kn.filter = 'all'; kn.findSeen = true; renderNav(); if (op) { const el = document.querySelector('[data-knav-q]'); if (el) { try { el.focus({ preventScroll: true }); } catch { el.focus(); } } } return; }  // focus SYNCHRONOUSLY inside the tap - a setTimeout focus loses the user gesture, so iOS won't raise the keyboard or show the caret. renderNav() is synchronous (it has already moved .knav-find to <body> by the time it returns), so the input is in its final place now. (Robin: "put the cursor in the search box", 2026-11-04.)
   if (t.closest('[data-knav-findclose]')) { const kn = state.knav || (state.knav = {}); kn.find = false; kn.findSeen = true; renderNav(); return; }
   if (t.closest('[data-knav-close]')) { const kn = state.knav || (state.knav = {}); kn.group = null; renderNav(); return; }
