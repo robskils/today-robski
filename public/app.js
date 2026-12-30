@@ -10525,6 +10525,11 @@ function homeSinceHtml() {
 function feedGoneKey() { return 'life.feed.gone.' + todayISO(); }
 function feedGoneLoad() { try { return JSON.parse(localStorage.getItem(feedGoneKey()) || '{}') || {}; } catch { return {}; } }
 function feedGoneSave(m) { try { localStorage.setItem(feedGoneKey(), JSON.stringify(m || {})); } catch {} }
+// A "Pick a date" feed snooze holds the card away until a chosen day (not just today,
+// like feedGone), keyed by feed id ('t:<id>' / 'g:<id>'), and feed-local - it hides
+// the In View card, it does not touch the task's board visibility or the goal's due.
+function feedSnoozeLoad() { try { return JSON.parse(localStorage.getItem('life.feed.snoozeUntil') || '{}') || {}; } catch { return {}; } }
+function feedSnoozeSave(m) { try { localStorage.setItem('life.feed.snoozeUntil', JSON.stringify(m || {})); } catch {} }
 function feedSeenMark(ids) {
   const o = lbDismissedMap(); ids.forEach((id) => { o['feedseen:' + id] = Date.now(); });
   try { localStorage.setItem('life.home.feedDismiss', JSON.stringify(o)); } catch {}
@@ -10561,7 +10566,11 @@ function homeRadarBodyHtml() {
   state.home = state.home || {};
   const fs = (state.home.feed = state.home.feed || { gone: feedGoneLoad(), snz: null, doneReal: {}, worthAll: false });
   feedGoneSave(fs.gone);   // persist what you've dealt with, so it stays gone across navigation
-  const g = (id) => fs.gone[id];
+  // A "Pick a date" snooze keeps a card away until its day; expire the ones whose day
+  // has come so they return on their own.
+  const feedSnz = feedSnoozeLoad(); const _todayISO = todayISO();
+  { let changed = false; Object.keys(feedSnz).forEach((k) => { if (!feedSnz[k] || feedSnz[k] <= _todayISO) { delete feedSnz[k]; changed = true; } }); if (changed) feedSnoozeSave(feedSnz); }
+  const g = (id) => fs.gone[id] || (feedSnz[id] && feedSnz[id] > _todayISO);
   const cid = (id) => String(id).split(':').slice(1).join(':');   // 'b:42' -> '42'
   // A dealt-with item just vanishes from the feed now - no muted "… · Undo" ghost row
   // left sitting in In View (Robin, 2026-12-22: that line is "about as useful as a
@@ -10570,7 +10579,7 @@ function homeRadarBodyHtml() {
   const head = (label, col, right) => `<div style="display:flex;align-items:center;gap:12px;padding-bottom:10px"><span style="font:600 11px Jost;letter-spacing:.16em;text-transform:uppercase;color:${col};white-space:nowrap">${esc(label)}</span><span style="flex:1"></span>${right || ''}</div>`;
   const A = (label, attr, gold) => `<span ${attr || ''} role="button" tabindex="0" style="font:${gold ? '500' : '400'} 14.5px Jost;color:${gold ? 'var(--k-goldt)' : 'var(--k-mute)'};cursor:pointer;white-space:nowrap">${esc(label)}</span>`;
   const dnum = (n) => { const d = new Date(Date.parse(todayISO() + 'T00:00') + (n || 0) * 86400000); return { num: String(d.getDate()), day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] }; };
-  const snoozeRow = (id, label, chips) => fs.snz === id ? `<div style="grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;animation:kfade .25s ease"><span style="font:400 13.5px Jost;color:var(--k-mute);white-space:nowrap">${esc(label)}</span>${chips.map(([l, msg, gold]) => `<span data-feed-snz="${esc(id)}|${esc(msg)}" role="button" tabindex="0" style="font:500 13.5px Jost;color:${gold ? 'var(--k-goldt)' : 'var(--k-ink)'};border:1px solid var(--k-line);padding:7px 12px;cursor:pointer;white-space:nowrap">${esc(l)}</span>`).join('')}</div>` : '';
+  const snoozeRow = (id, label, chips) => fs.snz === id ? `<div style="grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;animation:kfade .25s ease"><span style="font:400 13.5px Jost;color:var(--k-mute);white-space:nowrap">${esc(label)}</span>${chips.map(([l, msg, gold]) => { const attr = msg === '@pick' ? `data-feed-snzpick="${esc(id)}"` : `data-feed-snz="${esc(id)}|${esc(msg)}"`; return `<span ${attr} role="button" tabindex="0" style="font:500 13.5px Jost;color:${gold ? 'var(--k-goldt)' : 'var(--k-ink)'};border:1px solid var(--k-line);padding:7px 12px;cursor:pointer;white-space:nowrap">${esc(l)}</span>`; }).join('')}</div>` : '';
   const r = homeRadarItems();
   const all = [...r.overdue, ...r.soon, ...r.ahead];
   const parts = [];
@@ -10631,7 +10640,7 @@ function homeRadarBodyHtml() {
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       const snz = (o.social || o.share || o.invite || o.kind === 'Birthday' || o.kind === 'Event' || o.upnext) ? '' : (o.kind === 'Keep in touch'
         ? snoozeRow(o.id, 'Remind me in', [['3 days', 'Snoozed for 3 days'], ['A week', 'Snoozed for a week'], ['A month', 'Snoozed for a month'], ['Stop reminding me', 'Keep in touch paused', 1]])
-        : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', 'Snoozed']]));
+        : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', '@pick']]));
       const sub = subFor(o);
       return `<div class="feed-card" style="animation:kfade .35s ease"><div class="fc-main"><div class="fc-eyebrow">${esc(eyebrow)}</div><div class="fc-title">${esc(o.text)}</div>${sub ? `<div class="fc-sub">${esc(sub)}</div>` : ''}<div class="fc-acts">${acts}</div>${snz}</div>${stampHtml(stampFor(o))}</div>`;
     };
@@ -10706,7 +10715,7 @@ function homeRadarBodyHtml() {
       else acts = A('Done', `data-feed-done="${esc(o.id)}"`, true) + A('Open', o.attr) + A('Snooze', `data-feed-snooze="${esc(o.id)}"`);
       const snz = o.kind === 'Keep in touch'
         ? snoozeRow(o.id, 'Remind me in', [['3 days', 'Snoozed for 3 days'], ['A week', 'Snoozed for a week'], ['A month', 'Snoozed for a month'], ['Stop reminding me', 'Keep in touch paused', 1]])
-        : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', 'Snoozed']]);
+        : snoozeRow(o.id, 'Bring it back', [['Tomorrow', 'Snoozed: back tomorrow'], ['At the weekend', 'Snoozed: back at the weekend'], ['Next week', 'Snoozed: back next week'], ['Pick a date', '@pick']]);
       return `<div class="feed-card" style="animation:kfade .35s ease"><div class="feed-card-b">
         <div class="feed-card-meta"><span class="feed-card-kind">${esc(o.kind)}</span>${whenTag ? `<span class="feed-card-dot">·</span><span class="feed-card-when${late ? ' over' : ''}">${esc(whenTag)}</span>` : ''}${where ? `<span class="feed-card-dot">·</span><span class="feed-card-space">${esc(where)}</span>` : ''}</div>
         <div class="feed-card-t">${esc(o.text)}</div>
@@ -32106,6 +32115,7 @@ document.addEventListener('click', (e) => {
     const fu = t.closest('[data-feed-undo]'); if (fu) { e.preventDefault(); const id = fu.dataset.feedUndo; const fs = feedS(); feedUndo(fs, id); return; }
     const fd = t.closest('[data-feed-done]'); if (fd) { e.preventDefault(); const id = fd.dataset.feedDone; const tid = id.split(':').slice(1).join(':'); const fs = feedS(); fs.doneReal = fs.doneReal || {}; try { toggleTask(tid); } catch {} fs.doneReal[id] = tid; fs.gone[id] = 'Done'; fs.snz = null; feedClear(fs, id, 'Done'); return; }
     const fsn = t.closest('[data-feed-snooze]'); if (fsn) { e.preventDefault(); const id = fsn.dataset.feedSnooze; const fs = feedS(); fs.snz = fs.snz === id ? null : id; renderHome(); return; }
+    const fzp = t.closest('[data-feed-snzpick]'); if (fzp) { e.preventDefault(); state.feedSnzPick = fzp.dataset.feedSnzpick; let inp = document.getElementById('feed-snz-date'); if (!inp) { inp = document.createElement('input'); inp.type = 'hidden'; inp.id = 'feed-snz-date'; document.body.appendChild(inp); } inp.value = ''; openDatePicker('feed-snz-date'); return; }
     const fz = t.closest('[data-feed-snz]'); if (fz) { e.preventDefault(); const [id, msg] = fz.dataset.feedSnz.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Snoozed'; fs.snz = null; feedClear(fs, id, msg || 'Snoozed'); return; }
     const fg = t.closest('[data-feed-gone]'); if (fg) { e.preventDefault(); const [id, msg] = fg.dataset.feedGone.split('|'); const fs = feedS(); fs.gone[id] = msg || 'Done'; fs.snz = null; feedClear(fs, id, msg || 'Done'); return; }
     const fke = t.closest('[data-feed-kitedit]'); if (fke) { e.preventDefault(); const id = fke.dataset.feedKitedit; try { cvKitFoldSet(id, true); } catch {} openContactCard(id).then(() => { requestAnimationFrame(() => { const el = document.querySelector('[data-cv-kitfold]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }).catch(() => {}); return; }
@@ -33194,6 +33204,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'pe-cadence') { const sel = e.target; if (sel.value === '__custom') { promptPracticeCadence(sel); } else { sel.dataset.prev = sel.value; } return; }
   if (e.target.id === 'kit-last') { kitSetLast(e.target.value); return; }
   if (e.target.id === 'cvkit-snz-date') { const m = state.cvKitSnzCustom; state.cvKitSnzCustom = null; if (m && e.target.value) cvKitSnoozeTo(m.tid, m.cid, e.target.value); return; }
+  if (e.target.id === 'feed-snz-date') { const id = state.feedSnzPick; state.feedSnzPick = null; if (id && e.target.value) { const map = feedSnoozeLoad(); map[id] = e.target.value; feedSnoozeSave(map); renderHome(); toast('Back on ' + dpLabel(e.target.value), () => { const mm = feedSnoozeLoad(); delete mm[id]; feedSnoozeSave(mm); renderHome(); }); } return; }
   if (e.target.matches('[data-dp-month]')) { if (state.dp) { state.dp.m = Number(e.target.value); renderDatePicker(); } return; }
   if (e.target.matches('[data-dp-year]')) {
     if (state.dp) {
