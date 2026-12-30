@@ -318,6 +318,15 @@ document.addEventListener('pointerdown', (ev) => {
   if (t.closest('#notepad-panel') || t.closest('[data-notepad-open]')) return;
   toggleNotepad(false);
 });
+// A click anywhere outside the open search panel closes it, like Esc or its Close
+// button. The panel and the search toggle are spared - the toggle's own click closes
+// it, so letting this fire there would reopen it. (Robin, 2026-12-30.)
+document.addEventListener('pointerdown', (ev) => {
+  const kn = state.knav; if (!kn || !kn.find) return;
+  const t = ev.target; if (!t || !t.closest) return;
+  if (t.closest('.knav-find') || t.closest('[data-knav-find]')) return;
+  knavCloseOverlay();
+});
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && state.home && state.home.newMenu) { ev.preventDefault(); state.home.newMenu = false; try { renderNewPop(); renderNav(); } catch {} } });
 // §24 The Today location editor: Enter sets the typed city, Escape closes it.
 document.addEventListener('keydown', (ev) => { const i = ev.target; if (i && i.matches && i.matches('[data-home-loc-input]')) { if (ev.key === 'Enter') { ev.preventDefault(); setHomePlace(i.value); } else if (ev.key === 'Escape') { ev.preventDefault(); if (state.home) state.home.locEdit = false; renderHome(); } } });
@@ -27049,7 +27058,7 @@ function renderGoalCard() {
   // {Space}" (§63 back + the Space as the up-link), not the nav group/Goals/title.
   // Crumb stays clean (Today · Goals); the Space gets its own tidy chip in the
   // eyebrow row, so 'England' isn't repeated and the top no longer looks cluttered.
-  const goalCrumb = `<div class="crumbbar crumbbar-slim"><div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-goals>Goals</button></div></div>`;
+  const goalCrumb = `<div class="crumbbar crumbbar-slim">${crumbBackBtn()}<div class="crumbs"><button class="crumb" data-view-home>Today</button><span class="crumb-dot">/</span><button class="crumb" data-open-goals>Goals</button></div></div>`;
   $('#pane').innerHTML = `
     <div class="gx-page">
       ${goalCrumb}
