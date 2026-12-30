@@ -22687,7 +22687,7 @@ function mailOpenPanelHtml(o) {
   // email offers one. (Robin, 2026-12-30.)
   const blockBtn = `<button class="mail-reply" data-mail-block="${k}" data-mail-from="${mAddr}">Block sender</button>`;
   const unsubBtn = o.unsub ? `<button class="mail-reply" data-mail-unsub title="Kaya will find the unsubscribe and do it for you">Unsubscribe</button>` : '';
-  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-del="${k}">Delete</button>${spamBtn}${blockBtn}${unsubBtn}`;
+  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-del="${k}">Delete</button><button class="mail-reply" data-mail-archive="${k}">Archive</button>${spamBtn}${blockBtn}${unsubBtn}`;
   const replyActs = `<div class="mail-replyacts"><span class="mail-ar-row-l">Action</span>${replyBtns}${mailRowSelectHtml('Action', mailRowLabels(replyBtns))}</div>`;
   // Archive · Delete again at the very foot of the email, INSIDE the glass box, below
   // the attachments - the glass area under the white paper, where the white-rim glass
