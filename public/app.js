@@ -22856,6 +22856,7 @@ function renderMail(loading) {
     ${mailCrumb}
     <div class="mail2 mail-twopane${m.open ? ' reading' : ''}">
       <div class="mail-pilesbar">${m.searchOpen ? '' : mailPilesRowHtml()}<div class="mail-baracts">${mailActs}</div></div>
+      ${m.searchOpen ? `<div class="mail-searchbar">${mailSearchRowHtml()}</div>` : ''}
       <div class="mail-split">
         <div class="mail-listpane">
           <div class="mail-titleblock">
@@ -22865,7 +22866,6 @@ function renderMail(loading) {
             </div>
             <div class="mail-tb-act">${mailActs}</div>
           </div>
-          ${m.searchOpen ? mailSearchRowHtml() : ''}
           ${m.searchOpen ? '' : `<div class="mail-pilesin">${mailPilesRowHtml()}</div>`}
           ${err}
           <div class="mail-listcol">

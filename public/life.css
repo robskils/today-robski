@@ -14365,7 +14365,7 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane.reading .mail-searchrow { display:none; }
   .mail-pilesin { display:none; }
   .mail-twopane .mail-tb-act { display:none; } /* the actions live in the command bar on desktop */
-  .mail-pilesbar { display:flex; align-items:flex-start; gap:16px; flex:0 0 auto; padding:20px 20px 18px 16px; }
+  .mail-pilesbar { display:flex; align-items:flex-start; gap:16px; flex:0 0 auto; padding:8px 20px 16px 16px; }
   .mail-pilesbar .mail-piles { display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; flex:1 1 auto; min-width:0; }
   .mail-pilesbar .mail-piles-row { display:contents; }
   .mail-pilesbar .mail-baracts { display:flex; align-items:center; gap:10px; flex:0 0 auto; margin-left:auto; }
@@ -14374,6 +14374,10 @@ body.mailsheet-open { overflow:hidden; }
   /* Search is icon-only in the bar, so folders + actions fit one row at more widths. */
   .mail-pilesbar .mail-baracts .cx-searchbtn { padding:12px 13px; }
   .mail-pilesbar .mail-baracts .cx-searchbtn span { display:none; }
+  /* Search opens as its own full-width row directly under the folder bar, not
+     cramped into the narrow list column (Robin, 2026-12-30). */
+  .mail-twopane .mail-searchbar { flex:0 0 auto; padding:0 20px 14px 16px; }
+  .mail-twopane .mail-searchbar .mail-srch { margin:0; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the
      whole pane and left the message LIST a sliver (Robin, 2026-12-21: "only the tiny bit
