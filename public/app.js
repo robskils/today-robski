@@ -6052,23 +6052,24 @@ function navGroupsHtml(v) {
     // longer re-sorted or carrying the primaries inside the first group. (Robin,
     // 2026-12-27: "the mobile menu needs to match the current menu methodology".)
     const cPrims = mobilePrimsHtml((v && v.type) || '', true);
-    // Spaces can run long. On the phone menu, show the most recently used first,
-    // capped to three rows of the 3-col grid (nine), with a quiet "More" that
-    // reveals the rest in place. Desktop keeps the full list in its own order.
-    // (Robin, 2026-12-30: "show like 3 rows of them with a More underneath".)
+    // On the phone menu some groups run long; show the first rows of the 3-col grid
+    // and tuck the rest behind a quiet "More" in place. Spaces: three rows, most
+    // recently used first. Insight: two rows. Desktop shows the whole group. (Robin,
+    // 2026-12-30.)
     const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width:820px)').matches;
-    const SPACES_CAP = 9;
+    const PHONE_CAPS = { spaces: 9, inner: 6 };
+    kn.grpAll = kn.grpAll || {};
     const cTool = ([label, attrs]) => `<button class="knav-c-tool" ${attrs} data-knav-pick>${/data-open-money/.test(attrs) ? 'Money' : label}</button>`;
     const cols = groups.map((g, i) => {
-      let tools = g.tools, extra = '', capCls = '';
-      if (g.id === 'spaces' && phone) {
-        tools = spacesByRecency();
-        if (tools.length > SPACES_CAP) {
-          capCls = kn.spacesAll ? '' : ' cap';
-          extra = `<button class="knav-c-more" data-knav-spaces-more>${kn.spacesAll ? 'Show fewer' : 'More'}</button>`;
-        }
+      const tools = (g.id === 'spaces' && phone) ? spacesByRecency() : g.tools;
+      let extra = '', capCls = '';
+      const cap = phone ? PHONE_CAPS[g.id] : 0;
+      if (cap && tools.length > cap) {
+        const open = !!kn.grpAll[g.id];
+        capCls = open ? '' : ' cap';
+        extra = `<button class="knav-c-more" data-knav-grp-more="${g.id}">${open ? 'Show fewer' : 'More'}</button>`;
       }
-      return `<div class="knav-c-group${g.id === 'spaces' ? ' knav-c-spaces' : ''}${capCls}">
+      return `<div class="knav-c-group knav-c-grp-${g.id}${capCls}">
       <div class="knav-c-gh"><span class="knav-c-gn">${roman(i + 1)}</span><span class="knav-c-gl">${g.label}</span></div>
       <div class="knav-c-tools">${tools.map(cTool).join('')}</div>
       ${extra}
@@ -31794,11 +31795,11 @@ document.addEventListener('click', (e) => {
   { const kg = t.closest('[data-knav-group]'); if (kg) { const id = kg.dataset.knavGroup; const kn = state.knav || (state.knav = {}); kn.group = null; kn.contents = false; kn.find = false; if (id === 'spaces') { openAreasList().catch((x) => toast(x.message)); return; } if (id === 'mylife') { openMyLife(); return; } if (id === 'inspire') { openInspire(); return; } if (id === 'money') { openMoney().catch((x) => toast(x.message)); return; } if (id === 'inner') { openWellbeing().catch((x) => toast(x.message)); return; } if (id === 'reviews') { openReviews().catch((x) => toast(x.message)); return; } renderNav(); return; } }
   if (t.closest('[data-open-mylife]')) { openMyLife(); return; }
   if (t.closest('[data-open-inspire]')) { openInspire(); return; }
-  // Expand / collapse the capped Spaces list in the phone menu, in place - no
-  // re-render, so the whole overlay doesn't re-animate on the tap. The state is
+  // Expand / collapse a capped group (Spaces, Insight) in the phone menu, in place -
+  // no re-render, so the whole overlay doesn't re-animate on the tap. The state is
   // kept on knav so a background rebuild preserves it. (Robin, 2026-12-30.)
-  { const sm = t.closest('[data-knav-spaces-more]'); if (sm) { const kn = state.knav || (state.knav = {}); kn.spacesAll = !kn.spacesAll; const grp = sm.closest('.knav-c-spaces'); if (grp) grp.classList.toggle('cap', !kn.spacesAll); sm.textContent = kn.spacesAll ? 'Show fewer' : 'More'; return; } }
-  if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; kn.spacesAll = false; renderNav(); return; }
+  { const gm = t.closest('[data-knav-grp-more]'); if (gm) { const kn = state.knav || (state.knav = {}); kn.grpAll = kn.grpAll || {}; const id = gm.dataset.knavGrpMore; kn.grpAll[id] = !kn.grpAll[id]; const grp = gm.closest('.knav-c-group'); if (grp) grp.classList.toggle('cap', !kn.grpAll[id]); gm.textContent = kn.grpAll[id] ? 'Show fewer' : 'More'; return; } }
+  if (t.closest('[data-knav-contents]')) { const kn = state.knav || (state.knav = {}); kn.contents = !kn.contents; kn.group = null; kn.find = false; kn.grpAll = {}; renderNav(); return; }
   if (t.closest('[data-knav-find]')) { const kn = state.knav || (state.knav = {}); const op = !kn.find; kn.find = op; kn.group = null; kn.contents = false; kn.q = ''; kn.results = []; kn.resultsFor = ''; kn.searching = false; kn.filter = 'all'; kn.findSeen = true; renderNav(); if (op) { const el = document.querySelector('[data-knav-q]'); if (el) { try { el.focus({ preventScroll: true }); } catch { el.focus(); } } } return; }  // focus SYNCHRONOUSLY inside the tap - a setTimeout focus loses the user gesture, so iOS won't raise the keyboard or show the caret. renderNav() is synchronous (it has already moved .knav-find to <body> by the time it returns), so the input is in its final place now. (Robin: "put the cursor in the search box", 2026-11-04.)
   if (t.closest('[data-knav-findclose]')) { const kn = state.knav || (state.knav = {}); kn.find = false; kn.findSeen = true; renderNav(); return; }
   if (t.closest('[data-knav-close]')) { const kn = state.knav || (state.knav = {}); kn.group = null; renderNav(); return; }
