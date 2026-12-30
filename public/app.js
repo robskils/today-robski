@@ -22675,9 +22675,19 @@ function mailOpenPanelHtml(o) {
   // splitting the view beside an email is its own control now.
   const k = esc(o._key);
   const inSpam = m.folder === 'spam' || /junk|spam/i.test(o._mailbox || '');
-  const makeActs = `<div class="mail-makeacts"><span class="mail-ar-row-l">Tools</span><button class="mail-make" data-mail-area>Add to Space</button><button class="mail-make" data-mail-task>Make task</button><button class="mail-make" data-mail-note>Make note</button><button class="mail-make" data-mail-event>Add event</button>${mailRowSelectHtml('Tools', ['Add to Space', 'Make task', 'Make note', 'Add event'])}</div>`;
+  const mAddr = (o.from && o.from.address) ? esc(o.from.address) : '';
+  // Tools now also carries the utilities that used to hide in "More", after Add
+  // event: the plain-text toggle (when there is HTML to toggle), the Email Scribe
+  // draft, Translate, and Print. (Robin, 2026-12-30.)
+  const toolBtns = `<button class="mail-make" data-mail-area>Add to Space</button><button class="mail-make" data-mail-task>Make task</button><button class="mail-make" data-mail-note>Make note</button><button class="mail-make" data-mail-event>Add event</button>${o.html ? `<button class="mail-make" data-mail-plain>${m.plain ? 'Formatted view' : 'Plain text view'}</button>` : ''}<button class="mail-make" data-mail-claudius>Draft reply…</button><button class="mail-make" data-mail-translate>${m.translated ? 'Show the original' : 'Translate to English'}</button><button class="mail-make" data-mail-print>Print</button>`;
+  const makeActs = `<div class="mail-makeacts"><span class="mail-ar-row-l">Tools</span>${toolBtns}${mailRowSelectHtml('Tools', mailRowLabels(toolBtns))}</div>`;
   const spamBtn = inSpam ? `<button class="mail-reply" data-mail-notspam="${k}">Not spam</button>` : `<button class="mail-reply" data-mail-spam="${k}">Spam</button>`;
-  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-del="${k}">Delete</button>${spamBtn}${mailMoreHtml(o)}`;
+  // Action: the reply and destructive actions, then - after Spam - Block sender and
+  // Unsubscribe, promoted out of the old "More" menu. Unsubscribe shows only when the
+  // email offers one. (Robin, 2026-12-30.)
+  const blockBtn = `<button class="mail-reply" data-mail-block="${k}" data-mail-from="${mAddr}">Block sender</button>`;
+  const unsubBtn = o.unsub ? `<button class="mail-reply" data-mail-unsub title="Kaya will find the unsubscribe and do it for you">Unsubscribe</button>` : '';
+  const replyBtns = `<button class="mail-reply mail-reply-primary" data-mail-reply>Reply</button><button class="mail-reply" data-mail-reply-all>Reply all</button><button class="mail-reply" data-mail-forward>Forward</button><button class="mail-reply" data-mail-del="${k}">Delete</button>${spamBtn}${blockBtn}${unsubBtn}`;
   const replyActs = `<div class="mail-replyacts"><span class="mail-ar-row-l">Action</span>${replyBtns}${mailRowSelectHtml('Action', mailRowLabels(replyBtns))}</div>`;
   // Archive · Delete again at the very foot of the email, INSIDE the glass box, below
   // the attachments - the glass area under the white paper, where the white-rim glass
@@ -22692,25 +22702,11 @@ function mailOpenPanelHtml(o) {
     below: noticed,
   };
 }
-// The "More" menu in the open row: the quieter extras that don't earn a first-class
-// button - Email Scribe (AI draft), the plain-text toggle, Unsubscribe and Block.
-// Forward is in the Action row and Add to Space in the Tools row now. (Robin, 2026-11-21.)
-function mailMoreHtml(o) {
-  const m = state.mail;
-  const k = esc(o._key);
-  const addr = (o.from && o.from.address) ? esc(o.from.address) : '';
-  // Delete / Spam are first-class in the Action row (and Forward now too); Block sits
-  // here in More, grouped with Unsubscribe - both are quiet "make it stop" actions.
-  // (Robin, 2026-11-22.)
-  const items = [];
-  items.push(`<button class="mail-more-item" data-mail-claudius>Draft a reply with Email Scribe</button>`);
-  items.push(`<button class="mail-more-item" data-mail-translate>${m.translated ? 'Show the original' : 'Translate to English'}</button>`);
-  if (o.html) items.push(`<button class="mail-more-item" data-mail-plain>${m.plain ? 'Formatted view' : 'Plain-text view'}</button>`);
-  items.push(`<button class="mail-more-item" data-mail-print>Print</button>`);
-  if (o.unsub) items.push(`<button class="mail-more-item mail-more-unsub" data-mail-unsub title="Kaya will find the unsubscribe and do it for you">Unsubscribe</button>`);
-  items.push(`<button class="mail-more-item" data-mail-block="${k}" data-mail-from="${addr}">Block sender</button>`);
-  return `<details class="mail-more"><summary class="mail-more-sum">More ⌄</summary><div class="mail-more-menu">${items.join('')}</div></details>`;
-}
+// The old open-row "More" menu was folded into the Action and Tools rows (Robin,
+// 2026-12-30): Block sender and Unsubscribe moved up into Action after Spam; the
+// plain-text toggle, the Email Scribe draft, Translate and Print moved into Tools
+// after Add event. Those same handlers (data-mail-block / -unsub / -plain /
+// -claudius / -translate / -print) now fire from their first-class buttons.
 
 // Side column: what Kaya noticed, and what you're waiting on.
 function mailNoticedList() {
