@@ -14381,7 +14381,10 @@ body.mailsheet-open { overflow:hidden; }
   /* The reading pane is a query container (named mailrc), so the action bar can collapse
      to stacked dropdowns when the pane itself is slim - see @container in daylight.css.
      Safe here because the bar is position:static in the two-pane (no sticky). (Robin.) */
-  .mail-twopane .mail-readercol { min-width:0; display:block; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:2px 0 32px clamp(22px,2.4vw,40px); container-type:inline-size; container-name:mailrc; }
+  /* A little breathing room between the breadcrumb/toolbar and the email - as margin,
+     not padding, so the gap stays put when the message scrolls (padding-top would
+     scroll away with the content). (Robin, 2026-12-30: "zero padding looks bad".) */
+  .mail-twopane .mail-readercol { min-width:0; display:block; min-height:0; margin-top:16px; overflow-y:auto; overscroll-behavior:contain; padding:2px 0 32px clamp(22px,2.4vw,40px); container-type:inline-size; container-name:mailrc; }
   .mail-twopane .mail-reader-card { display:block; }
   .mail-twopane .mail-ar-panel { overflow:visible; }
   .mail-twopane .mail-reader-back { display:none; }
