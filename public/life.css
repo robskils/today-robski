@@ -14365,7 +14365,7 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane.reading .mail-searchrow { display:none; }
   .mail-pilesin { display:none; }
   .mail-pilesbar { display:block; flex:0 0 auto; }
-  .mail-pilesbar .mail-piles { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0 20px 16px 16px; }
+  .mail-pilesbar .mail-piles { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:20px 20px 18px 16px; }
   .mail-pilesbar .mail-piles-row { display:contents; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the
