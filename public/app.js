@@ -22757,6 +22757,13 @@ function renderMail(loading) {
       ${(m.accounts || []).map((a) => `<option value="${a.id}" ${a.id === m.account ? 'selected' : ''}>${esc(a.name || a.email)}${unseenOf(a.id) ? ` · ${unseenOf(a.id)}` : ''}</option>`).join('')}
       <option value="__add">+ Add a mailbox</option>
     </select>` : '';
+  // The three mail actions - account scope, Search, Write - as one group. On desktop
+  // they ride the right of the folder command bar; on a phone they stay in the title
+  // block. Rendered in both spots, shown per breakpoint. (Robin, 2026-12-30: "rethink
+  // how all accounts, search and write work ... top top UI".)
+  const mailSearchBtn = `<button class="cx-searchbtn mail-tb-searchbtn${m.searchOpen ? ' on' : ''}" data-mail-search-toggle title="Search your mail" aria-label="Search your mail" aria-expanded="${m.searchOpen ? 'true' : 'false'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg><span>Search</span></button>`;
+  const mailWriteBtn = `<button class="mail-tb-write" data-mail-compose>Write</button>`;
+  const mailActs = `${accScope}${mailSearchBtn}${mailWriteBtn}`;
   // Compose keeps its existing form, as a sub-view with a plain back link.
   if (m.composing) {
     const catts = m.composing.attachments || [];
@@ -22839,7 +22846,7 @@ function renderMail(loading) {
   $('#pane').innerHTML = `
     ${mailCrumb}
     <div class="mail2 mail-twopane${m.open ? ' reading' : ''}">
-      ${m.searchOpen ? '' : `<div class="mail-pilesbar">${mailPilesRowHtml()}</div>`}
+      <div class="mail-pilesbar">${m.searchOpen ? '' : mailPilesRowHtml()}<div class="mail-baracts">${mailActs}</div></div>
       <div class="mail-split">
         <div class="mail-listpane">
           <div class="mail-titleblock">
@@ -22847,11 +22854,7 @@ function renderMail(loading) {
               <h1 class="mail-h1">Mail</h1>
               <div class="mail-mood">${esc(mailMood())}</div>
             </div>
-            <div class="mail-tb-act">
-              ${accScope}
-              <button class="cx-searchbtn mail-tb-searchbtn${m.searchOpen ? ' on' : ''}" data-mail-search-toggle title="Search your mail" aria-label="Search your mail" aria-expanded="${m.searchOpen ? 'true' : 'false'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg><span>Search</span></button>
-              <button class="mail-tb-write" data-mail-compose>Write</button>
-            </div>
+            <div class="mail-tb-act">${mailActs}</div>
           </div>
           ${m.searchOpen ? mailSearchRowHtml() : ''}
           ${m.searchOpen ? '' : `<div class="mail-pilesin">${mailPilesRowHtml()}</div>`}
