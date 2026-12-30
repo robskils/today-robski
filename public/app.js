@@ -5788,17 +5788,23 @@ function knavGroups() {
 // after. Used by the phone menu, which shows the recent few and then More.
 // (Robin, 2026-12-30.)
 function spacesByRecency() {
-  const rank = new Map();
-  (typeof recentItems === 'function' ? recentItems() : []).forEach((r) => {
-    if (r && r.kind === 'area' && r.id != null && !rank.has(String(r.id))) rank.set(String(r.id), rank.size);
-  });
-  const areas = (state.areas || []).slice();
-  areas.sort((a, b) => {
-    const ra = rank.has(String(a.id)) ? rank.get(String(a.id)) : 1e9;
-    const rb = rank.has(String(b.id)) ? rank.get(String(b.id)) : 1e9;
-    return ra - rb;
-  });
-  return areas.map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`]);
+  // Recency = when the space was last touched, newest first - the same signal the
+  // Spaces page sorts by (its default "Recently active"). For each space take the
+  // most recent of: when I last opened it (the recent list), its last block
+  // activity (the areas summary), and the area block's own updated/created time.
+  // state.areas is stored alphabetically, so without this the list reads A-Z.
+  // Kick the summary load if it hasn't happened and re-render once it lands.
+  if (state.areaSummary === undefined) { state.areaSummary = null; api('/api/areas/summary').then((r) => { state.areaSummary = (r && r.summary) || {}; renderNav(); }).catch(() => { state.areaSummary = state.areaSummary || {}; }); }
+  const sum = state.areaSummary || {};
+  const opened = new Map();
+  (typeof recentItems === 'function' ? recentItems() : []).forEach((r) => { if (r && r.kind === 'area' && r.id != null && r.ts && !opened.has(String(r.id))) opened.set(String(r.id), r.ts); });
+  const ts = (a) => {
+    const o = opened.get(String(a.id)) || 0;
+    const l = (sum[a.id] && sum[a.id].last) || 0;
+    const u = (a.updated_at || a.created_at) ? new Date(a.updated_at || a.created_at).getTime() : 0;
+    return Math.max(o, l, u);
+  };
+  return (state.areas || []).slice().sort((a, b) => ts(b) - ts(a)).map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`]);
 }
 // Which group the current view belongs to, so its name shows ink in the top line.
 const KNAV_VIEW = {
