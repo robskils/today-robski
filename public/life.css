@@ -10588,6 +10588,10 @@ a.cc-fact:hover .cc-fact-v { text-decoration:underline; text-underline-offset:2p
    there's room) so a label never clips. (Robin, 2026-12-21: "make them individual
    buttons.") */
 .mail-piles { display:block; margin-top:36px; }
+/* The full-width folder bar (Inbox/First/Soon ...) is a desktop-only strip above the
+   split; on a phone the folders stay as the 3x3 grid inside the list column. (Robin,
+   2026-12-30: "move the folder buttons into a horizontal row".) */
+.mail-pilesbar { display:none; }
 .mail-piles-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; }
 .mail-pile { display:flex; align-items:baseline; gap:8px; min-width:0; background:var(--k-soft); border:1px solid transparent; padding:11px 15px; cursor:pointer; text-align:left; color:var(--ink-2); transition:color .18s, background .18s, border-color .18s; white-space:nowrap; }
 .mail-pile:hover { color:var(--k-goldt); background:var(--k-mine); }
@@ -14359,7 +14363,10 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-listpane { min-width:0; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding-left:16px; padding-right:20px; border-right:1px solid var(--k-line); }
   .mail-twopane .mail-titleblock, .mail-twopane .mail-searchrow, .mail-twopane .mail-srch { flex:0 0 auto; }
   .mail-twopane.reading .mail-searchrow { display:none; }
-  .mail-twopane .mail-piles { flex:0 0 auto; margin-top:0; padding:16px 12px 20px; }
+  .mail-pilesin { display:none; }
+  .mail-pilesbar { display:block; flex:0 0 auto; }
+  .mail-pilesbar .mail-piles { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0 20px 16px 16px; }
+  .mail-pilesbar .mail-piles-row { display:contents; }
   .mail-twopane .mail-listcol { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:16px; }
   /* No email open, the fixed header (title, mood, account row, search, piles) ate the
      whole pane and left the message LIST a sliver (Robin, 2026-12-21: "only the tiny bit
@@ -14372,8 +14379,8 @@ body.mailsheet-open { overflow:hidden; }
   .mail-twopane .mail-searchrow.cvx-searchrow { margin-top:4px; }
   .mail-twopane .mail-searchrow.nx-searchrow { margin-bottom:8px; }
   .mail-twopane .mail-searchrow .cvx-search { font-size:clamp(24px,2.4vw,30px); }
-  .mail-twopane .mail-pile { padding:6px 14px; }
-  .mail-twopane .mail-piles-row { grid-template-columns:repeat(auto-fit, minmax(118px, 1fr)); gap:6px; }
+  .mail-pilesbar .mail-piles-row.mpr-3 .mail-pile { padding:9px 16px; gap:7px; flex:0 0 auto; }
+  .mail-pilesbar .mail-piles-row.mpr-3 .mail-pile-l { font-size:16px; }
   .mail-twopane .mail-main-top { padding:8px 0 6px; }
   .mail-twopane .mail-main-top:empty { padding:0; }
   .mail-twopane .tool-foot { flex:0 0 auto; margin-top:0; }

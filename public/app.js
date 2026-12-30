@@ -22839,6 +22839,7 @@ function renderMail(loading) {
   $('#pane').innerHTML = `
     ${mailCrumb}
     <div class="mail2 mail-twopane${m.open ? ' reading' : ''}">
+      ${m.searchOpen ? '' : `<div class="mail-pilesbar">${mailPilesRowHtml()}</div>`}
       <div class="mail-split">
         <div class="mail-listpane">
           <div class="mail-titleblock">
@@ -22853,7 +22854,7 @@ function renderMail(loading) {
             </div>
           </div>
           ${m.searchOpen ? mailSearchRowHtml() : ''}
-          ${m.searchOpen ? '' : mailPilesRowHtml()}
+          ${m.searchOpen ? '' : `<div class="mail-pilesin">${mailPilesRowHtml()}</div>`}
           ${err}
           <div class="mail-listcol">
             <div class="mail-main-top">
