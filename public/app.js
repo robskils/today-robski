@@ -22852,7 +22852,7 @@ function renderMail(loading) {
             </div>
           </div>
           ${m.searchOpen ? mailSearchRowHtml() : ''}
-          ${mailPilesRowHtml()}
+          ${m.searchOpen ? '' : mailPilesRowHtml()}
           ${err}
           <div class="mail-listcol">
             <div class="mail-main-top">
@@ -31804,7 +31804,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-knav-close]')) { const kn = state.knav || (state.knav = {}); kn.group = null; renderNav(); return; }
   { const fs = t.closest('[data-knav-fsec]'); if (fs) { const kn = state.knav || (state.knav = {}); kn.fShut = kn.fShut || {}; const id = fs.dataset.knavFsec; kn.fShut[id] = !kn.fShut[id]; renderKnavFindBody(); return; } }
   { const rq = t.closest('[data-knav-recentq]'); if (rq) { const kn = state.knav || (state.knav = {}); kn.q = rq.dataset.knavRecentq || ''; const el = document.querySelector('[data-knav-q]'); if (el) el.value = kn.q; knavRunSearch(kn.q); renderKnavFindBody(); if (el) try { el.focus(); } catch {} return; } }
-  { const fc = t.closest('[data-knav-filter]'); if (fc) { const kn = state.knav || (state.knav = {}); const v = fc.dataset.knavFilter; if (v === 'emails') { const q = (kn.q || '').trim(); kn.find = false; renderNav(); if (modOn('mail')) { openMail().then(() => { if (q) { state.mail.query = q; state.mail.limit = 40; loadMessages(true); } }).catch((x) => toast(x.message)); } return; } kn.filter = v; renderKnavFindBody(); const el = document.querySelector('[data-knav-q]'); if (el) el.focus(); return; } }
+  { const fc = t.closest('[data-knav-filter]'); if (fc) { const kn = state.knav || (state.knav = {}); const v = fc.dataset.knavFilter; if (v === 'emails') { const q = (kn.q || '').trim(); kn.find = false; renderNav(); if (modOn('mail')) { openMail().then(() => { if (q) { state.mail.searchOpen = true; state.mail.query = q; state.mail.limit = 40; loadMessages(true); } }).catch((x) => toast(x.message)); } return; } kn.filter = v; renderKnavFindBody(); const el = document.querySelector('[data-knav-q]'); if (el) el.focus(); return; } }
   if (t.closest('[data-view-home]')) { if (t.closest('.knav-brand')) { state.home = state.home || {}; state.home.ltab = 'cal'; }   /* the logo opens Today with the calendar tab (Robin, 2026-11-05) */ Promise.resolve(openHome()).then(() => { try { window.scrollTo(0, 0); const p = document.getElementById('pane'); if (p) p.scrollTop = 0; document.querySelector('.main')?.scrollTo(0, 0); } catch {} }).catch((x) => toast(x.message)); return; }
   if (t.closest('[data-open-tables]')) { openTablesList(); return; }   // Tables has its own page (Robin: it opened Notes)
   if (t.closest('[data-open-notes]')) { openNotesList(); return; }
@@ -32567,7 +32567,7 @@ document.addEventListener('click', (e) => {
   const mclose = t.closest('[data-mail-closemsg]'); if (mclose) { e.preventDefault(); if (state.mail) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); scrollToMailList(); } return; }
   const mo = t.closest('[data-mail-open]'); if (mo) { if (mo.classList.contains('mail-ident') && window.getSelection && String(window.getSelection()).trim()) return; if (Date.now() - mailTapOpenedAt < 600) return; if (Date.now() - mailDragSuppressClick < 400) return; if (state.mail.selected && state.mail.selected.size) { mailToggleSelect(mo.dataset.mailOpen); return; } if (mo.classList.contains('mail-conv2-it') && state.mail.open && state.mail.open._key === mo.dataset.mailOpen) return; if (state.mail.open && state.mail.open._key === mo.dataset.mailOpen) { const _restore = pinMailHeader(mo.dataset.mailOpen, mo); state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); _restore(); return; } openMessage(mo.dataset.mailOpen); return; }
   if (t.closest('[data-mail-back]')) { state.mail.open = null; state.view = { type: 'mail' }; syncActiveTab(); renderMail(); return; }
-  if (t.closest('[data-mail-search-toggle]')) { state.mail.searchOpen = !state.mail.searchOpen; renderMail(); if (state.mail.searchOpen) { const el = document.querySelector('[data-mail-from]'); if (el) el.focus(); } return; }
+  if (t.closest('[data-mail-search-toggle]')) { const m = state.mail; m.searchOpen = !m.searchOpen; if (!m.searchOpen) { const wasSearching = !!((m.fromQuery || '').trim() || (m.textQuery || '').trim() || (m.query || '').trim()); m.fromQuery = ''; m.textQuery = ''; m.query = ''; m.limit = 40; renderMail(); if (wasSearching) loadMessages(true); } else { renderMail(); const el = document.querySelector('[data-mail-from]'); if (el) el.focus(); } return; }
   if (t.closest('[data-mail-search-run]')) { clearTimeout(window.__mailSearchT); const ff = document.querySelector('[data-mail-from]'); const tf = document.querySelector('[data-mail-text]'); if (ff) state.mail.fromQuery = ff.value; if (tf) state.mail.textQuery = tf.value; state.mail.query = ''; state.mail.limit = 40; loadMessages(true); return; }
   if (t.closest('[data-mail-search-clear]')) { state.mail.fromQuery = ''; state.mail.textQuery = ''; state.mail.query = ''; state.mail.limit = 40; renderMail(); loadMessages(true); return; }
   if (t.closest('[data-mail-compose]')) { startCompose(); return; }
