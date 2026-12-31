@@ -40,6 +40,17 @@ const GUIDE_ANSWERS = {
     'Add a <b>Web link</b> or <b>Attach file</b> from the buttons beneath it. A note can also start a <b>New task</b> from there.',
     'Hover over a row and press <b>✕</b> to remove it. Removing a link leaves the thing itself. Removing an attached file deletes the file.',
   ], next: ['note-start', 'task-add'] },
+  pinboard: { title: 'Pin to your Pinboard', lead: 'Keep what you\'re using close. The Pinboard sits on Today - a board of the things you\'ve pinned, each a glance away: a Space, a note or table, a task, a person or a tool.', go: ['Go to Today', 'data-view-home'], steps: [
+    '<b>Pin the thing itself.</b> On a task, person, Space or table, choose <b>Pin</b> (or <b>Pin to Today</b>). On a note, use its <b>⋯</b> menu. On a tool, use <b>Pin to Today</b> in the breadcrumb. It turns to <b>Pinned</b> and lands on your Pinboard.',
+    '<b>It stays until you unpin it.</b> Opening something no longer pins it - you choose what\'s there. A reading you draw in Insight is the one thing that rides along on its own, just for the day.',
+    '<b>Take one off</b> with the <b>✕</b> on its Pinboard card, or by choosing <b>Pinned</b> again.',
+  ], note: 'Your Pinboard is yours alone - pinning something never shares it.', next: ['sidebar', 'set-down', 'find'] },
+  sidebar: { title: 'Keep pins in the sidebar', lead: 'On a computer, the pins you reach for most can sit in the sidebar\'s Pinned block, one click away from every page. You choose up to eight.', go: ['Go to Today', 'data-view-home'], steps: [
+    'First <a class="g-inline" data-help-open="pinboard">pin it to your Pinboard</a> on Today.',
+    'On its Pinboard card, choose <b>Sidebar</b>. It joins the <b>Pinned</b> block in the sidebar and stays there.',
+    'Quicker still: <b>drag a Pinboard card</b> onto the Pinned block.',
+    'To take one out, choose <b>Sidebar</b> again. When all eight are full, make room before adding another.',
+  ], note: 'The sidebar shows on a computer, where there\'s room beside the page. On a phone, your Pinboard on Today keeps things just as close.', next: ['pinboard', 'find', 'set-down'] },
 
   calendar: { title: 'Bring in your calendar', lead: 'Your Kaya account has its own beautiful calendar. You don\'t need to sync it with a third-party calendar tool - but if you\'d like to bring in Google, iCloud or Yahoo, you can.', go: ['Connect a calendar', 'data-onb-open-hub="calendar"'], steps: [
     'Choose <b>Connect a calendar</b> above, then pick your provider.',
@@ -195,7 +206,7 @@ const GUIDE_ANSWERS = {
     '<b>Send a test.</b> The <b>Send test</b> button rings the device, so you know it worked.',
     'Turn them on <b>on each device</b> you want notified. Your phone and your computer are separate.',
   ], note: 'You\'re told about a new message, new mail and reminders. Kaya stays quiet while you\'re looking at it, and a run of messages buzzes once until you\'ve read them.', next: ['phone', 'desktop', 'set-down'] },
-  twofa: { title: 'Turn on two-factor sign-in', lead: 'A second step at sign-in, from an authenticator app. It becomes required 90 days after you join.', go: ['Set it up', 'data-onb-open-hub="twofa"'], steps: [
+  twofa: { title: 'Turn on two-factor sign-in', lead: 'A second step at sign-in, from an authenticator app, so your email alone isn\'t enough to get in. It\'s optional - turn it on if you\'d like it.', go: ['Set it up', 'data-onb-open-hub="twofa"'], steps: [
     'Choose <b>Set it up</b> above.',
     'Scan the code with your authenticator app.',
     'Enter the six digits it shows.',
@@ -250,7 +261,7 @@ const GUIDE_START = [
   ['notifications', () => (typeof Notification !== 'undefined' && Notification.permission === 'granted'), 'Turn on'],
 ];
 const GUIDE_HOW = [
-  ['Every day', ['set-down', 'find', 'shortcuts', 'notepad', 'side-by-side', 'linked']],
+  ['Every day', ['set-down', 'find', 'pinboard', 'sidebar', 'shortcuts', 'notepad', 'side-by-side', 'linked']],
   ['Mail and people', ['mail-sort', 'mail-action', 'email', 'app-password', 'keep-in-touch', 'connect', 'invite']],
   ['Plans', ['task-add', 'event-add', 'calendar', 'holidays', 'flow', 'practices', 'goals', 'review', 'discover']],
   ['Keep', ['note-start', 'table-start', 'read-watch', 'import']],
@@ -271,6 +282,7 @@ GUIDE_TOOLS.forEach((x) => { GUIDE_ANSWERS[x.id] = x; });
 const GUIDE_OLD_KEYS = { home: 'r-day', today: 'flow', tasks: 'task-add', notes: 'note-start', mail: 'tool-people', contacts: 'tool-people', friends: 'connect', financial: 'tool-money', goals: 'goals', areas: 'tool-spaces', reflect: 'tool-reflection', saved: 'read-watch', settings: 'data', tabs: 'index', timer: 'index' };
 // What the Help panel offers, by page.
 const GUIDE_HELP_FOR = {
+  home: ['Today', ['pinboard', 'sidebar', 'flow']],
   notes: ['Notes', ['note-start', 'linked', 'spaces']], note: ['Notes', ['note-start', 'linked', 'spaces']], tables: ['Tables', ['table-start', 'linked']], table: ['Tables', ['table-start', 'linked']],
   tasks: ['Tasks', ['task-add', 'flow', 'set-down']], taskcard: ['Tasks', ['task-add', 'linked', 'flow']],
   calendar: ['Calendar', ['event-add', 'calendar', 'holidays']], today: ['Day Planner', ['flow', 'practices', 'task-add']], practices: ['Tracker', ['practices', 'flow']], practicecard: ['Tracker', ['practices', 'flow']], discover: ['Local Events', ['discover', 'event-add']],
