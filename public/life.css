@@ -12974,9 +12974,16 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pb-shelf { column-width:300px; column-gap:16px; column-fill:auto; max-height:430px; overflow-x:auto; overflow-y:hidden; padding-bottom:10px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--k-goldt) 42%, transparent) transparent; }
 .pb-shelf::-webkit-scrollbar { height:8px; }
 .pb-shelf::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--k-goldt) 42%, transparent); }
-/* On a phone the sideways masonry becomes a single column that stacks down the page -
-   you scroll the page, not the shelf (Robin, 2026-12-23: mobile "a bit dodgy"). */
-@media (max-width:860px){ .pb-shelf { columns:1; column-width:auto; max-height:none; overflow-x:visible; overflow-y:visible; padding-bottom:0; } }
+/* On a phone the masonry keeps scrolling SIDEWAYS, like the day ribbon and In View -
+   one column of pins at a time, swipe for the next (Robin, 2026-12-31: "today
+   (calendar) and pinboard need to be sideways scrollable" on mobile; it used to
+   stack into one vertical column). Scoped to .home-pinrow so it beats the
+   .home-pinboard-col column-width:270px and .home-pinrow max-height rules, which a
+   bare .pb-shelf override couldn't; scrollbar hidden, the peeking column is the cue. */
+@media (max-width:860px){
+  .home-pinrow .pb-shelf { column-width:min(300px,82vw); column-gap:12px; max-height:500px; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; scrollbar-width:none; }
+  .home-pinrow .pb-shelf::-webkit-scrollbar { display:none; }
+}
 .pin { break-inside:avoid; margin:0 0 16px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); position:relative; transition:border-color .15s; }
 .pin:hover { border-color:color-mix(in srgb, var(--k-goldt) 62%, transparent); }
 .pin-open { display:flex; flex-direction:column; gap:7px; width:100%; padding:16px 18px; background:none; border:0; text-align:left; cursor:pointer; font-family:inherit; color:inherit; }
