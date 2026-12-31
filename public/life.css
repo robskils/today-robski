@@ -12900,7 +12900,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-dayrow { margin-top:26px; }
 .home-pinrow { margin-top:clamp(30px,4vw,46px); }
 .home-pinrow .home-pinboard { margin-top:0; }
-.home-pinrow .pb-shelf { column-width:250px; }
+.home-pinrow .pb-shelf { max-height:500px; }
 .home-dayrow .home-cal-tabs { margin-top:0; }
 /* The day: a row of keyline cards in time order, scrolling sideways. Past events dim;
    a gold "Now" marker divides what's done from what's next. */
@@ -12923,11 +12923,15 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-radar-head { display:flex; align-items:baseline; gap:14px; margin-bottom:15px; }
 .home-radar-head .home-tcol-eyebrow { margin-bottom:0; }
 .home-radar-count { margin-left:auto; font-family:var(--msans); font-weight:400; font-size:13.5px; color:var(--k-mute); text-align:right; }
-/* The flow runs TWO cards deep and scrolls sideways, at every width (Robin, 2026-12-31:
-   "2-3 cards deep with horizontal scroll" - two). */
-.home-radar .home-feed-flow { display:grid; grid-auto-flow:column; grid-template-rows:repeat(2,minmax(0,auto)); grid-auto-columns:min(300px,82vw); gap:12px; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; align-items:start; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:none; }
+/* Two cards deep, scrolling sideways. Laid out as a MASONRY like the Pinboard
+   (CSS multicol, `column-fill:auto` + a height cap) rather than a 2-row grid, so a
+   short top card keeps the same gap to the one below it instead of being stretched
+   to the tallest card in its row - columns pack independently, bottoms don't align
+   (Robin, 2026-12-31: "work a bit more like Pinboard ... the gap ... the same across
+   the board"). */
+.home-radar .home-feed-flow { display:block; column-width:min(300px,82vw); column-gap:12px; column-fill:auto; max-height:450px; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; overscroll-behavior-x:contain; scrollbar-width:none; }
 .home-radar .home-feed-flow::-webkit-scrollbar { display:none; }
-.home-radar .home-feed-flow > * { scroll-snap-align:start; min-width:0; }
+.home-radar .home-feed-flow > * { break-inside:avoid; margin:0 0 12px; min-width:0; }
 @media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; }
   /* On a phone In View is a SIDEWAYS swipe of glass cards, not a tall list that buries
      Tools/Pinned below (Robin, 2026-12-23: "Sideways scroll for In View"). Each card is
