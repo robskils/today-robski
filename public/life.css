@@ -11253,6 +11253,15 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   .knav-pin-ico{ flex:0 0 auto; width:17px; height:17px; color:var(--k-goldt); display:inline-flex; }
   .knav-pin-ico svg{ width:100%; height:100%; display:block; }
   .knav-pin-num{ flex:0 0 auto; width:17px; text-align:center; color:var(--k-goldt); font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:300; font-size:16px; line-height:1; }
+  /* Empty state: the section still shows, with a quiet hint that doubles as the
+     drop target's prompt. */
+  .knav-pin-empty{
+    font-family:'Jost',system-ui,sans-serif; font-weight:400; font-size:12.5px; line-height:1.5;
+    color:var(--k-mute); padding:1px 12px 3px;
+  }
+  /* Lit as a drop target while a Pinboard card is dragged over it. */
+  .knav-pinned.drag-over{ background:var(--k-mine); outline:1px dashed color-mix(in srgb, var(--k-goldt) 60%, transparent); outline-offset:-3px; }
+  .knav-pinned.drag-over .knav-pin-empty{ color:var(--k-goldt); }
   /* New/Notepad/Search/Help moved to the breadcrumb cluster and the rail makes Menu
      redundant, so .knav-right has nothing to show here. Hide it, or its stray top
      rule stacks a second hairline under the groups. (Robin, 2026-12-21.) */
@@ -12952,15 +12961,18 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pin:hover .pin-num, .pin:hover .pin-sq { opacity:0; }
 .pin-x:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
 /* The card's "Sidebar" toggle. It only means something where the rail exists, so
-   it shows from rail width up; hidden on tablet/phone. Quiet until you hover a
-   card, but always shown when on, so the rail set reads at a glance on Today. */
+   it shows from rail width up; hidden on tablet/phone. Always visible (not just on
+   hover) so it's findable - Robin asked how to add to the rail. (2026-12-31.) */
 .pin-foot { display:none; padding:0 18px 13px; }
 @media (min-width:1101px){ .pin-foot { display:block; } }
-.pin-rail { display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--k-line); border-radius:0; padding:6px 11px; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:12.5px; color:var(--k-mute); white-space:nowrap; opacity:0; transition:opacity .15s, color .15s, border-color .15s; }
-.pin:hover .pin-rail, .pin-rail:focus-visible, .pin-rail.on { opacity:1; }
+.pin-rail { display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--k-line); border-radius:0; padding:6px 11px; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:12.5px; color:var(--k-mute); white-space:nowrap; transition:color .15s, border-color .15s; }
 .pin-rail:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
 .pin-rail.on { color:var(--k-goldt); border-color:color-mix(in srgb, var(--k-goldt) 55%, transparent); }
 .pin-rail-i { font-size:13px; line-height:1; }
+/* Drag a Pinboard card to the rail. The card grabs; the rail's Pinned block lights
+   up as a drop target. (Robin, 2026-12-31.) */
+.pin[draggable="true"] { cursor:grab; }
+.pin.pin-dragging { opacity:.5; }
 .pb-empty { font-family:var(--k-sans); font-weight:400; font-size:16px; line-height:1.6; color:var(--k-mute); max-width:46ch; }
 .pb-foot { margin-top:18px; font-family:var(--k-sans); font-weight:400; font-size:14px; line-height:1.5; color:var(--k-mute); opacity:.7; }
 /* Quiet jump links at the foot of Today - Insight, Money, Reviews. */
