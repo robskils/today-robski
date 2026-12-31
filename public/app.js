@@ -10205,7 +10205,7 @@ function readingPinCardHtml(r) {
   const x = `<button class="pin-x" type="button" data-refl-away="${esc(r.key)}" title="Put away" aria-label="Put away">✕</button>`;
   return `<div class="pb-rdwrap"><div class="rf-rdcard" data-home-read-open="${esc(r.key)}" role="button" tabindex="0" title="Open this reading">${homeReadCardHtml(r)}<span class="rf-rdcard-tx"><span class="rf-rdcard-kind">${esc(r.kind)}</span><span class="rf-rdcard-t">${esc(r.title)}</span>${r.line ? `<span class="rf-rdcard-l">${esc(r.line)}</span>` : ''}</span></div>${x}</div>`;
 }
-function homePinboardHtml() {
+function homePinboardHtml(inCol) {
   loadPinnedOnce();
   pruneAutoPins();
   // the shelf resolves notes & tables too, so make sure they're loaded (the old
@@ -10232,7 +10232,10 @@ function homePinboardHtml() {
   // shelf has no picker (Robin, 2026-12-22: "get rid of that ... when I'm on an app page
   // I can pin it from there").
   const foot = `<div class="pb-foot">Pin anything you want to keep close - a Space, note, table, task, person, tool or a card you draw. Open a tool and use "Pin to Today" in its breadcrumb.</div>`;
-  return `<section class="home-pinboard"><div class="pb-head"><span class="pb-eyebrow">Pinned</span><span class="pb-sub">What you keep close</span></div>${body}${foot}</section>`;
+  // In the day's two-column top, the Pinboard carries its own "Pinboard" eyebrow in the
+  // column (level with "Today" on the left), so the section's own head is dropped there.
+  const head = inCol ? '' : `<div class="pb-head"><span class="pb-eyebrow">Pinboard</span><span class="pb-sub">What you keep close</span></div>`;
+  return `<section class="home-pinboard${inCol ? ' home-pinboard-col' : ''}">${head}${body}${foot}</section>`;
 }
 document.addEventListener('click', (ev) => {
   const x = ev.target.closest && ev.target.closest('[data-unpin]');
@@ -10811,14 +10814,47 @@ function feedReach(mode, id) {
   };
   if (state.contacts === undefined) loadContacts().then(go).catch(go); else go();
 }
+// The one-line summary on the folded In View header - honest and category-led, so you
+// can tell at a glance whether it's worth opening ("2 overdue · 1 message · 3 to catch
+// up with") without unfolding the noise. Respects what you've dealt with (gone/snooze).
 function homeRadarSummary() {
-  const r = homeRadarItems(); const total = r.overdue.length + r.soon.length + r.ahead.length;
-  return total ? [r.overdue.length ? `${r.overdue.length} overdue` : '', r.soon.length ? `${r.soon.length} soon` : '', r.ahead.length ? `${r.ahead.length} ahead` : ''].filter(Boolean).join(' · ') : 'Nothing pressing. A clear run.';
+  const r = homeRadarItems();
+  const gone = (typeof feedGoneLoad === 'function') ? feedGoneLoad() : {};
+  const snz = (typeof feedSnoozeLoad === 'function') ? feedSnoozeLoad() : {};
+  const today = todayISO();
+  const vis = (o) => !(gone[o.id] || (snz[o.id] && snz[o.id] > today));
+  const all = [...r.overdue, ...r.soon, ...r.ahead].filter((o) => ((o.n ?? 999) <= 14 || o.kind === 'Review')).filter(vis);
+  let msgs = 0, connect = 0;
+  if (modOn('contacts')) {
+    const ub = (state.friendStatus && state.friendStatus.unreadBy) || {};
+    Object.keys(ub).forEach((id) => { const u = ub[id] || 0; if (u > 0) msgs += u; });
+    connect = (state.friendStatus && state.friendStatus.incoming) || 0;
+  }
+  const shareGone = new Set((state.sharesDismissed || []).map(String));
+  const shares = (state.sharedItems || []).filter((s) => !shareGone.has(String(s.id))).length;
+  const overdue = all.filter((o) => o.overdue && (o.kind === 'Task' || o.kind === 'Goal')).length;
+  const kit = all.filter((o) => o.kind === 'Keep in touch').length;
+  const bdays = all.filter((o) => o.kind === 'Birthday').length;
+  const events = all.filter((o) => o.kind === 'Event').length;
+  const reads = all.filter((o) => o.kind === 'To read' || o.kind === 'To watch').length;
+  const total = all.length + msgs + connect + shares;
+  if (!total) return 'Nothing pressing. A clear run.';
+  const parts = [];
+  if (overdue) parts.push(`${overdue} overdue`);
+  if (msgs) parts.push(`${msgs} message${msgs === 1 ? '' : 's'}`);
+  if (connect && !msgs) parts.push(`${connect} to connect`);
+  if (kit) parts.push(`${kit} to catch up with`);
+  if (shares) parts.push(`${shares} shared`);
+  if (bdays) parts.push(`${bdays} birthday${bdays === 1 ? '' : 's'}`);
+  if (events) parts.push(`${events} coming up`);
+  if (!parts.length && reads) parts.push(`${reads} to read or watch`);
+  if (!parts.length) parts.push(`${total} waiting`);
+  return parts.slice(0, 3).join(' · ');
 }
 function homeRadarHtml() {
   const open = kOpen('radar');
   const wn = `<div class="rdr-wn" data-wn-toggle role="button" tabindex="0"><span class="rdr-wn-q">What should I do next?</span><span class="rdr-wn-k">${esc(PK('⌘/'))}</span></div>${(state.home && state.home.wnOpen) ? homeWhatNextBandHtml() : ''}`;
-  const h = `<div class="home-fold-h" data-hfold="radar" role="button" tabindex="0"><span class="hf-name">The feed</span><span class="hf-hint">${esc(homeRadarSummary())}</span><span class="hf-sign" aria-hidden="true">${open ? '−' : '+'}</span></div>`;
+  const h = `<div class="home-fold-h" data-hfold="radar" role="button" tabindex="0"><span class="hf-name">In View</span><span class="hf-hint">${esc(homeRadarSummary())}</span><span class="hf-sign" aria-hidden="true">${open ? '−' : '+'}</span></div>`;
   return `<section class="home-sec2 home-radar">${h}${open ? `${homeRadarBodyHtml()}${wn}` : ''}</section>`;
 }
 // §49: the time (live) and, when we have it, the weather. loadWeather() is
@@ -11375,7 +11411,7 @@ function renderHome() {
   const tabRowWas = (() => { const r = document.querySelector('.home-tabs-row'); const o = r && r.querySelector('.home-ltab.on'); return r ? { x: r.scrollLeft, tab: o && o.dataset.homeTab } : null; })();
   // §41: "Keep in touch" folds shut by default; Insights and the day stay
   // open. Seed the collapse store once so kOpen/kToggle treats kkit as closed.
-  try { const _c = homeCollapsed(); if (!('kkit' in _c)) { _c.kkit = true; localStorage.setItem('life.home.collapsed', JSON.stringify(_c)); } } catch {}
+  try { const _c = homeCollapsed(); let _ch = false; if (!('kkit' in _c)) { _c.kkit = true; _ch = true; } if (!('radar' in _c)) { _c.radar = true; _ch = true; } if (_ch) localStorage.setItem('life.home.collapsed', JSON.stringify(_c)); } catch {}
   // A rebuild (e.g. collapsing a section) would otherwise jump the page and the
   // rail back to the top. Only when Home is already on screen, remember the page
   // scroll and the rail's own scroll and put them back after the repaint.
@@ -11435,13 +11471,13 @@ function renderHome() {
             <div class="home-tcol-eyebrow">Today</div>
             ${homeCalBodyHtml(off)}
           </div>
-          <div class="home-tcol home-tcol-feed">
-            <div class="home-tcol-eyebrow">In View</div>
-            <div class="home-feed-scroll">${homeRadarBodyHtml()}</div>
+          <div class="home-tcol home-tcol-pin">
+            <div class="home-tcol-eyebrow">Pinboard</div>
+            ${homePinboardHtml(true)}
           </div>
         </div>
+        ${homeRadarHtml()}
         <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
-        ${homePinboardHtml()}
         ${homeJumpHtml()}
       </div>
     </div>

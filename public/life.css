@@ -12841,7 +12841,7 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    the left, In View on the right, Pinned below"). The day's calendar and the In View feed
    sit side by side; the feed gets a touch more room. Each column stands on its own and the
    pair stacks on a narrow screen. A small gold eyebrow names each (Rule 24). */
-.home-today-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:34px; align-items:start; margin-top:26px; }
+.home-today-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:34px; align-items:start; margin-top:26px; }
 .home-tcol { min-width:0; }
 /* In View keeps a set height and scrolls within it, so a long feed never buries Pinned
    (Robin, 2026-12-22: "keep the size of the in view section but allow scrolling within it"). */
@@ -12856,6 +12856,17 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .home-tcol-feed .rdr-grp:first-child .rdr-grp-h { padding-top:0; }
 .home-tcol-feed .rdr-grp:first-child .rdr-row:first-of-type { border-top:0; }
 .home-tcol-cal .home-cal-tabs { margin-top:0; }
+/* The day sits in a third and the Pinboard in two thirds: the day's entries are narrow
+   (often a line or two), so the board gets the room, and your kept things sit level with
+   today rather than buried below In View (Robin, 2026-12-31). In View drops to a quiet,
+   collapsible band underneath. */
+.home-tcol-pin { min-width:0; }
+.home-pinboard-col { margin-top:0; }
+.home-pinboard-col .pb-shelf { column-width:270px; }
+.home-radar { margin-top:clamp(30px,4vw,48px); }
+/* Opened on desktop, In View lays its cards out as a skimmable grid across the full
+   width, not one stretched column. On a phone it stays the sideways swipe. */
+@media (min-width:861px){ .home-radar .home-feed-flow { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; align-items:start; } }
 @media (max-width:860px){ .home-today-split { grid-template-columns:1fr; gap:38px; }
   /* On a phone In View is a SIDEWAYS swipe of glass cards, not a tall list that buries
      Tools/Pinned below (Robin, 2026-12-23: "Sideways scroll for In View"). Each card is
