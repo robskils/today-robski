@@ -5748,8 +5748,17 @@ const KNAV_R = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI
 function mobilePrimDefs() {
   return [['Mail', 'data-open-mail', ['mail', 'mailaccounts'], 'mail'], ['Calendar', 'data-open-calendar', ['calendar'], 'calendar'], ['Tasks', 'data-view-tasks', ['tasks', 'taskcard'], 'tasks'], ['Notes', 'data-open-notes', ['notes', 'note'], 'notes'], ['Tables', 'data-open-tables', ['tables', 'table'], 'notes'], ['Contacts', 'data-open-contacts', ['contacts', 'contactcard'], 'contacts'], ['Messages', 'data-messages-page', ['messages'], 'contacts']].filter(([l, a, views, m]) => modOn(m));
 }
-function mobilePrimsHtml(curType, pick) {
-  return mobilePrimDefs().map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
+function mobilePrimsHtml(curType, pick, core) {
+  // `core` (the Today "Your Tools" grid) shows only the four one-tap primaries -
+  // Mail, Calendar, Tasks, Notes (CLAUDE.md §71). Tables, Contacts and Messages
+  // stay one tap away in the full Menu, so Your Tools reads as a tidy 2x2 rather
+  // than a sprawl that runs off the side. The Menu's own primaries row (pick)
+  // still lists them all. (Robin, 2026-12-31: "hide messages in that section so
+  // there will just be the 4 ... People can still find messages ... in the full
+  // menu by pressing menu.")
+  let defs = mobilePrimDefs();
+  if (core) defs = defs.filter(([label]) => label === 'Mail' || label === 'Calendar' || label === 'Tasks' || label === 'Notes');
+  return defs.map(([label, attrs, views]) => `<button class="knav-c-prim${views.includes(curType || '') ? ' here' : ''}" ${attrs}${pick ? ' data-knav-pick' : ''}>${esc(label)}</button>`).join('');
 }
 function knavGroups() {
   const areaTools = (state.areas || []).map((a) => [esc(a.title || 'Untitled'), `data-open-area="${a.id}"`, '']);
@@ -11693,7 +11702,7 @@ function renderHome() {
           ${homePinboardHtml(true)}
         </section>
         ${homeRadarHtml()}
-        <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
+        <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false, true)}</div></section>
         ${homeJumpHtml()}
       </div>
     </div>

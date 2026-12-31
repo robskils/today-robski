@@ -11405,7 +11405,7 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
 @media (max-width:820px){
   .knav-prims-top { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
   .home-mob-tools { display:block; margin-top:34px; }
-  .home-mob-prims { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:16px 0 4px; }
+  .home-mob-prims { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0 4px; }
 }
 .knav-c-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; margin-top:28px; padding-top:16px; border-top:1px solid var(--line); }
 .knav-c-foot .nff { background:none; border:0; cursor:pointer; font-family:'Jost',system-ui,sans-serif; font-size:14px; color:var(--ink-2); }
@@ -12869,6 +12869,15 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
    shelf spans the full width where the Spaces/Notes band used to sit. The two-column grid
    (.home-twocol) is retired. */
 .home-flow.home-stack { max-width:1120px; margin:0 auto; }
+/* On a phone .home becomes a flex column (≤820px). There the centring auto-margins stop the
+   stack from stretching, so it took its WIDEST row's content width - the sideways day ribbon
+   and the Pinboard shelf - and blew the whole column (and "Your Tools") off the side of the
+   screen, while leaving the ribbon no room to scroll (it exactly filled the inflated column,
+   so only an unusually full day ever overflowed). Drop the margins and the max-width and let
+   it shrink to the viewport: the column is the screen width, and every row scrolls within it.
+   (Robin, 2026-12-31: "the Your Tools is going off the side of the screen", "Tomorrow not
+   sliding".) */
+@media (max-width:820px){ .home-flow.home-stack { max-width:none; margin:0; min-width:0; } }
 /* §63 Today, no tabs (Robin, 2026-12-22: "get rid of the tabs completely ... Today on
    the left, In View on the right, Pinned below"). The day's calendar and the In View feed
    sit side by side; the feed gets a touch more room. Each column stands on its own and the
