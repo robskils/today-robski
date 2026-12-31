@@ -12974,16 +12974,15 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pb-shelf { column-width:300px; column-gap:16px; column-fill:auto; max-height:430px; overflow-x:auto; overflow-y:hidden; padding-bottom:10px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:color-mix(in srgb, var(--k-goldt) 42%, transparent) transparent; }
 .pb-shelf::-webkit-scrollbar { height:8px; }
 .pb-shelf::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--k-goldt) 42%, transparent); }
-/* On a phone the Pinboard is a SHORT single-row strip that scrolls sideways, exactly
-   like the day ribbon above (which slides cleanly). A tall sideways masonry was hard to
-   swipe past - a horizontal drag on a 500px-high block reads as a vertical page scroll
-   and stalls (Robin, 2026-12-31: "Pinboard won't slide all the way"). One pin per slot,
-   natural height, snapping, scrollbar hidden; the peeking next card is the cue. Scoped
-   to .home-pinrow so display:flex beats the base multicol and the .home-pinboard-col
-   column-width. */
+/* On a phone the Pinboard scrolls sideways as a TWO-ROW masonry (Robin, 2026-12-31:
+   "pinboard can actually be two rows deep"). Shorter than the desktop 500px cap - a tall
+   block was hard to swipe past, a horizontal drag reads as a vertical page scroll and
+   stalls ("Pinboard won't slide all the way") - so it's capped at ~2 cards and snaps per
+   column, scrollbar hidden, the peeking next column the cue. Scoped to .home-pinrow so it
+   beats the .home-pinboard-col column-width and the desktop .home-pinrow max-height. */
 @media (max-width:860px){
-  .home-pinrow .pb-shelf { display:flex; flex-direction:row; align-items:flex-start; gap:12px; columns:auto; column-width:auto; max-height:none; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; scroll-snap-type:x proximity; overscroll-behavior-x:contain; scrollbar-width:none; }
-  .home-pinrow .pb-shelf > .pin, .home-pinrow .pb-shelf > .pb-rdwrap { flex:0 0 min(300px,82vw); margin:0; break-inside:auto; scroll-snap-align:start; }
+  .home-pinrow .pb-shelf { column-width:min(300px,82vw); column-gap:12px; column-fill:auto; max-height:360px; overflow-x:auto; overflow-y:hidden; padding-bottom:4px; scroll-snap-type:x proximity; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .home-pinrow .pb-shelf > .pin, .home-pinrow .pb-shelf > .pb-rdwrap { scroll-snap-align:start; }
   .home-pinrow .pb-shelf::-webkit-scrollbar { display:none; }
 }
 .pin { break-inside:avoid; margin:0 0 16px; border:1px solid color-mix(in srgb, var(--k-goldt) 34%, var(--k-line)); position:relative; transition:border-color .15s; }
