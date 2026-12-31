@@ -6809,20 +6809,33 @@ function homeTodayItems() {
 // Step the Today section to another day (0 = today). Today's data is already in
 // state.home; any other day is fetched once into dayData and cached until you
 // move again, so stepping back and forth doesn't refetch the same day.
+// Switch the day ribbon between Today and Tomorrow. Re-render ONLY the ribbon in place,
+// never the whole page: a full renderHome() resets the window scroll (the brief "Loading…"
+// render shrinks the page and clamps it), so tapping Tomorrow jumped you to the top. The
+// ribbon is a fixed strip, so swapping its contents moves nothing below it. If we're not on
+// Today, or the ribbon node is gone, fall back to a full render. (Robin, 2026-12-31: "when
+// I click on Tomorrow the screen jumps up - that's not necessary or desirable".)
+function renderDayRibbon() {
+  const el = document.getElementById('home-dayrib');
+  if (!el) return false;
+  el.innerHTML = homeDayRibbonHtml(state.home.dayOffset || 0);
+  return true;
+}
 async function homeDaySet(off) {
   off = Math.max(0, off | 0);
   state.home.dayOffset = off;
-  if (off === 0) { state.home.dayData = null; state.home.dayLoading = false; renderHome(); return; }
+  const paint = () => { if (!((state.view && state.view.type === 'home') && renderDayRibbon())) renderHome(); };
+  if (off === 0) { state.home.dayData = null; state.home.dayLoading = false; paint(); return; }
   const ds = homeViewDay();
-  if (state.home.dayData && state.home.dayData.date === ds) { renderHome(); return; }
-  state.home.dayLoading = true; state.home.dayData = null; renderHome();
+  if (state.home.dayData && state.home.dayData.date === ds) { paint(); return; }
+  state.home.dayLoading = true; state.home.dayData = null; paint();
   try {
     const r = await api(`/api/day?date=${ds}`);
     if ((state.home.dayOffset || 0) !== off) return;   // moved again while loading
     state.home.dayData = { date: ds, events: r.events || [], slots: r.slots || [] };
   } catch { if ((state.home.dayOffset || 0) === off) state.home.dayData = { date: ds, events: [], slots: [] }; }
   state.home.dayLoading = false;
-  renderHome();
+  paint();
 }
 // ── Pomodoro focus timer (Home) ───────────────────────────────────────
 // Subtle, opt-in: sits quietly in the Home sidebar. Runs off a wall-clock end
@@ -11673,7 +11686,7 @@ function renderHome() {
         ${homeWelcomeHtml()}
         <section class="home-dayrow">
           <div class="home-tcol-eyebrow">Today</div>
-          ${homeDayRibbonHtml(off)}
+          <div id="home-dayrib">${homeDayRibbonHtml(off)}</div>
         </section>
         <section class="home-pinrow">
           <div class="home-tcol-eyebrow">Pinboard</div>
