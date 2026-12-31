@@ -10052,7 +10052,7 @@ function syncPinButtons() {
 // A pin can also ride on the left rail - a small, chosen set (up to six) kept one
 // click away on every page. Opt-in per pin via the card's "Sidebar" toggle; the
 // `rail` flag lives on the same kv_pinned entry, so it travels with the pin.
-const RAIL_CAP = 6;
+const RAIL_CAP = 8;
 function isRail(k, id) { return pinnedList().some((e) => samePin(e, k, id) && !e.auto && e.rail); }
 function railCount() { return pinnedList().filter((e) => !e.auto && e.rail).length; }
 function toggleRail(k, id) {
