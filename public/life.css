@@ -11184,10 +11184,10 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
    (<768) keep their own bars, untouched. setNavH() sets --navh to 0 here,
    so sticky breadcrumbs/toolbars pin at the very top of the content.
    ─────────────────────────────────────────────────────────────────────── */
-/* the rail foot's settings grid; only the rail (>=1101px) shows it */
-.knav-foot { display:none; }
+/* the rail foot's settings grid and the chosen-pins block; only the rail (>=1101px) shows them */
+.knav-foot, .knav-pinned { display:none; }
 @media (min-width:1101px){
-  :root{ --rail-w:220px; }
+  :root{ --rail-w:240px; }
   .app-shell{ padding-left:var(--rail-w); }
   .knav-bar{
     position:fixed; inset:0 auto 0 0; width:var(--rail-w); height:100vh;
@@ -11208,13 +11208,14 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
     display:grid; grid-template-columns:1fr 1fr; align-items:stretch; height:auto;
     gap:1px 2px; min-width:0; margin:0;
   }
-  /* The eight daily surfaces as one tall list, one per line (Robin, 2026-12-21:
-     "one item per line" - reverted from the brief two-up grid). */
+  /* The eight daily surfaces, two per row - Today | Mail, Calendar | Tasks, Notes |
+     Tables, Messages | Contacts - filling the grid row by row (Robin, 2026-12-31:
+     "go back to two columns"). 15px labels so Calendar/Messages/Contacts don't clip. */
   .knav-prims{
-    display:grid; grid-template-columns:1fr; align-items:stretch; height:auto;
-    gap:3px; min-width:0; margin:0;
+    display:grid; grid-template-columns:1fr 1fr; align-items:stretch; height:auto;
+    gap:1px 2px; min-width:0; margin:0;
   }
-  .knav-prims .knav-p{ padding:10px 11px; }
+  .knav-prims .knav-p{ padding:9px 10px; font-size:15px; }
   .knav-prims .knav-p .knav-p-l{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .knav-p, .knav-g{
     height:auto; justify-content:flex-start; gap:9px; margin:0;
@@ -11230,6 +11231,28 @@ body.night .knav-bar, :root[data-theme='dark'] .knav-bar { background:oklch(0.14
   /* a single hairline sets the group menus apart from the daily surfaces */
   .knav-groups{ margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); }
   .knav-sep{ display:none !important; }
+  /* The chosen-pins block, directly under the group tabs. Its own top rule is the
+     one line between it and the groups (the groups own no bottom rule), and the
+     foot owns the line below it - never two stacked (R22). A gold eyebrow, then a
+     2-up grid of pins, each a small gold emblem and an ellipsised name. */
+  .knav-pinned{ display:block; margin-top:10px; padding-top:11px; border-top:1px solid var(--k-line); flex:none; }
+  .knav-pinned-h{
+    font-family:'Jost',system-ui,sans-serif; font-weight:600; font-size:11px;
+    letter-spacing:.18em; text-transform:uppercase; color:var(--k-goldt);
+    padding:0 12px; margin:2px 0 9px;
+  }
+  .knav-pinned-grid{ display:grid; grid-template-columns:1fr 1fr; gap:1px 2px; }
+  .knav-pin{
+    display:flex; align-items:center; gap:8px; min-width:0;
+    background:none; border:1px solid transparent; cursor:pointer; text-align:left;
+    font-family:'Jost',system-ui,sans-serif; font-weight:400; font-size:14px; color:var(--ink-2);
+    padding:9px 11px; transition:color .14s, background .14s;
+  }
+  .knav-pin:hover{ color:var(--k-goldt); background:var(--k-mine); }
+  .knav-pin-l{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .knav-pin-ico{ flex:0 0 auto; width:17px; height:17px; color:var(--k-goldt); display:inline-flex; }
+  .knav-pin-ico svg{ width:100%; height:100%; display:block; }
+  .knav-pin-num{ flex:0 0 auto; width:17px; text-align:center; color:var(--k-goldt); font-family:'Cormorant Garamond',Georgia,serif; font-style:italic; font-weight:300; font-size:16px; line-height:1; }
   /* New/Notepad/Search/Help moved to the breadcrumb cluster and the rail makes Menu
      redundant, so .knav-right has nothing to show here. Hide it, or its stray top
      rule stacks a second hairline under the groups. (Robin, 2026-12-21.) */
@@ -12928,6 +12951,16 @@ body[data-view="contacts"] .pane { max-width:none; padding:0; margin:0; backgrou
 .pin:hover .pin-x, .pin-x:focus-visible { opacity:1; }
 .pin:hover .pin-num, .pin:hover .pin-sq { opacity:0; }
 .pin-x:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
+/* The card's "Sidebar" toggle. It only means something where the rail exists, so
+   it shows from rail width up; hidden on tablet/phone. Quiet until you hover a
+   card, but always shown when on, so the rail set reads at a glance on Today. */
+.pin-foot { display:none; padding:0 18px 13px; }
+@media (min-width:1101px){ .pin-foot { display:block; } }
+.pin-rail { display:inline-flex; align-items:center; gap:6px; background:none; border:1px solid var(--k-line); border-radius:0; padding:6px 11px; cursor:pointer; font-family:var(--k-sans); font-weight:500; font-size:12.5px; color:var(--k-mute); white-space:nowrap; opacity:0; transition:opacity .15s, color .15s, border-color .15s; }
+.pin:hover .pin-rail, .pin-rail:focus-visible, .pin-rail.on { opacity:1; }
+.pin-rail:hover { color:var(--k-goldt); border-color:var(--k-goldt); }
+.pin-rail.on { color:var(--k-goldt); border-color:color-mix(in srgb, var(--k-goldt) 55%, transparent); }
+.pin-rail-i { font-size:13px; line-height:1; }
 .pb-empty { font-family:var(--k-sans); font-weight:400; font-size:16px; line-height:1.6; color:var(--k-mute); max-width:46ch; }
 .pb-foot { margin-top:18px; font-family:var(--k-sans); font-weight:400; font-size:14px; line-height:1.5; color:var(--k-mute); opacity:.7; }
 /* Quiet jump links at the foot of Today - Insight, Money, Reviews. */

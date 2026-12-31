@@ -6004,6 +6004,7 @@ function navGroupsHtml(v) {
       <div class="knav-prims">${primTabs}</div>
       <span class="knav-sep" aria-hidden="true"></span>
       <div class="knav-groups">${groupTabs}</div>
+      ${railPinnedHtml()}
       <span class="knav-sep" aria-hidden="true"></span>
       <div class="knav-right">
         <button class="knav-contents-btn${kn.contents ? ' on' : ''}" data-knav-contents>${kn.contents ? 'Close' : 'Menu'}</button>
@@ -9976,7 +9977,7 @@ function ensurePinnedLoaded() {
 }
 function loadPinnedOnce() {
   if (Array.isArray(state.pinned)) return;
-  ensurePinnedLoaded().then(() => { if (state.view && state.view.type === 'home') renderHomeSoon(); });
+  ensurePinnedLoaded().then(() => { renderNav(); if (state.view && state.view.type === 'home') renderHomeSoon(); });
 }
 // Never write the list before it has loaded: pinnedList() is [] while unloaded, and
 // persisting that empties the stored pins. The mutators below guard the same way.
@@ -10017,6 +10018,27 @@ function unpinEntry(k, id) {
   state.pinned = pinnedList().filter((e) => !samePin(e, k, id));
   savePinned(); toast('Unpinned');
   if (state.view && state.view.type === 'home') renderHome();
+  renderNav();   // in case it was riding on the rail
+}
+// A pin can also ride on the left rail - a small, chosen set (up to six) kept one
+// click away on every page. Opt-in per pin via the card's "Sidebar" toggle; the
+// `rail` flag lives on the same kv_pinned entry, so it travels with the pin.
+const RAIL_CAP = 6;
+function isRail(k, id) { return pinnedList().some((e) => samePin(e, k, id) && !e.auto && e.rail); }
+function railCount() { return pinnedList().filter((e) => !e.auto && e.rail).length; }
+function toggleRail(k, id) {
+  if (!Array.isArray(state.pinned)) { ensurePinnedLoaded().then(() => toggleRail(k, id)); return; }
+  const list = pinnedList().slice();
+  const i = list.findIndex((e) => samePin(e, k, id) && !e.auto);
+  if (i < 0) { toast('Pin it first, then add it to the sidebar'); return; }
+  if (list[i].rail) { const e = { ...list[i] }; delete e.rail; list[i] = e; toast('Taken off the sidebar'); }
+  else {
+    if (list.filter((e) => !e.auto && e.rail).length >= RAIL_CAP) { toast('The sidebar is full - take one off first'); return; }
+    list[i] = { ...list[i], rail: true }; toast('Added to the sidebar');
+  }
+  state.pinned = list; savePinned();
+  if (state.view && state.view.type === 'home') renderHome(); else { try { rerenderCurrent(); } catch {} }
+  renderNav();
 }
 // One pin card. The title leads; the kind and a detail whisper beneath; a note
 // shows a glimpse of its words; gold shows up only on a Space's numeral or a
@@ -10025,7 +10047,12 @@ function unpinEntry(k, id) {
 function pinShell(openAttr, title, accent, glimpse, meta, k, id, glyph) {
   const g = glyph || '';
   const x = `<button class="pin-x" type="button" data-unpin="${k}:${esc(id)}" title="Unpin" aria-label="Unpin">✕</button>`;
-  return `<div class="pin${g ? ' pin-ico-on' : ''}"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-headl">${g}<span class="pin-title">${title}</span></span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button>${x}</div>`;
+  // A quiet footer toggle promotes this pin onto the left rail (up to six), where
+  // it stays one click away on every page. Opt-in per pin; nothing climbs up on
+  // its own. (Robin, 2026-12-31: "I should decide myself which ones get pinned".)
+  const onRail = isRail(k, id);
+  const rail = `<button class="pin-rail${onRail ? ' on' : ''}" type="button" data-rail-toggle="${k}:${esc(id)}" aria-pressed="${onRail}" title="${onRail ? 'Showing in the sidebar' : 'Show in the sidebar'}"><span class="pin-rail-i" aria-hidden="true">${onRail ? '✓' : '+'}</span>Sidebar</button>`;
+  return `<div class="pin${g ? ' pin-ico-on' : ''}"><button class="pin-open" type="button" ${openAttr}><span class="pin-head"><span class="pin-headl">${g}<span class="pin-title">${title}</span></span>${accent}</span>${glimpse}<span class="pin-meta">${meta}</span></button><div class="pin-foot">${rail}</div>${x}</div>`;
 }
 // The tools you can pin as a shortcut on the Today shelf (Robin, 2026-12-22: "pin
 // an app there i.e. Routines - a link to the routines tool"). Each is gated by its
@@ -10192,6 +10219,56 @@ function pinCardHtml(e) {
   }
   return '';
 }
+// ── The rail's "Pinned" block ──────────────────────────────────────────────
+// A smaller gold emblem for the rail. A Space shows its Roman numeral instead,
+// as it does on the Pinboard (no kind glyph for Spaces).
+function railGlyph(k, id) {
+  const inner = k === 'tool' ? PIN_TOOL_G[id] : PIN_KIND_G[k];
+  if (!inner) return '';
+  return `<span class="knav-pin-ico" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
+}
+// Resolve a rail entry to {attr, label, glyph}, or null if the item is gone or its
+// list hasn't loaded yet (ensureRailData fetches what's missing, then redraws).
+function railPinResolve(e) {
+  if (!e || !e.id || !e.k) return null;
+  if (e.k === 'space') { const a = areaById(e.id); if (!a) return null; return { attr: `data-open-area="${esc(e.id)}"`, label: a.title || 'Untitled', glyph: `<span class="knav-pin-num" aria-hidden="true">${areaNumeral(e.id)}</span>` }; }
+  if (e.k === 'task') { const t = (state.tasks || []).find((x) => x.id === e.id); if (!t) return null; return { attr: `data-open-task="${esc(e.id)}"`, label: t.title || 'A task', glyph: railGlyph('task', e.id) }; }
+  if (e.k === 'note') { const n = (state.noteTops || []).find((x) => x.id === e.id); if (!n) return null; return { attr: `data-open-note="${esc(e.id)}"`, label: n.title || 'Untitled', glyph: railGlyph('note', e.id) }; }
+  if (e.k === 'table') { const n = (state.tables || []).find((x) => x.id === e.id); if (!n) return null; return { attr: `data-open-table="${esc(e.id)}"`, label: n.title || 'Untitled', glyph: railGlyph('table', e.id) }; }
+  if (e.k === 'contact') { const c = (state.contacts || []).find((x) => String(x.id) === String(e.id)); if (!c) return null; return { attr: `data-open-contact="${esc(e.id)}"`, label: c.title || 'Someone', glyph: railGlyph('contact', e.id) }; }
+  if (e.k === 'tool') { const tp = TOOL_PINS[e.id]; if (!tp || !toolPinAvail(e.id)) return null; return { attr: `data-open-tool="${esc(e.id)}"`, label: tp.label, glyph: railGlyph('tool', e.id) }; }
+  return null;
+}
+function railPins() {
+  const out = [];
+  for (const e of pinnedList()) {
+    if (e.auto || !e.rail) continue;
+    const r = railPinResolve(e);
+    if (r) out.push(r);
+    if (out.length >= RAIL_CAP) break;
+  }
+  return out;
+}
+// Rail pins may point at notes, tables, contacts or tasks whose lists this page
+// never loaded; fetch what's missing once, then redraw the nav so they resolve.
+function ensureRailData() {
+  const want = (k) => pinnedList().some((e) => !e.auto && e.rail && e.k === k);
+  if (want('note') && state.noteTops === undefined && !state._railNotes) { state._railNotes = true; api('/api/blocks?kind=note').then((r) => { if (Array.isArray(r)) { state.noteTops = r; renderNav(); } }).catch(() => {}); }
+  if (want('table') && state.tables === undefined && !state._railTables) { state._railTables = true; api('/api/blocks?kind=table').then((r) => { if (Array.isArray(r)) { state.tables = r; renderNav(); } }).catch(() => {}); }
+  if (want('contact') && state.contacts === undefined && !state._railContacts) { state._railContacts = true; loadContacts().then(() => renderNav()).catch(() => {}); }
+  if (want('task') && state.tasks === undefined && !state._railTasks) { state._railTasks = true; api('/api/blocks?kind=task').then((r) => { if (Array.isArray(r)) { state.tasks = r; renderNav(); } }).catch(() => {}); }
+}
+// The block itself: up to six chosen pins, under the group tabs. Empty renders
+// nothing, so the rail stays quiet until you put something on it.
+function railPinnedHtml() {
+  loadPinnedOnce();
+  if (!Array.isArray(state.pinned)) return '';
+  ensureRailData();
+  const items = railPins();
+  if (!items.length) return '';
+  const tiles = items.map((it) => `<button class="knav-pin" type="button" ${it.attr} title="${esc(it.label)}">${it.glyph || ''}<span class="knav-pin-l">${esc(it.label)}</span></button>`).join('');
+  return `<div class="knav-pinned"><div class="knav-pinned-h">Pinned</div><div class="knav-pinned-grid">${tiles}</div></div>`;
+}
 // Today's drawn insight cards (I Ching, Tarot, Spirit, Horoscope, Compass) ride at
 // the head of the shelf now the Cards tab is gone (Robin, 2026-12-22: "where are my
 // insight cards? they should now be pinned"). Live from the day's draws, so they
@@ -10267,6 +10344,14 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   const v = b.getAttribute('data-pin-toggle') || ''; const i = v.indexOf(':');
   if (i > 0) togglePin(v.slice(0, i), v.slice(i + 1));
+});
+// The "Sidebar" toggle on a pin card promotes/demotes it on the left rail.
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-rail-toggle]');
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const v = b.getAttribute('data-rail-toggle') || ''; const i = v.indexOf(':');
+  if (i > 0) toggleRail(v.slice(0, i), v.slice(i + 1));
 });
 // A pinned tool shortcut opens its tool.
 document.addEventListener('click', (ev) => {
