@@ -11017,10 +11017,13 @@ function homeRadarSummary() {
   return parts.slice(0, 3).join(' · ');
 }
 function homeRadarHtml() {
-  const open = kOpen('radar');
+  // In View stays open now - no fold (Robin, 2026-12-31: "it can just stay open").
+  // A gold eyebrow with the day's tally on the right, matching the Today and
+  // Pinboard rows above it; the flow below runs two cards deep and scrolls sideways.
   const wn = `<div class="rdr-wn" data-wn-toggle role="button" tabindex="0"><span class="rdr-wn-q">What should I do next?</span><span class="rdr-wn-k">${esc(PK('⌘/'))}</span></div>${(state.home && state.home.wnOpen) ? homeWhatNextBandHtml() : ''}`;
-  const h = `<div class="home-fold-h" data-hfold="radar" role="button" tabindex="0"><span class="hf-name">In View</span><span class="hf-hint">${esc(homeRadarSummary())}</span><span class="hf-sign" aria-hidden="true">${open ? '−' : '+'}</span></div>`;
-  return `<section class="home-sec2 home-radar">${h}${open ? `${homeRadarBodyHtml()}${wn}` : ''}</section>`;
+  const sum = homeRadarSummary();
+  const h = `<div class="home-radar-head"><span class="home-tcol-eyebrow">In View</span>${sum ? `<span class="home-radar-count">${esc(sum)}</span>` : ''}</div>`;
+  return `<section class="home-sec2 home-radar home-radar-open">${h}${homeRadarBodyHtml()}${wn}</section>`;
 }
 // §49: the time (live) and, when we have it, the weather. loadWeather() is
 // self-guarding (fetches once off the device's cached location via Open-Meteo,
@@ -11337,6 +11340,43 @@ function homeCalBodyHtml(off) {
   const pracHtml = pracs.length ? `<div class="home-cal-prac"><span class="home-cal-prac-l">Routines</span>${pracs.map((p) => `<span class="home-cal-chip${p.done ? ' on' : ''}" data-open-calendar role="button" tabindex="0"><span class="home-cal-chipbox"></span>${esc(p.title)}</span>`).join('')}</div>` : '';
   return `${tabs}${evHtml}${pracHtml}<button class="home-cal-open" data-open-calendar>Open Calendar →</button>`;
 }
+// §Today-v4 (Robin, 2026-12-31): the day laid out HORIZONTALLY - the same items as
+// the vertical list, as a ribbon of cards left-to-right in time order. Past events
+// dim; a gold "Now" marker sits between what's done and what's next (Today only, not
+// Tomorrow); the strip scrolls sideways when the day is full. The Today/Tomorrow
+// toggle, Routines and Open Calendar are unchanged, so every opener still works.
+function homeDayRibbonHtml(off) {
+  const items = homeCalItems();
+  const pracs = items.filter((it) => it.badge === 'practice');
+  const events = items.filter((it) => it.badge !== 'practice');
+  const isTom = off >= 1;
+  const dayIso = homeDayISO(off);
+  const tabs = `<div class="home-cal-tabs"><span class="home-cal-tab${!isTom ? ' on' : ''}" data-home-when="today" role="button" tabindex="0">Today</span><span class="home-cal-tab${isTom ? ' on' : ''}" data-home-when="tomorrow" role="button" tabindex="0">Tomorrow</span><button class="home-cal-add" data-home-cal-add="${dayIso}" title="Add an event on this day" aria-label="Add an event">+</button></div>`;
+  const nowMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+  const timedOf = (it) => (it.kind === 'event' ? (!it.allDay && it.start_min != null) : (it.start_min != null));
+  const card = (it) => {
+    const time = it.kind === 'event' ? (it.allDay ? 'all day' : hhmm(it.start_min)) : (it.start_min == null ? 'anytime' : hhmm(it.start_min));
+    const note = it.kind === 'event' ? locText(it.location) : '';
+    const past = !isTom && timedOf(it) && it.start_min < nowMin;
+    const open = it.kind === 'event' ? `data-home-cal data-ev-id="${esc(String(it.eventId || ''))}" data-ev-date="${esc(it.date || dayIso)}" role="button" tabindex="0" title="Open this event"` : '';
+    return `<article class="hday-ev${past ? ' past' : ''}" ${open}><span class="hday-ev-time">${esc(time)}</span><span class="hday-ev-title">${esc(it.title)}</span>${note ? `<span class="hday-ev-note">${esc(note)}</span>` : ''}${eventJoinLinkHtml(it)}</article>`;
+  };
+  const nowHtml = `<div class="hday-now" aria-hidden="true"><span class="hday-now-sq"></span><span class="hday-now-l">Now</span><span class="hday-now-t">${esc(hhmm(nowMin))}</span><span class="hday-now-ln"></span></div>`;
+  let strip;
+  if (state.home.dayLoading) strip = '<div class="home-empty">Loading…</div>';
+  else if (!events.length) strip = '<div class="home-empty home-cal-empty">Nothing in the diary.</div>';
+  else {
+    const parts = []; let placed = isTom;   // no "now" on Tomorrow
+    events.forEach((it) => {
+      if (!placed && timedOf(it) && it.start_min >= nowMin) { parts.push(nowHtml); placed = true; }
+      parts.push(card(it));
+    });
+    if (!placed) parts.push(nowHtml);   // now falls after everything in the diary
+    strip = `<div class="hday-track">${parts.join('')}</div>`;
+  }
+  const pracHtml = pracs.length ? `<div class="home-cal-prac"><span class="home-cal-prac-l">Routines</span>${pracs.map((p) => `<span class="home-cal-chip${p.done ? ' on' : ''}" data-open-calendar role="button" tabindex="0"><span class="home-cal-chipbox"></span>${esc(p.title)}</span>`).join('')}</div>` : '';
+  return `${tabs}${strip}${pracHtml}<button class="home-cal-open" data-open-calendar>Open Calendar →</button>`;
+}
 function homeCalSectionHtml(off) {
   const open = kOpen('cal');
   const events = homeCalItems().filter((it) => it.badge !== 'practice');
@@ -11631,16 +11671,14 @@ function renderHome() {
           <div class="home-brandtab">${navHist.length ? '<button class="crumb-back" data-nav-back title="Back" aria-label="Back">←</button>' : ''}${mailMsgIconsHtml()}${newBtnHtml()}${newTabBtnHtml()}<span class="home-seal" data-view-home role="button" tabindex="0" title="Today" aria-label="Go to Today">${MARK}</span></div>
         </div>
         ${homeWelcomeHtml()}
-        <div class="home-today home-today-split">
-          <div class="home-tcol home-tcol-cal">
-            <div class="home-tcol-eyebrow">Today</div>
-            ${homeCalBodyHtml(off)}
-          </div>
-          <div class="home-tcol home-tcol-pin">
-            <div class="home-tcol-eyebrow">Pinboard</div>
-            ${homePinboardHtml(true)}
-          </div>
-        </div>
+        <section class="home-dayrow">
+          <div class="home-tcol-eyebrow">Today</div>
+          ${homeDayRibbonHtml(off)}
+        </section>
+        <section class="home-pinrow">
+          <div class="home-tcol-eyebrow">Pinboard</div>
+          ${homePinboardHtml(true)}
+        </section>
         ${homeRadarHtml()}
         <section class="home-mob-tools"><div class="home-sa-head"><span class="home-sa-title">Your Tools</span></div><div class="home-mob-prims">${mobilePrimsHtml((state.view && state.view.type) || '', false)}</div></section>
         ${homeJumpHtml()}
