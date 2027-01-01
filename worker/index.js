@@ -23,6 +23,7 @@ import { importTxns, clearTxns, parseStatementPdf } from './spending.js';
 import { addTrackerItem, getTracker } from './tracker.js';
 import { mcpHandler } from './mcp.js';
 import { handleExchange } from './exchange.js';
+import { isBot } from './form-check.js';
 
 const TZ = 'Europe/Lisbon';   // the fallback zone when we don't know where the user is
 
@@ -4436,7 +4437,8 @@ const CSP = [
 // its session token lives in localStorage and must never be reachable by a
 // third-party script. Only pass MARKETING_CSP to the public pages. (Robin, 2026-11-10.)
 const MARKETING_CSP = CSP
-  .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://app.visitortracking.com https://*.visitortracking.com https://static.cloudflareinsights.com https://www.googletagmanager.com")
+  .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://app.visitortracking.com https://*.visitortracking.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://challenges.cloudflare.com")
+  .replace("frame-src 'self'", "frame-src 'self' https://challenges.cloudflare.com")   // bot check on the invite form
   .replace("connect-src 'self'", "connect-src 'self' https://app.visitortracking.com https://*.visitortracking.com https://cloudflareinsights.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com");
 
 // Cloudflare Web Analytics (RUM): a cookieless, privacy-first page beacon that
@@ -5054,6 +5056,7 @@ function reviewRemConfig(value) {
 async function handleInviteRequest(request, env, json, err) {
   const b = await request.json().catch(() => ({}));
   if (b.hp) return json({ ok: true }, request);   // honeypot filled = bot; pretend success
+  if (await isBot(request, env, b)) return err('check', request, 403);   // Cloudflare Turnstile, see form-check.js
   const name = String(b.name || '').trim().slice(0, 120);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 200);
   const why = String(b.why || '').trim().slice(0, 1200);

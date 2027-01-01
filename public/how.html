@@ -784,7 +784,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     <div class="eyebrow" style="text-align:center">Early access</div>
     <h2>Make some space in your head.</h2>
     <p>Kaya is invite-only while it's young, growing gently by word of mouth so it stays calm and well cared for. Tell us a little about you and we'll set you up.</p>
-    <form class="invite-form reveal" id="invite-form" novalidate>
+    <form class="invite-form reveal" id="invite-form" data-check="0x4AAAAAAHNBlmYRyjKCaGWS" data-check-action="contact" data-check-msg="Something went wrong - email contact@kaya.so and we&#x27;ll sort you out." novalidate>
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="if-grid">
         <input id="if-name" placeholder="Your name" autocomplete="name" required>
@@ -890,7 +890,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     if (!why) return fail('A line about why you\'d like to join, please.');
     if (!heard) return fail('And how you heard about Kaya, please.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Sending…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, heard: heard, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, heard: heard, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then((r) => r.ok ? r.json() : Promise.reject())
       .then(() => { invForm.innerHTML = '<div class="invite-thanks"><h3>Thank you 🌱</h3><p>We\'ll be in touch soon. Kaya grows by word of mouth - if you know someone who\'d love it, send them our way.</p></div>'; })
       .catch(() => fail('Something went wrong - email contact@kaya.so and we\'ll sort you out.'));
@@ -905,5 +905,6 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
   }
 </script>
+<script src="/form-check.js?v=1" defer></script>
 </body>
 </html>

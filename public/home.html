@@ -600,7 +600,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     <div class="eyebrow center">Early access</div>
     <h2 class="h2">Come and <i>join the dots.</i></h2>
     <p class="lead">Kaya is growing gently, by word of mouth. Tell us a little about you and we'll make a space for you.</p>
-    <form class="invite-form" id="invite-form" novalidate>
+    <form class="invite-form" id="invite-form" data-check="0x4AAAAAAHNBlmYRyjKCaGWS" data-check-action="contact" data-check-msg="Something went wrong - email contact@kaya.so and we&#x27;ll sort you out." novalidate>
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="inv-field"><input id="if-name" placeholder="Your name" autocomplete="name" required></div>
       <div class="inv-field"><input id="if-email" type="email" placeholder="Your email" autocomplete="email" required></div>
@@ -769,7 +769,7 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
     if (!why) return fail('A line about why you\'d like to join, please.');
     if (!heard) return fail('And how you heard about Kaya, please.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Sending…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, heard: heard, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, heard: heard, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (d) { if (d && d.already) { invForm.innerHTML = '<div class="invite-thanks"><h3>You\'re already on Kaya.</h3><p>No account to wait for - and no password. Just sign in and we\'ll email you a one-time code.</p><p style="margin-top:18px"><button type="button" class="btn btn-primary" id="if-signin">Sign in →</button></p></div>'; var b2 = document.getElementById('if-signin'); if (b2) b2.addEventListener('click', function () { var se = document.getElementById('signin-email'); if (se) se.value = email; openSignin(); }); return; } invForm.innerHTML ='<div class="invite-thanks"><h3>Thank you.</h3><p>We\'ll be in touch soon. Kaya grows by word of mouth - if you know someone who\'d love it, send them our way.</p></div>'; })
       .catch(function () { fail('Something went wrong - email contact@kaya.so and we\'ll sort you out.'); });
@@ -786,5 +786,6 @@ function init_tracer() { var tracer = new Tracer({ websiteId: "6d578802-9a70-462
   }
 })();
 </script>
+<script src="/form-check.js?v=1" defer></script>
 </body>
 </html>

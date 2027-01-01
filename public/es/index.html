@@ -594,7 +594,7 @@ h1, h2, h3 { font-weight: 500; }
     <div class="eyebrow center">Acceso anticipado</div>
     <h2 class="h2">Ven a <i>unir los puntos.</i></h2>
     <p class="lead">Kaya crece despacio, de boca en boca. Cuéntanos un poco sobre ti y te haremos un sitio.</p>
-    <form class="invite-form" id="invite-form" novalidate>
+    <form class="invite-form" id="invite-form" data-check="0x4AAAAAAHNBlmYRyjKCaGWS" data-check-action="contact" data-check-msg="Algo salió mal – escribe a contact@kaya.so y lo arreglamos." novalidate>
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="inv-field"><input id="if-name" placeholder="Tu nombre" autocomplete="name" required></div>
       <div class="inv-field"><input id="if-email" type="email" placeholder="Tu correo" autocomplete="email" required></div>
@@ -759,7 +759,7 @@ h1, h2, h3 { font-weight: 500; }
     if (!name) return fail('Un nombre, por favor.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Un correo válido, por favor.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Enviando…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: heard, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: heard, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (d) { if (d && d.already) { invForm.innerHTML = '<div class="invite-thanks"><h3>Ya estás en Kaya.</h3><p>No hay nada que esperar - y sin contraseña. Inicia sesión y te enviaremos un código de un solo uso por email.</p><p style="margin-top:18px"><button type="button" class="btn btn-primary" id="if-signin">Iniciar sesión →</button></p></div>'; var b2 = document.getElementById('if-signin'); if (b2) b2.addEventListener('click', function () { var se = document.getElementById('signin-email'); if (se) se.value = email; openSignin(); }); return; } invForm.innerHTML ='<div class="invite-thanks"><h3>Gracias.</h3><p>Te escribiremos pronto. Kaya crece de boca en boca – si conoces a alguien que lo adoraría, mándanoslo.</p></div>'; })
       .catch(function () { fail('Algo salió mal – escribe a contact@kaya.so y lo arreglamos.'); });
@@ -776,5 +776,6 @@ h1, h2, h3 { font-weight: 500; }
   }
 })();
 </script>
+<script src="/form-check.js?v=1" defer></script>
 </body>
 </html>

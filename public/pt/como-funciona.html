@@ -778,7 +778,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     <div class="eyebrow" style="text-align:center">Acesso antecipado</div>
     <h2>Abra algum espaço na sua cabeça.</h2>
     <p>O Kaya é apenas por convite enquanto é jovem, crescendo devagar e de boca em boca para se manter calmo e bem cuidado. Conte-nos um pouco sobre si e tratamos de tudo.</p>
-    <form class="invite-form reveal" id="invite-form" novalidate>
+    <form class="invite-form reveal" id="invite-form" data-check="0x4AAAAAAHNBlmYRyjKCaGWS" data-check-action="contact" data-check-msg="Algo correu mal - escreva para contact@kaya.so e tratamos disso." novalidate>
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="if-grid">
         <input id="if-name" placeholder="O seu nome" autocomplete="name" required>
@@ -880,7 +880,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     if (!name) return fail('Um nome, por favor.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Um email válido, por favor.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'A enviar…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then((r) => r.ok ? r.json() : Promise.reject())
       .then(() => { invForm.innerHTML = '<div class="invite-thanks"><h3>Obrigado 🌱</h3><p>Entraremos em contacto em breve. O Kaya cresce de boca em boca - se conhece alguém que o adorasse, mande-o ter connosco.</p></div>'; })
       .catch(() => fail('Algo correu mal - escreva para contact@kaya.so e tratamos disso.'));
@@ -895,5 +895,6 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
   }
 </script>
+<script src="/form-check.js?v=1" defer></script>
 </body>
 </html>

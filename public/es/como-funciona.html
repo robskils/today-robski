@@ -778,7 +778,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     <div class="eyebrow" style="text-align:center">Acceso anticipado</div>
     <h2>Hazle un poco de sitio a tu cabeza.</h2>
     <p>Kaya es solo con invitación mientras es joven, y crece poco a poco de boca en boca para mantenerse sereno y bien cuidado. Cuéntanos un poco sobre ti y te lo preparamos.</p>
-    <form class="invite-form reveal" id="invite-form" novalidate>
+    <form class="invite-form reveal" id="invite-form" data-check="0x4AAAAAAHNBlmYRyjKCaGWS" data-check-action="contact" data-check-msg="Algo ha salido mal - escribe a contact@kaya.so y lo solucionamos." novalidate>
       <input type="text" id="if-hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="if-grid">
         <input id="if-name" placeholder="Tu nombre" autocomplete="name" required>
@@ -880,7 +880,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     if (!name) return fail('Indica tu nombre, por favor.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Indica un correo electrónico válido, por favor.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Enviando…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then((r) => r.ok ? r.json() : Promise.reject())
       .then(() => { invForm.innerHTML = '<div class="invite-thanks"><h3>Gracias 🌱</h3><p>Nos pondremos en contacto muy pronto. Kaya crece de boca en boca: si conoces a alguien a quien le encantaría, envíanoslo.</p></div>'; })
       .catch(() => fail('Algo ha salido mal - escribe a contact@kaya.so y lo solucionamos.'));
@@ -895,5 +895,6 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
   }
 </script>
+<script src="/form-check.js?v=1" defer></script>
 </body>
 </html>
