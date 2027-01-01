@@ -122,7 +122,7 @@ const TOOLS = [
   },
   {
     name: 'kaya_edit_card',
-    description: 'Edit a card in Kaya: change a note\'s title or body text, or retitle a table. Identify it by a distinctive part of its current title, or its id. Pass body to set a note\'s text (set append true to add to the end instead of replacing it). Only the fields you pass change. Read the card first if you mean to keep its existing text. A table\'s cells cannot be edited here - only its title.',
+    description: 'Edit a card in Kaya: change a note\'s title or body text, or retitle a table. Identify it by a distinctive part of its current title, or its id. Pass body to set a note\'s text (set append true to add to the end instead of replacing it). Only the fields you pass change. Read the card first if you mean to keep its existing text. This retitles a table; to change a table\'s rows, cells or columns use the kaya_table_* tools.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -178,6 +178,75 @@ const TOOLS = [
         location: { type: 'string', description: 'New place, or an empty string to clear it (optional).' },
       },
       required: ['event'],
+    },
+  },
+  {
+    name: 'kaya_table_add_row',
+    description: 'Add a row to a table in Kaya. Identify the table by a distinctive part of its title, or its id. Pass cells as an object mapping column NAME to value, e.g. {"Client":"Acme","Amount":1200,"Paid":true}. Read the table first with kaya_read_card to see its column names and types. Columns you leave out are left blank; unknown column names are reported and skipped (add one with kaya_table_add_column). The new row is appended at the end.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        table: { type: 'string', description: 'A distinctive part of the table\'s title, or its id.' },
+        cells: { type: 'object', additionalProperties: true, description: 'Column name -> value. Text, date, select and url take a string (a date as YYYY-MM-DD); number and currency take a number; a checkbox (tick) takes true or false; a page/Space column takes the Space name.' },
+      },
+      required: ['table', 'cells'],
+    },
+  },
+  {
+    name: 'kaya_table_edit_row',
+    description: 'Change cells in an existing table row in Kaya. Identify the table by its title or id, and the row either by its number as shown in kaya_read_card (row 1 is the first) or by `match` text that appears in exactly one row. Pass cells as an object mapping column NAME to the new value; only the cells you pass change. Read the table first so you work from the current values and the right row number.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        table: { type: 'string', description: 'A distinctive part of the table\'s title, or its id.' },
+        row: { type: 'number', description: 'The row number as shown by kaya_read_card (1-based). Use this or `match`.' },
+        match: { type: 'string', description: 'Text appearing in exactly one row (any cell), to pick the row instead of a number.' },
+        cells: { type: 'object', additionalProperties: true, description: 'Column name -> new value. Same value formats as kaya_table_add_row.' },
+      },
+      required: ['table', 'cells'],
+    },
+  },
+  {
+    name: 'kaya_table_delete_row',
+    description: 'Remove a row from a table in Kaya. It is archived (recoverable in Kaya), not permanently erased. Identify the table by its title or id, and the row by its number from kaya_read_card (1-based) or by `match` text that appears in exactly one row.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        table: { type: 'string', description: 'A distinctive part of the table\'s title, or its id.' },
+        row: { type: 'number', description: 'The row number from kaya_read_card (1-based). Use this or `match`.' },
+        match: { type: 'string', description: 'Text appearing in exactly one row, to pick it instead of a number.' },
+      },
+      required: ['table'],
+    },
+  },
+  {
+    name: 'kaya_table_add_column',
+    description: 'Add a column to a table in Kaya. Identify the table by its title or id. Give the column a name and a type: text, number, currency, date, checkbox, select (a pick-list - pass options), url, or page (links to a Space). Existing rows get the new column blank.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        table: { type: 'string', description: 'A distinctive part of the table\'s title, or its id.' },
+        name: { type: 'string', description: 'The column heading.' },
+        type: { type: 'string', enum: ['text', 'number', 'currency', 'date', 'checkbox', 'select', 'url', 'page'], description: 'The kind of value the column holds. Defaults to text.' },
+        options: { type: 'array', items: { type: 'string' }, description: 'For a select column, the choices to offer.' },
+      },
+      required: ['table', 'name'],
+    },
+  },
+  {
+    name: 'kaya_table_edit_column',
+    description: 'Rename a column, change its type or select-options, or remove it, in a Kaya table. Identify the table by its title or id and the column by its current name or id. Pass name to rename, type to change its kind, options to set a select column\'s choices, or remove true to delete the column (its cells are left behind harmlessly and stop showing).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        table: { type: 'string', description: 'A distinctive part of the table\'s title, or its id.' },
+        column: { type: 'string', description: 'The column\'s current name, or its id.' },
+        name: { type: 'string', description: 'A new heading (optional).' },
+        type: { type: 'string', enum: ['text', 'number', 'currency', 'date', 'checkbox', 'select', 'url', 'page'], description: 'A new type (optional).' },
+        options: { type: 'array', items: { type: 'string' }, description: 'Replace a select column\'s choices (optional).' },
+        remove: { type: 'boolean', description: 'If true, delete the column.' },
+      },
+      required: ['table', 'column'],
     },
   },
 ];
@@ -237,6 +306,92 @@ async function findCard(env, q) {
   if (hits.length > 1) return { many: hits };
   return { none: true };
 }
+// ---- table helpers (the kaya_table_* tools) ----
+// A table block carries props.columns = [{id, name, type, options?}]; each row is a
+// child block (kind 'row') whose props.values maps a column id to that cell's value.
+// updateBlock MERGES props shallowly, so to change one cell or one column we read the
+// whole values/columns, change it, and send the whole thing back. The MCP type names
+// mirror the app's own labels; "page" (or "space") is the app's word for an 'area'
+// column that links to a Space.
+const TABLE_COL_TYPES = ['text', 'number', 'currency', 'date', 'checkbox', 'select', 'url', 'area'];
+function mcpColType(t) { const s = String(t || '').trim().toLowerCase(); if (s === 'page' || s === 'space') return 'area'; return TABLE_COL_TYPES.includes(s) ? s : 'text'; }
+function colTypeLabel(t) { return t === 'area' ? 'page' : (t || 'text'); }
+function newColId() { return 'c' + Math.random().toString(36).slice(2, 8); }
+// A cell as plain text, for rendering and for matching a row by its contents.
+function cellText(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map((x) => (x && x.name) ? x.name : String(x)).join(', ');
+  if (typeof v === 'boolean') return v ? 'yes' : '';
+  return String(v);
+}
+// Find a column by id, then exact name, then a name slice (all case-insensitive).
+function resolveColumn(cols, q) {
+  const s = String(q || '').trim(); if (!s) return null;
+  const low = s.toLowerCase();
+  return cols.find((c) => c.id === s)
+      || cols.find((c) => String(c.name || '').trim().toLowerCase() === low)
+      || cols.find((c) => String(c.name || '').toLowerCase().includes(low))
+      || null;
+}
+// Coerce an incoming value to what the column stores. { value } to set it, or
+// { skip } to leave it, either way with an optional human `warn`.
+async function coerceCell(env, col, raw) {
+  const t = col.type || 'text';
+  if (raw == null || raw === '') return { value: null };
+  if (t === 'checkbox') { const s = String(raw).trim().toLowerCase(); return { value: raw === true || ['true', 'yes', 'y', '1', 'on'].includes(s) }; }
+  if (t === 'number' || t === 'currency') { const n = Number(raw); return Number.isFinite(n) ? { value: n } : { value: String(raw), warn: `"${col.name}" wanted a number but got "${raw}"` }; }
+  if (t === 'area') { const sp = await resolveSpace(env, String(raw)); return sp ? { value: sp.id } : { value: null, warn: `no Space called "${raw}" for "${col.name}", left blank` }; }
+  if (t === 'attach') return { skip: true, warn: `"${col.name}" holds attachments - add those in Kaya itself` };
+  return { value: String(raw) };   // text, date, select, url
+}
+// Map an incoming {columnName: value} bag to a {colId: value} patch, collecting
+// unknown column names and any coercion warnings to report back.
+async function mapCells(env, cols, cells) {
+  const patch = {}; const warns = []; const unknown = [];
+  for (const [key, raw] of Object.entries(cells || {})) {
+    const col = resolveColumn(cols, key);
+    if (!col) { unknown.push(key); continue; }
+    const c = await coerceCell(env, col, raw);
+    if (c.warn) warns.push(c.warn);
+    if (c.skip) continue;
+    patch[col.id] = c.value;
+  }
+  return { patch, warns, unknown };
+}
+// Live rows of a table, in order, each as { id, position, values }.
+async function tableRows(env, tableId) {
+  const { results } = await env.DB.prepare("SELECT id, props, position FROM blocks WHERE kind = 'row' AND parent_id = ? AND user_id = ? AND archived = 0 ORDER BY position").bind(tableId, env.uid).all().catch(() => ({ results: [] }));
+  return (results || []).map((r) => { let p = {}; try { p = r.props ? JSON.parse(r.props) : {}; } catch {} return { id: r.id, position: r.position, values: p.values || {} }; });
+}
+// Pick a row by its 1-based number (as kaya_read_card lists them) or by `match` text
+// in any cell. Returns { row }, { many }, { none, count } or { need } (nothing given).
+function findRowIn(rows, cols, rowNum, match) {
+  if (rowNum != null && String(rowNum).trim() !== '') {
+    const n = Math.round(Number(rowNum));
+    if (Number.isFinite(n) && n >= 1 && n <= rows.length) return { row: rows[n - 1] };
+    return { none: true, count: rows.length };
+  }
+  const s = String(match || '').trim();
+  if (!s) return { need: true };
+  const low = s.toLowerCase();
+  const hits = rows.filter((r) => cols.some((c) => cellText(r.values[c.id]).toLowerCase().includes(low)));
+  if (hits.length === 1) return { row: hits[0] };
+  if (hits.length > 1) return { many: hits };
+  return { none: true, count: rows.length };
+}
+// Resolve the table a kaya_table_* tool should act on. Returns { err } to fail with,
+// or { table, props, cols }.
+async function resolveTable(env, q) {
+  const f = await findCard(env, q);
+  if (f.none) return { err: `No table in Kaya matches "${q}".` };
+  if (f.many) return { err: `Several cards match "${q}" - pass the id of the right one:\n` + cardList(f.many) };
+  const c = f.card;
+  if (c.kind !== 'table') return { err: `"${c.title || 'Untitled'}" is a note, not a table. Use kaya_edit_card for a note.` };
+  let props = {}; try { props = c.props ? JSON.parse(c.props) : {}; } catch {}
+  const cols = Array.isArray(props.columns) ? props.columns : [];
+  return { table: c, props, cols };
+}
+
 // "HH:MM" on a 24-hour clock, or "h"/"h:mm" with am/pm -> minutes past midnight,
 // or null when it isn't a time we understand.
 function parseClock(s) {
@@ -322,7 +477,7 @@ export async function mcpHandler(request, env, url, deps) {
   }
 }
 
-async function callTool(name, args, env, deps) {
+export async function callTool(name, args, env, deps) {
   const text = (t) => ({ content: [{ type: 'text', text: t }] });
   const fail = (t) => ({ content: [{ type: 'text', text: t }], isError: true });
 
@@ -430,17 +585,15 @@ async function callTool(name, args, env, deps) {
     const { results: rr } = await env.DB.prepare("SELECT props FROM blocks WHERE kind = 'row' AND parent_id = ? AND user_id = ? AND archived = 0 ORDER BY position").bind(c.id, env.uid).all().catch(() => ({ results: [] }));
     const rowRows = rr || [];
     if (!cols.length && !rowRows.length) return text(`Table: ${title} (id: ${c.id})\n\n(empty table)`);
-    const cellStr = (v) => {
-      if (v == null) return '';
-      if (Array.isArray(v)) return v.map((x) => (x && x.name) ? x.name : String(x)).join(', ');
-      if (typeof v === 'boolean') return v ? 'yes' : '';
-      return String(v);
-    };
     const shown = rowRows.slice(0, 60);
-    const bodyRows = shown.map((r) => { let rp = {}; try { rp = r.props ? JSON.parse(r.props) : {}; } catch {} const vals = rp.values || {}; return cols.map((col) => cellStr(vals[col.id])).join(' | '); });
-    const head = cols.length ? [cols.map((col) => col.name || '').join(' | '), cols.map(() => '---').join(' | ')] : [];
+    // Number each row (1-based) so kaya_table_edit_row / kaya_table_delete_row can
+    // name one, and show each column's type so edits use the right value shape.
+    const bodyRows = shown.map((r, i) => { let rp = {}; try { rp = r.props ? JSON.parse(r.props) : {}; } catch {} const vals = rp.values || {}; return `${i + 1} | ` + cols.map((col) => cellText(vals[col.id])).join(' | '); });
+    const legend = cols.length ? `Columns: ${cols.map((col) => `${col.name || '(unnamed)'} [${colTypeLabel(col.type)}]`).join(', ')}` : '';
+    const head = cols.length ? ['# | ' + cols.map((col) => col.name || '').join(' | '), ['---', ...cols.map(() => '---')].join(' | ')] : [];
     const more = rowRows.length > shown.length ? `\n…and ${rowRows.length - shown.length} more rows.` : '';
-    return text(`Table: ${title} (id: ${c.id}) - ${rowRows.length} row${rowRows.length === 1 ? '' : 's'}\n\n` + [...head, ...bodyRows].join('\n') + more);
+    const tip = '\n\nChange it with kaya_table_add_row, kaya_table_edit_row or kaya_table_delete_row (use the row numbers above), and kaya_table_add_column / kaya_table_edit_column.';
+    return text(`Table: ${title} (id: ${c.id}) - ${rowRows.length} row${rowRows.length === 1 ? '' : 's'}\n${legend ? `\n${legend}\n` : ''}\n` + [...head, ...bodyRows].join('\n') + more + tip);
   }
 
   if (name === 'kaya_edit_card') {
@@ -452,7 +605,7 @@ async function callTool(name, args, env, deps) {
     const newTitle = args.title != null ? String(args.title).trim() : '';
     if (newTitle) body.title = newTitle;
     if (args.body != null) {
-      if (c.kind !== 'note') return fail(`"${c.title || 'Untitled'}" is a table - the connector can retitle it but not change its cells. Edit a table in Kaya itself.`);
+      if (c.kind !== 'note') return fail(`"${c.title || 'Untitled'}" is a table - use kaya_table_edit_row to change its cells, or kaya_table_add_row / kaya_table_add_column. kaya_edit_card only retitles a table.`);
       const incoming = String(args.body);
       body.body = args.append ? ((c.body ? c.body + '\n' : '') + incoming) : incoming;
     }
@@ -549,6 +702,94 @@ async function callTool(name, args, env, deps) {
     if (!res.ok) return fail('Kaya would not update the event: ' + await resErr(res));
     const bits = [newTitle ? 'title' : '', (args.start != null || args.duration != null) ? `time ${hhmm(body.start_min)}` : '', isDay(args.date) ? `date ${args.date}` : '', (args.location !== undefined) ? 'place' : ''].filter(Boolean).join(', ');
     return text(`Updated "${newTitle || ev.title || 'the event'}"${bits ? ` - ${bits}` : ''}.`);
+  }
+
+  if (name === 'kaya_table_add_row') {
+    const r = await resolveTable(env, args.table);
+    if (r.err) return fail(r.err);
+    const c = r.table, cols = r.cols;
+    if (!cols.length) return fail(`"${c.title || 'Untitled'}" has no columns yet - add one with kaya_table_add_column first.`);
+    const cells = (args.cells && typeof args.cells === 'object' && !Array.isArray(args.cells)) ? args.cells : null;
+    if (!cells || !Object.keys(cells).length) return fail('Pass cells as an object mapping column name to value, e.g. {"Client":"Acme","Amount":1200}.');
+    const { patch, warns, unknown } = await mapCells(env, cols, cells);
+    if (!Object.keys(patch).length) return fail(`None of those column names matched "${c.title || 'Untitled'}". Its columns are: ${cols.map((x) => x.name || '(unnamed)').join(', ')}.`);
+    const res = await deps.createBlock(internalReq({ kind: 'row', parent_id: c.id, props: { values: patch } }), env);
+    if (!res.ok) return fail('Kaya would not add the row: ' + await resErr(res));
+    const notes = [unknown.length ? `ignored unknown column${unknown.length > 1 ? 's' : ''} ${unknown.join(', ')}` : '', ...warns].filter(Boolean).join('; ');
+    return text(`Added a row to "${c.title || 'Untitled'}"${notes ? ` (${notes})` : ''}.`);
+  }
+
+  if (name === 'kaya_table_edit_row') {
+    const r = await resolveTable(env, args.table);
+    if (r.err) return fail(r.err);
+    const c = r.table, cols = r.cols;
+    const cells = (args.cells && typeof args.cells === 'object' && !Array.isArray(args.cells)) ? args.cells : null;
+    if (!cells || !Object.keys(cells).length) return fail('Pass cells as an object mapping column name to the new value.');
+    const rows = await tableRows(env, c.id);
+    if (!rows.length) return fail(`"${c.title || 'Untitled'}" has no rows yet - add one with kaya_table_add_row.`);
+    const fr = findRowIn(rows, cols, args.row, args.match);
+    if (fr.need) return fail('Tell me which row: pass row (its number from kaya_read_card) or match (text from the row).');
+    if (fr.none) return fail(`No row ${args.row != null ? `number ${args.row}` : `matching "${args.match}"`} - "${c.title || 'Untitled'}" has ${fr.count} row${fr.count === 1 ? '' : 's'}.`);
+    if (fr.many) return fail(`Several rows match "${args.match}" (${fr.many.length}) - read the table and pass the row number instead.`);
+    const { patch, warns, unknown } = await mapCells(env, cols, cells);
+    if (!Object.keys(patch).length) return fail(`None of those column names matched "${c.title || 'Untitled'}". Its columns are: ${cols.map((x) => x.name || '(unnamed)').join(', ')}.`);
+    const merged = { ...fr.row.values, ...patch };
+    const res = await deps.updateBlock(internalReq({ props: { values: merged } }), env, fr.row.id);
+    if (!res.ok) return fail('Kaya would not save the row: ' + await resErr(res));
+    const changed = Object.keys(patch).map((id) => (cols.find((x) => x.id === id) || {}).name).filter(Boolean).join(', ');
+    const notes = [unknown.length ? `ignored ${unknown.join(', ')}` : '', ...warns].filter(Boolean).join('; ');
+    return text(`Updated ${changed || 'the row'} in "${c.title || 'Untitled'}"${notes ? ` (${notes})` : ''}.`);
+  }
+
+  if (name === 'kaya_table_delete_row') {
+    const r = await resolveTable(env, args.table);
+    if (r.err) return fail(r.err);
+    const c = r.table, cols = r.cols;
+    const rows = await tableRows(env, c.id);
+    if (!rows.length) return fail(`"${c.title || 'Untitled'}" has no rows.`);
+    const fr = findRowIn(rows, cols, args.row, args.match);
+    if (fr.need) return fail('Tell me which row: pass row (its number from kaya_read_card) or match (text from the row).');
+    if (fr.none) return fail(`No row ${args.row != null ? `number ${args.row}` : `matching "${args.match}"`} - "${c.title || 'Untitled'}" has ${fr.count} row${fr.count === 1 ? '' : 's'}.`);
+    if (fr.many) return fail(`Several rows match "${args.match}" (${fr.many.length}) - read the table and pass the row number instead.`);
+    const res = await deps.updateBlock(internalReq({ archived: 1 }), env, fr.row.id);
+    if (!res.ok) return fail('Kaya would not remove the row: ' + await resErr(res));
+    return text(`Removed a row from "${c.title || 'Untitled'}" (archived - recoverable in Kaya).`);
+  }
+
+  if (name === 'kaya_table_add_column') {
+    const r = await resolveTable(env, args.table);
+    if (r.err) return fail(r.err);
+    const c = r.table, cols = r.cols;
+    const colName = String(args.name || '').trim();
+    if (!colName) return fail('A column needs a name.');
+    if (resolveColumn(cols, colName) && String((resolveColumn(cols, colName).name || '')).toLowerCase() === colName.toLowerCase()) return fail(`"${c.title || 'Untitled'}" already has a column called "${colName}".`);
+    const type = mcpColType(args.type);
+    const col = { id: newColId(), name: colName, type };
+    if (type === 'select' && Array.isArray(args.options)) col.options = args.options.map((o) => String(o)).filter(Boolean);
+    const res = await deps.updateBlock(internalReq({ props: { columns: [...cols, col] } }), env, c.id);
+    if (!res.ok) return fail('Kaya would not add the column: ' + await resErr(res));
+    return text(`Added column "${colName}" (${colTypeLabel(type)}) to "${c.title || 'Untitled'}".`);
+  }
+
+  if (name === 'kaya_table_edit_column') {
+    const r = await resolveTable(env, args.table);
+    if (r.err) return fail(r.err);
+    const c = r.table, cols = r.cols;
+    const col = resolveColumn(cols, args.column);
+    if (!col) return fail(`No column called "${args.column}" in "${c.title || 'Untitled'}". Its columns are: ${cols.map((x) => x.name || '(unnamed)').join(', ') || '(none)'}.`);
+    if (args.remove) {
+      const res = await deps.updateBlock(internalReq({ props: { columns: cols.filter((x) => x.id !== col.id) } }), env, c.id);
+      if (!res.ok) return fail('Kaya would not remove the column: ' + await resErr(res));
+      return text(`Removed column "${col.name || '(unnamed)'}" from "${c.title || 'Untitled'}".`);
+    }
+    const updated = { ...col }; const changed = [];
+    if (args.name != null && String(args.name).trim()) { updated.name = String(args.name).trim(); changed.push('name'); }
+    if (args.type != null && String(args.type).trim()) { updated.type = mcpColType(args.type); changed.push('type'); }
+    if (Array.isArray(args.options)) { updated.options = args.options.map((o) => String(o)).filter(Boolean); changed.push('options'); }
+    if (!changed.length) return fail('Nothing to change - pass name, type, options, or remove true.');
+    const res = await deps.updateBlock(internalReq({ props: { columns: cols.map((x) => (x.id === col.id ? updated : x)) } }), env, c.id);
+    if (!res.ok) return fail('Kaya would not change the column: ' + await resErr(res));
+    return text(`Updated column "${updated.name || '(unnamed)'}" in "${c.title || 'Untitled'}" (${changed.join(', ')}).`);
   }
 
   return fail(`Unknown tool: ${name}`);
