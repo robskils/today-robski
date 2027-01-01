@@ -6469,7 +6469,7 @@ function renderNoteKeepFocus() {
 async function openTable(id) {
   const table = await api(`/api/blocks/${id}`);
   const rows = await api(`/api/blocks?kind=row&parent_id=${id}`);
-  state.tables_open = table; state.tables_rows = rows; state.tables_view = { openRow: null, addingCol: false, sorts: (table.props && table.props.sorts) || [], sorting: false };
+  state.tables_open = table; state.tables_rows = rows; state.tables_view = { openRow: null, addingCol: false, sorts: (table.props && table.props.sorts) || [], sorting: false, filters: (table.props && table.props.filters) || [], filterMatch: (table.props && table.props.filterMatch) || 'all', filtering: false };
   state.view = { type: 'table', id };
   bumpTableRecent(id);
   recordRecent('table', id, table.title, blockAreas(table)[0]);
@@ -30660,6 +30660,18 @@ function saveTableHidden(hidden) {
   api(`/api/blocks/${t.id}`, { method: 'PATCH', body: JSON.stringify({ props: { hiddenCols: hidden } }) }).catch((e) => toast(e.message));
 }
 // ── table search + filters ───────────────────────────
+// The filter spec lives on the table's props (like the sort spec), so a saved
+// view survives a reopen. Local state updates at once; the network write is
+// debounced so typing a text filter value doesn't PATCH on every keystroke.
+let _tblFiltT = null;
+function saveTableFilters() {
+  const t = state.tables_open; if (!t) return;
+  const filters = state.tables_view.filters || [], filterMatch = state.tables_view.filterMatch || 'all';
+  t.props = t.props || {}; t.props.filters = filters; t.props.filterMatch = filterMatch;
+  const s = state.tables.find((x) => x.id === t.id); if (s) { s.props = s.props || {}; s.props.filters = filters; s.props.filterMatch = filterMatch; }
+  clearTimeout(_tblFiltT);
+  _tblFiltT = setTimeout(() => { api(`/api/blocks/${t.id}`, { method: 'PATCH', body: JSON.stringify({ props: { filters, filterMatch } }) }).catch((e) => toast(e.message)); }, 500);
+}
 const cellVal = (r, colId) => ((r.props && r.props.values) || {})[colId];
 // Operators offered per column type.
 const FILTER_OPS = {
@@ -30708,12 +30720,22 @@ function matchesQuery(r) {
 }
 function visibleRows() {
   const filters = state.tables_view.filters || [];
-  const rows = sortRows(state.tables_rows).filter((r) => matchesQuery(r) && filters.every((f) => matchesFilter(r, f)));
-  // A just-added row is pinned to the bottom so it's visible to fill in (a blank
-  // row otherwise sorts elsewhere). The pin drops on re-sort or reopen. (Robin,
-  // 2026-11-10: new rows go to the bottom.)
+  // "all" = every filter must match (AND); "any" = at least one (OR). No filters
+  // shows everything either way. (Robin, 2027-01-01: "standard AND/OR … either pubs
+  // or restaurants" - two "is" filters OR'd together.)
+  const any = state.tables_view.filterMatch === 'any';
+  const passes = (r) => matchesQuery(r) && (!filters.length || (any ? filters.some((f) => matchesFilter(r, f)) : filters.every((f) => matchesFilter(r, f))));
+  const rows = sortRows(state.tables_rows).filter(passes);
+  // A just-added row is pinned to the bottom so it's visible to fill in (it sorts
+  // elsewhere, and matches no active filter/search yet, so it would otherwise
+  // vanish). The pin drops on re-sort or reopen. (Robin, 2026-11-10: new rows go to
+  // the bottom.)
   const nid = state.tables_view.newRow;
-  if (nid) { const i = rows.findIndex((r) => r.id === nid); if (i >= 0 && i < rows.length - 1) { const [row] = rows.splice(i, 1); rows.push(row); } }
+  if (nid) {
+    const i = rows.findIndex((r) => r.id === nid);
+    if (i >= 0) { if (i < rows.length - 1) { const [row] = rows.splice(i, 1); rows.push(row); } }
+    else { const nr = state.tables_rows.find((r) => r.id === nid); if (nr) rows.push(nr); }
+  }
   return rows;
 }
 function tableBodyHtml() {
@@ -30739,7 +30761,15 @@ function filterPanelHtml() {
     }
     return `<div class="filt-row"><select class="sel" data-filt-col="${i}">${colOpts}</select><select class="sel" data-filt-op="${i}">${opOpts}</select>${val}<button class="filt-x" data-filt-del="${i}" title="Remove">×</button></div>`;
   }).join('');
-  return `<div class="tbl-filters"><div class="filt-rows">${rows || '<div class="filt-empty">No filters yet.</div>'}</div>
+  const any = state.tables_view.filterMatch === 'any';
+  // The All/Any switch only matters once there are two+ filters, so it appears then.
+  // "all" = every filter must match (AND), "any" = one is enough (OR). This is how
+  // you see "either pubs or restaurants": two "is" filters, matching any. (Robin,
+  // 2027-01-01.)
+  const matchRow = filters.length >= 2
+    ? `<div class="filt-row filt-match"><span class="sortl-lbl">Show rows matching</span><select class="sel" data-filt-match><option value="all" ${!any ? 'selected' : ''}>all</option><option value="any" ${any ? 'selected' : ''}>any</option></select><span class="sortl-lbl">of these</span></div>`
+    : '';
+  return `<div class="tbl-filters">${matchRow}<div class="filt-rows">${rows || '<div class="filt-empty">No filters yet.</div>'}</div>
     <div class="filt-act"><button class="ghost" data-filt-add>+ Add filter</button>${filters.length ? '<button class="ghost" data-filt-clear>Clear all</button>' : ''}</div></div>`;
 }
 const FUNNEL = '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M1.5 2.5h13l-5 6.2V13l-3 1.5V8.7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
@@ -31936,7 +31966,7 @@ document.addEventListener('input', (e) => {
     else if (e.target.id === 'mc-subject') c.subject = e.target.value; else c.body = e.target.innerHTML;
     clearTimeout(window.__mailDraftT); window.__mailDraftT = setTimeout(saveDraft, 600);
   }
-  const fvi = e.target.closest('input[data-filt-val]'); if (fvi) { const i = +fvi.dataset.filtVal; if (state.tables_view.filters[i]) { state.tables_view.filters[i].value = e.target.value; renderTableBody(); } }
+  const fvi = e.target.closest('input[data-filt-val]'); if (fvi) { const i = +fvi.dataset.filtVal; if (state.tables_view.filters[i]) { state.tables_view.filters[i].value = e.target.value; renderTableBody(); saveTableFilters(); } }
   if (e.target.dataset && e.target.dataset.prose) { const pe = e.target; clearTimeout(proseT); proseT = setTimeout(() => saveProse(pe.dataset.prose, pe.innerHTML, pe.dataset.blockId), 800); if (pe.dataset.prose === 'review') stashReviewDraft(); }
   if (e.target.matches && e.target.matches('[data-rv-answer]')) saveReviewAnswer(e.target.dataset.rvAnswer, e.target.value);
   if (e.target.matches && e.target.matches('[data-rv-areanote]')) saveReviewAreaNote(e.target.dataset.rvAreanote, e.target.value);
@@ -33337,9 +33367,9 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (t.closest('[data-tbl-filter]')) { state.tables_view.filtering = !state.tables_view.filtering; renderTable(); return; }
-  if (t.closest('[data-filt-add]')) { const col = tcols()[0]; if (col) { state.tables_view.filters = [...(state.tables_view.filters || []), { colId: col.id, op: opsFor(col.type)[0][0], value: '' }]; renderTable(); } return; }
-  const fdel = t.closest('[data-filt-del]'); if (fdel) { state.tables_view.filters.splice(+fdel.dataset.filtDel, 1); renderTable(); return; }
-  if (t.closest('[data-filt-clear]')) { state.tables_view.filters = []; renderTable(); return; }
+  if (t.closest('[data-filt-add]')) { const col = tcols()[0]; if (col) { state.tables_view.filters = [...(state.tables_view.filters || []), { colId: col.id, op: opsFor(col.type)[0][0], value: '' }]; renderTable(); saveTableFilters(); } return; }
+  const fdel = t.closest('[data-filt-del]'); if (fdel) { state.tables_view.filters.splice(+fdel.dataset.filtDel, 1); renderTable(); saveTableFilters(); return; }
+  if (t.closest('[data-filt-clear]')) { state.tables_view.filters = []; renderTable(); saveTableFilters(); return; }
   if (t.closest('[data-tbl-sort]')) { state.tables_view.sorting = !state.tables_view.sorting; renderTable(); return; }
   if (t.closest('[data-sortl-add]')) { const used = new Set((state.tables_view.sorts || []).map((s) => s.colId)); const col = tcols().find((x) => !used.has(x.id)) || tcols()[0]; if (col) setSorts([...(state.tables_view.sorts || []), { colId: col.id, dir: 'asc' }]); return; }
   const sldel = t.closest('[data-sortl-del]'); if (sldel) { const n = (state.tables_view.sorts || []).slice(); n.splice(+sldel.dataset.sortlDel, 1); setSorts(n); return; }
@@ -33669,9 +33699,10 @@ document.addEventListener('change', (e) => {
   // Table filters
   const scol = e.target.closest('[data-sortl-col]'); if (scol) { const i = +scol.dataset.sortlCol; if (state.tables_view.sorts[i]) { state.tables_view.sorts[i].colId = scol.value; setSorts(state.tables_view.sorts); } return; }
   const sdir = e.target.closest('[data-sortl-dir]'); if (sdir) { const i = +sdir.dataset.sortlDir; if (state.tables_view.sorts[i]) { state.tables_view.sorts[i].dir = sdir.value; setSorts(state.tables_view.sorts); } return; }
-  const fcol = e.target.closest('[data-filt-col]'); if (fcol) { const i = +fcol.dataset.filtCol, f = state.tables_view.filters[i]; f.colId = fcol.value; const col = tcols().find((x) => x.id === f.colId); f.op = opsFor(col && col.type)[0][0]; f.value = ''; renderTable(); return; }
-  const fop = e.target.closest('[data-filt-op]'); if (fop) { const i = +fop.dataset.filtOp; state.tables_view.filters[i].op = fop.value; renderTable(); return; }
-  const fvs = e.target.closest('select[data-filt-val]'); if (fvs) { const i = +fvs.dataset.filtVal; if (state.tables_view.filters[i]) { state.tables_view.filters[i].value = fvs.value; renderTableBody(); } return; }
+  const fmatch = e.target.closest('[data-filt-match]'); if (fmatch) { state.tables_view.filterMatch = fmatch.value === 'any' ? 'any' : 'all'; renderTableBody(); saveTableFilters(); return; }
+  const fcol = e.target.closest('[data-filt-col]'); if (fcol) { const i = +fcol.dataset.filtCol, f = state.tables_view.filters[i]; f.colId = fcol.value; const col = tcols().find((x) => x.id === f.colId); f.op = opsFor(col && col.type)[0][0]; f.value = ''; renderTable(); saveTableFilters(); return; }
+  const fop = e.target.closest('[data-filt-op]'); if (fop) { const i = +fop.dataset.filtOp; state.tables_view.filters[i].op = fop.value; renderTable(); saveTableFilters(); return; }
+  const fvs = e.target.closest('select[data-filt-val]'); if (fvs) { const i = +fvs.dataset.filtVal; if (state.tables_view.filters[i]) { state.tables_view.filters[i].value = fvs.value; renderTableBody(); saveTableFilters(); } return; }
 });
 // blur saves for titles/bodies
 document.addEventListener('blur', (e) => {
@@ -36184,9 +36215,11 @@ async function addRow() {
   const r = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ kind: 'row', parent_id: state.tables_open.id, props: { values: {} } }) });
   state.tables_rows.push(r);
   state.tables_view.newRow = r.id;   // pin to the bottom until re-sorted or reopened
-  // A brand-new blank row matches no search or filter, so it would vanish the
-  // instant it's added. Clear them so the row you just asked for is visible.
-  state.tables_view.query = ''; state.tables_view.filters = []; state.tables_view.filtering = false;
+  // A brand-new blank row matches no search yet, so clear the (ephemeral) search so
+  // the row you just asked for is visible. The saved filter is LEFT ALONE - the
+  // new-row pin in visibleRows keeps the blank row showing through it, so adding a
+  // row no longer throws away a filter you set. (Robin, 2027-01-01.)
+  state.tables_view.query = ''; state.tables_view.searching = false;
   renderTable();
   // Scroll the new row (at the bottom) into view, then drop the cursor straight into
   // its first editable cell, so you can start typing without reaching for the mouse.

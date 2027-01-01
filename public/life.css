@@ -2159,6 +2159,9 @@ body[data-view="reviewcard"] .rv-freewrite-h { color:var(--accent); }
 .filt-x:hover { color:var(--accent); background:var(--card); }
 .filt-empty { color:var(--ink-3); font-size:14px; padding:2px 0; }
 .sortl-lbl { flex:none; min-width:52px; color:var(--ink-3); font-size:13px; }
+/* The All/Any (AND/OR) header sits above the filter rows, set off by one keyline. */
+.filt-match { margin:0 0 10px; padding:0 0 10px; border-bottom:1px solid var(--line); }
+.filt-match .sortl-lbl { min-width:0; }
 .sarrow b { font-size:9.5px; vertical-align:super; margin-left:1px; font-weight:600; }
 .filt-act { display:flex; gap:10px; margin-top:12px; }
 .tbl-noresult td { text-align:center; color:var(--ink-3); padding:22px; font-style:italic; }
