@@ -880,7 +880,7 @@ footer { border-top: 1px solid var(--line); padding: 46px 0; }
     if (!name) return fail('Indica tu nombre, por favor.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Indica un correo electrónico válido, por favor.');
     note.hidden = true; btn.disabled = true; btn.textContent = 'Enviando…';
-    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
+    fetch('/api/invite-request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name, email: email, why: why, lang: document.documentElement.lang, 'cf-turnstile-response': window.formCheck ? window.formCheck.token(invForm) : '', hp: hp, source: document.referrer || '' }) })
       .then((r) => r.ok ? r.json() : Promise.reject())
       .then(() => { invForm.innerHTML = '<div class="invite-thanks"><h3>Gracias 🌱</h3><p>Nos pondremos en contacto muy pronto. Kaya crece de boca en boca: si conoces a alguien a quien le encantaría, envíanoslo.</p></div>'; })
       .catch(() => fail('Algo ha salido mal - escribe a contact@kaya.so y lo solucionamos.'));

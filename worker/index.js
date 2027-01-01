@@ -5064,8 +5064,11 @@ async function handleInviteRequest(request, env, json, err) {
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Please add your name and a valid email.', request, 400);
   // Both are now asked for: a line on why they want in, and how they heard about
   // Kaya. The form enforces it too; this is the backstop for a direct post. (Robin.)
-  if (!why) return err('Please tell us a little about why you would like to join.', request, 400);
-  if (!heard) return err('Please let us know how you heard about Kaya.', request, 400);
+  // The pt/es/fr/de/it pages carry only one of the two, marked optional, and send
+  // their language: requiring both refused every request from them. (2027-01-01.)
+  const short = /^(pt|es|fr|de|it)\b/i.test(String(b.lang || ''));
+  if (!why && !short) return err('Please tell us a little about why you would like to join.', request, 400);
+  if (!heard && !short) return err('Please let us know how you heard about Kaya.', request, 400);
   // Already on Kaya? Don't queue them for a place they already have - tell them to
   // sign in instead (no password; a one-time code goes to their inbox). This is the
   // trap where someone already a member kept "requesting to join" forever. (Robin.)
